@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
 import { DepthChart } from './depth-chart/depth-chart';
+import { GuidePage } from './help/guide-page';
 import { ImportPage } from './import/import-page';
 import { SavesPage } from './saves/saves-page';
 import { SquadPage } from './squad/squad-page';
@@ -35,5 +36,6 @@ export const routes: Routes = [
   },
   { path: 'import', component: ImportPage, title: 'Import from FM · Groundsman' },
   { path: 'saves', component: SavesPage, title: 'Saves & backup · Groundsman' },
+  { path: 'guide', component: GuidePage, title: 'Guide · Groundsman' },
   { path: '**', redirectTo: '' },
 ];

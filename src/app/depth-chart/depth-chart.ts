@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { FORMATIONS } from '../domain/formations';
 import { FormationSlot, Player, POSITION_LABEL, PositionCode } from '../domain/models';
 import { ageAt, contractState, Flag, shortName } from '../domain/projection';
+import { HelpButton } from '../help/help-button';
 import { MAX_TIERS, MIN_TIERS, PlanStore, tierName } from '../state/plan-store';
 import { Icon, IconName } from '../ui/icon';
 import { potentialText, rating } from '../ui/figures';
@@ -15,7 +16,7 @@ const SHORTLIST = 'shortlist';
 @Component({
   selector: 'app-depth-chart',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CdkDropListGroup, CdkDropList, CdkDrag, PlayerChip, PlayerDetail, Icon],
+  imports: [CdkDropListGroup, CdkDropList, CdkDrag, PlayerChip, PlayerDetail, Icon, HelpButton],
   templateUrl: './depth-chart.html',
   host: { class: 'page' },
 })

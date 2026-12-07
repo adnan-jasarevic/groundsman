@@ -1,0 +1,64 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  viewChild,
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { Icon } from '../ui/icon';
+import { SCREEN_HELP } from './help-content';
+import { HelpStore } from './help-store';
+import { HelpTopicBody } from './help-topic';
+
+/** Help for the current screen, in a sheet from the right like the player editor. */
+@Component({
+  selector: 'app-help-panel',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink, Icon, HelpTopicBody],
+  template: `<dialog #sheet class="help" aria-labelledby="help-title" (close)="help.close()">
+    @if (topic(); as t) {
+      <div class="help-sheet">
+        <header class="editor-head">
+          <div>
+            <p class="help-kicker">Help</p>
+            <h2 id="help-title">{{ t.title }}</h2>
+            <p>{{ t.lead }}</p>
+          </div>
+          <button type="button" class="icon-btn" (click)="help.close()" aria-label="Close help">
+            <app-icon name="close" [size]="18" />
+          </button>
+        </header>
+        <div class="help-body">
+          <app-help-topic [topic]="t" />
+        </div>
+        <footer class="editor-foot">
+          <a class="btn" routerLink="/guide" [fragment]="t.id" (click)="help.close()">
+            Read the full guide<app-icon name="arrow" />
+          </a>
+        </footer>
+      </div>
+    }
+  </dialog>`,
+})
+export class HelpPanel {
+  protected readonly help = inject(HelpStore);
+  protected readonly sheet = viewChild.required<ElementRef<HTMLDialogElement>>('sheet');
+  protected readonly topic = computed(() => {
+    const id = this.help.topic();
+    return id ? (SCREEN_HELP[id] ?? null) : null;
+  });
+
+  constructor() {
+    effect(() => {
+      const dialog = this.sheet().nativeElement;
+      if (this.topic()) {
+        if (!dialog.open) dialog.showModal();
+      } else if (dialog.open) {
+        dialog.close();
+      }
+    });
+  }
+}

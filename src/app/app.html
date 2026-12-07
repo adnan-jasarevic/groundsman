@@ -16,6 +16,7 @@
       }
       <li><a routerLink="/import" routerLinkActive="on" ariaCurrentWhenActive="page">Import from FM</a></li>
       <li><a routerLink="/saves" routerLinkActive="on" ariaCurrentWhenActive="page">Saves &amp; backup</a></li>
+      <li><a routerLink="/guide" routerLinkActive="on" ariaCurrentWhenActive="page">Guide</a></li>
     </ul>
     @if (library.problem(); as problem) {
       <a class="rail-foot warn" routerLink="/saves">
@@ -45,3 +46,4 @@
   }
 </div>
 <app-player-editor />
+<app-help-panel />
