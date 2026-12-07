@@ -4050,3 +4050,342 @@ dialog.editor::backdrop {
     display: block;
   }
 }
+
+/* ---------- Help: the button, the panel and the guide ---------- */
+
+.topbar .title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.help-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: transparent;
+  color: var(--chalk-2);
+  font: 500 13px var(--ui);
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.help-btn:hover {
+  border-color: var(--chalk-3);
+  color: var(--chalk);
+}
+
+/* Same sheet as the player editor: in from the right, the screen dimmed behind. */
+dialog.help {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(500px, 100vw);
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: var(--rail);
+  color: var(--chalk);
+  box-shadow: 0 -16px 40px -12px rgba(0, 0, 0, 0.7);
+}
+
+dialog.help[open] {
+  animation: sheet-in 0.28s var(--ease-out);
+}
+
+dialog.help::backdrop {
+  background: rgb(6 10 8 / 55%);
+}
+
+.help-sheet {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+}
+
+.help-kicker {
+  font: 600 12px/1 var(--cond);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--chalk-3);
+  margin-bottom: 6px;
+}
+
+.editor-head .help-kicker {
+  margin-top: 0;
+}
+
+.help-body {
+  padding: 4px 24px 28px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.help-sheet a.btn {
+  color: var(--chalk);
+  text-decoration: none;
+}
+
+/* The words themselves, shared by panel and guide. */
+.help-section {
+  padding-top: 20px;
+}
+
+.help-section h3 {
+  font: 600 17px/1.2 var(--cond);
+  letter-spacing: 0.02em;
+  margin-bottom: 8px;
+}
+
+.help-section p,
+.help-section li,
+.help-key dd {
+  color: var(--chalk-2);
+  font-size: 14px;
+  line-height: 1.5;
+  max-width: 68ch;
+}
+
+.help-section p + p {
+  margin-top: 8px;
+}
+
+.help-points,
+.help-steps {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+.help-points {
+  list-style: disc;
+}
+
+.help-points li::marker,
+.help-steps li::marker {
+  color: var(--chalk-3);
+}
+
+.help-key {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.help-section p + .help-key {
+  margin-top: 12px;
+}
+
+.help-key > div {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: baseline;
+}
+
+.help-key dt {
+  display: contents;
+  font-weight: 600;
+}
+
+.help-key dt .hk-mark {
+  grid-row: span 2;
+  justify-self: start;
+}
+
+.help-key dd {
+  grid-column: 2;
+  margin: 2px 0 0;
+}
+
+.hk-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 20px;
+  padding: 0 5px;
+  border-radius: 3px;
+  font: 600 14px/20px var(--cond);
+  color: var(--chalk);
+}
+
+.hk-mark[data-mark='contract-warning'] {
+  background: var(--amber);
+  color: var(--ink);
+}
+
+.hk-mark[data-mark='contract-critical'] {
+  background: var(--red-fill);
+  color: #fff;
+}
+
+.hk-mark[data-mark='contract-left'] {
+  opacity: 0.55;
+}
+
+.hk-mark[data-mark='ageing'] {
+  color: var(--amber-text);
+}
+
+.hk-mark[data-mark='worn'] {
+  background: var(--ink);
+  color: var(--earth-tag-text);
+  box-shadow: 0 0 0 1px var(--earth-deep);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.hk-mark[data-mark='target'] {
+  color: var(--amber);
+}
+
+.hk-mark[data-mark='edited'] {
+  color: var(--chalk-3);
+  font: 500 12px/20px var(--ui);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.hk-mark[data-mark='familiarity'] {
+  align-items: flex-end;
+  height: 20px;
+  padding: 3px 0;
+}
+
+.hk-mark[data-mark='familiarity'] i {
+  width: 3px;
+  background: var(--chalk);
+  border-radius: 1px;
+}
+
+.hk-mark[data-mark='familiarity'] i:nth-child(1) { height: 4px; }
+.hk-mark[data-mark='familiarity'] i:nth-child(2) { height: 7px; }
+.hk-mark[data-mark='familiarity'] i:nth-child(3) { height: 10px; }
+.hk-mark[data-mark='familiarity'] i:nth-child(4) { height: 13px; }
+
+/* The guide page: contents on the left, the text in a readable column. */
+.guide {
+  min-height: 100vh;
+}
+
+.guide-layout {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 40px;
+  padding: 24px 24px 64px;
+}
+
+.guide-toc {
+  position: sticky;
+  top: 24px;
+  align-self: start;
+}
+
+.guide-toc h2 {
+  font: 600 12px/1 var(--cond);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--chalk-3);
+  margin-bottom: 10px;
+}
+
+.guide-toc ol {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-toc a {
+  display: block;
+  padding: 5px 8px;
+  border-radius: 4px;
+  color: var(--chalk-2);
+  text-decoration: none;
+}
+
+.guide-toc a:hover {
+  background: var(--raise);
+  color: var(--chalk);
+}
+
+.guide-text {
+  display: grid;
+  gap: 44px;
+  max-width: 72ch;
+}
+
+.guide-topic {
+  scroll-margin-top: 24px;
+}
+
+.guide-topic:focus {
+  outline: none;
+}
+
+.guide-topic > h2 {
+  font: 600 26px/1.1 var(--cond);
+  letter-spacing: 0.01em;
+}
+
+.guide-lead {
+  margin-top: 6px;
+  font-size: 15px;
+  color: var(--chalk-2);
+}
+
+@media (max-width: 760px) {
+  .topbar .title {
+    flex: 1;
+  }
+
+  .help-btn {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .help-btn-text {
+    display: none;
+  }
+
+  dialog.help {
+    border-left: 0;
+  }
+
+  .help-body {
+    padding: 0 16px 24px;
+  }
+
+  .help-sheet .editor-head,
+  .help-sheet .editor-foot {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .guide-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    padding: 16px 16px 48px;
+  }
+
+  .guide-toc {
+    position: static;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.help[open] {
+    animation: none;
+  }
+}

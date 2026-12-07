@@ -10,6 +10,7 @@ import {
   seasonsLeft,
   shortName,
 } from '../domain/projection';
+import { HelpButton } from '../help/help-button';
 import { PlanStore } from '../state/plan-store';
 import { rating } from '../ui/figures';
 import { Icon } from '../ui/icon';
@@ -51,7 +52,7 @@ const CONTRACT_TEXT: Partial<Record<ContractState, string>> = {
 @Component({
   selector: 'app-timeline-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, NgTemplateOutlet, RouterLink],
+  imports: [Icon, NgTemplateOutlet, RouterLink, HelpButton],
   templateUrl: './timeline-page.html',
   host: { class: 'page' },
 })

@@ -1,0 +1,303 @@
+/**
+ * Every word of help in the app: the Help panel shows one screen's topic, the guide shows them all.
+ * Update the topic here whenever its screen changes.
+ */
+
+/** A small sample of how something looks on screen, drawn by the help styles. */
+export type HelpMark =
+  | 'familiarity'
+  | 'contract-warning'
+  | 'contract-critical'
+  | 'contract-left'
+  | 'worn'
+  | 'flag-critical'
+  | 'flag-warning'
+  | 'ageing'
+  | 'target'
+  | 'edited';
+
+export interface HelpKeyItem {
+  mark: HelpMark;
+  /** What the mark shows on screen, e.g. "2027" or "No cover". */
+  sample?: string;
+  term: string;
+  text: string;
+}
+
+export interface HelpSection {
+  heading: string;
+  /** Plain paragraphs. */
+  text?: string[];
+  /** Steps, shown as a numbered list. */
+  steps?: string[];
+  /** Points, shown as a bulleted list. */
+  points?: string[];
+  /** Marks and colours with what they mean. */
+  key?: HelpKeyItem[];
+}
+
+export interface HelpTopic {
+  /** Also the screen's route path and its anchor in the guide. */
+  id: string;
+  title: string;
+  lead: string;
+  sections: HelpSection[];
+}
+
+const CONTRACT_KEY: HelpKeyItem[] = [
+  {
+    mark: 'contract-warning',
+    sample: '2028',
+    term: '2 years left',
+    text: 'The contract covers this season and the next one.',
+  },
+  {
+    mark: 'contract-critical',
+    sample: '2027',
+    term: 'Last season',
+    text: 'The contract runs out at the end of this season.',
+  },
+  {
+    mark: 'contract-left',
+    sample: '2026',
+    term: 'Gone',
+    text: 'The contract ended in an earlier season, so the player is no longer at the club.',
+  },
+];
+
+const AGEING_KEY: HelpKeyItem = {
+  mark: 'ageing',
+  sample: '34',
+  term: '33 or older',
+  text: 'The age is marked from 33. Groundsman flags the player but does not guess how they will decline.',
+};
+
+/** Topics for the screens that have a Help button, keyed by route path. */
+export const SCREEN_HELP: Record<string, HelpTopic> = {
+  'depth-chart': {
+    id: 'depth-chart',
+    title: 'Depth chart',
+    lead: 'Line up first choice and cover for every position in your formation, and see how it holds up in later seasons.',
+    sections: [
+      {
+        heading: 'How to use it',
+        points: [
+          'Pick a formation and how many tiers deep each position goes. Each formation keeps its own plan.',
+          'Drag a player onto a position to place them. The top card is the starter, the next is the backup. Drag a card to the bench to take the player out.',
+          'Without a mouse, select a player and use Move here or Also cover in their details.',
+          'Pick a season along the top to see the plan as it stands then. Players whose contracts have ended drop off.',
+          'Rebuild starts this formation’s plan again from the squad: the most familiar players first, then the best.',
+          'Drag a shortlist target onto a position to see where they would fit. A placed target counts as cover, so the flags show what signing them would fix.',
+          'Undo appears after each change.',
+        ],
+      },
+      {
+        heading: 'Flags',
+        text: [
+          'Flags list the problems in the season you have picked. Critical ones are red: a position with nobody left, a position with no backup, and contracts that end this season. Ones to watch are amber: contracts with 2 years left and starters aged 33 or older.',
+        ],
+      },
+      {
+        heading: 'Marks and colours',
+        key: [
+          {
+            mark: 'familiarity',
+            term: 'Familiarity',
+            text: 'Four bars for Natural, then Accomplished, Competent and Unconvincing.',
+          },
+          {
+            mark: 'worn',
+            sample: 'No cover',
+            term: 'Worn turf',
+            text: 'The position has only one player, or nobody, in this season.',
+          },
+          ...CONTRACT_KEY,
+          AGEING_KEY,
+          {
+            mark: 'target',
+            term: 'Target',
+            text: 'A player on your shortlist, not yet at the club.',
+          },
+        ],
+      },
+      {
+        heading: 'Side panels',
+        points: [
+          '“3 deep · 2 in 28/29” on a position counts its players now and two seasons later.',
+          'Cover by season counts the players under contract in each position, season by season. Earth marks one or none.',
+          'The bench lists everyone not in this formation’s plan. Add player adds someone the import missed.',
+        ],
+      },
+    ],
+  },
+  squad: {
+    id: 'squad',
+    title: 'Squad',
+    lead: 'The whole squad in one table, as FM records it, with where each player sits in your plan.',
+    sections: [
+      {
+        heading: 'How to use it',
+        points: [
+          'Pick a season along the top. Ages, contracts and the summary follow it.',
+          'Find a player by name, or show one group of positions at a time.',
+          'Sort by player, age, ability, potential or contract with the column headings.',
+          'Edit a player with the pencil, or add one with Add player. Your edits are marked Edited and stay when you import again.',
+        ],
+      },
+      {
+        heading: 'What the columns show',
+        points: [
+          'Position shows the best position first, then the others the player can play.',
+          'Ability and potential are FM’s star ratings as figures. Potential can be a range when FM only gives an estimate. The bar shows ability against potential.',
+          'Contract is the year it ends. The small blocks beside it show each season the contract still covers.',
+          'In the plan names the player’s place in your current depth chart, or Bench.',
+        ],
+      },
+      {
+        heading: 'Marks and colours',
+        key: [
+          ...CONTRACT_KEY,
+          AGEING_KEY,
+          {
+            mark: 'edited',
+            sample: 'Edited',
+            term: 'Edited',
+            text: 'You changed this player by hand. An import will not overwrite it without asking.',
+          },
+        ],
+      },
+    ],
+  },
+  'season-timeline': {
+    id: 'season-timeline',
+    title: 'Season timeline',
+    lead: 'Your depth chart over the current season and the three after it, position by position.',
+    sections: [
+      {
+        heading: 'How to read it',
+        points: [
+          'Positions run down the side and seasons across the top. Each cell lists who is left to play there, in the order of your depth chart.',
+          'Players drop off once their contracts end, and their ages go up each season.',
+          'Not in the plan lists players who have no place in the formation.',
+          'The plan comes from your depth chart. Change the formation or the order there.',
+          'On a phone each season shows a count. Tap a row for the names.',
+        ],
+      },
+      {
+        heading: 'Marks and colours',
+        key: [
+          CONTRACT_KEY[0],
+          CONTRACT_KEY[1],
+          AGEING_KEY,
+          {
+            mark: 'worn',
+            sample: '1',
+            term: 'One or none',
+            text: 'Only one player is left in the position that season, or nobody.',
+          },
+        ],
+      },
+    ],
+  },
+  import: {
+    id: 'import',
+    title: 'Import from FM',
+    lead: 'Bring your squad in from Football Manager 27, or update a save with a newer export.',
+    sections: [
+      {
+        heading: 'Export the squad from FM27',
+        steps: [
+          'In FM27, open the squad view you want to use. Any view works as long as it has the Player, Position and Age columns. Add Ability, Potential, Expires and Nation for more detail.',
+          'Press Ctrl+P and save it as a web page, text file or CSV.',
+          'In Groundsman, drop the file on this screen, choose it, or paste its contents.',
+        ],
+      },
+      {
+        heading: 'Check before you import',
+        points: [
+          'Give the save a name and check the club, how seasons run and the current season. The season is taken from the earliest contract end.',
+          'The preview splits players into Arriving, Staying and Leaving, with what changed for each.',
+          'Rows that could not be read are listed with the problem. Nothing is saved until you import.',
+        ],
+      },
+      {
+        heading: 'Updating a save',
+        points: [
+          'Choose Update to refresh the save you have open, or New save to keep both.',
+          'Your edits stay. Where FM now says something different, pick whether to keep yours or take FM’s.',
+          'Players you added stay even if the export leaves them out. Players you removed stay removed unless you bring them back.',
+        ],
+      },
+    ],
+  },
+  saves: {
+    id: 'saves',
+    title: 'Saves & backup',
+    lead: 'Keep several saves side by side, and back them up to a file.',
+    sections: [
+      {
+        heading: 'Where your data lives',
+        text: [
+          'Everything stays in this browser. There are no accounts and nothing is uploaded. Clearing the browser’s site data deletes it, so keep a backup.',
+        ],
+      },
+      {
+        heading: 'How to use it',
+        points: [
+          'Switch between saves with the switcher at the top of the side rail.',
+          'Back up everything writes one file with every save and its depth charts. Restore it in another browser to carry on there.',
+          'Restoring adds the saves from the file. Nothing is replaced: a save that is already here comes in as a copy marked “(restored)”.',
+          'Deleting a save asks you to type its name first. It cannot be undone, so download that save before you delete it if you might want it again.',
+        ],
+      },
+    ],
+  },
+};
+
+/** Guide sections that belong to no single screen. */
+export const GUIDE_RULES: HelpTopic = {
+  id: 'planning-rules',
+  title: 'Planning rules',
+  lead: 'How Groundsman counts seasons, contracts and cover on every screen.',
+  sections: [
+    {
+      heading: 'Seasons',
+      points: [
+        'Plans run over the current season and the three after it.',
+        'Split seasons (2026/27) turn over at the end of July, so a contract ending 30 June 2027 lasts until the end of 2026/27. Seasons in one year turn over at the new year.',
+      ],
+    },
+    {
+      heading: 'Contracts',
+      text: [
+        'A player counts as part of the squad until the season their contract ends. After that they drop off the depth chart, the timeline and the cover counts. Players with no contract date never drop off.',
+      ],
+      key: CONTRACT_KEY,
+    },
+    {
+      heading: 'Age and ability',
+      points: [
+        'Ages go up by one each season.',
+        'Starters aged 33 or older are flagged to watch.',
+        'Ability and potential are shown as FM records them. Groundsman does not predict how players develop or decline.',
+      ],
+    },
+    {
+      heading: 'Cover',
+      points: [
+        'A position with one player left has no backup, and one with nobody left is empty. Both are critical flags and show as worn turf.',
+        'A player can cover more than one position. A shortlist target you place on the depth chart counts as cover too, and is never flagged for age.',
+      ],
+    },
+  ],
+};
+
+/** The guide, in reading order. */
+export const GUIDE: HelpTopic[] = [
+  SCREEN_HELP['import'],
+  SCREEN_HELP['depth-chart'],
+  SCREEN_HELP['squad'],
+  SCREEN_HELP['season-timeline'],
+  GUIDE_RULES,
+  SCREEN_HELP['saves'],
+];
