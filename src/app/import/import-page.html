@@ -1,6 +1,9 @@
 <div class="import" [class.reviewing]="preview()" [class.has-yours]="hasYours()">
   <header class="topbar">
-    <h1>Import from FM</h1>
+    <div class="title">
+      <h1>Import from FM</h1>
+      <app-help-button topic="import" />
+    </div>
     @if (current(); as cur) {
       <fieldset class="import-target">
         <legend class="sr-only">Import into</legend>

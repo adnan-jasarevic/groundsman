@@ -8,6 +8,7 @@ import {
   seasonLabel,
   SeasonStyle,
 } from '../domain/models';
+import { HelpButton } from '../help/help-button';
 import { PlanStore, tierName } from '../state/plan-store';
 import { SaveLibrary } from '../state/save-library';
 import { suggestName } from '../state/save-storage';
@@ -33,7 +34,7 @@ interface Loaded {
 @Component({
   selector: 'app-import-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, RouterLink],
+  imports: [Icon, RouterLink, HelpButton],
   templateUrl: './import-page.html',
   host: { class: 'page' },
 })

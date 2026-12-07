@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { editedFields, positionsText } from '../domain/manual-edits';
 import { POSITION_LABEL, Player, PositionCode } from '../domain/models';
 import { ageAt, ContractState, contractState, isAgeing } from '../domain/projection';
+import { HelpButton } from '../help/help-button';
 import { PlanStore, tierName } from '../state/plan-store';
 import { Icon } from '../ui/icon';
 import { AbilityBar, potentialText, rating } from '../ui/figures';
@@ -67,7 +68,7 @@ function fold(text: string): string {
 @Component({
   selector: 'app-squad-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, AbilityBar],
+  imports: [Icon, AbilityBar, HelpButton],
   templateUrl: './squad-page.html',
   host: { class: 'page' },
 })

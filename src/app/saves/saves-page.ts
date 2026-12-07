@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { formatDate } from '../domain/models';
+import { HelpButton } from '../help/help-button';
 import {
   BackupEntry,
   BackupError,
@@ -28,7 +29,7 @@ const MAX_BACKUP_BYTES = 20_000_000;
 @Component({
   selector: 'app-saves-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, RouterLink],
+  imports: [Icon, RouterLink, HelpButton],
   templateUrl: './saves-page.html',
   host: { class: 'page' },
 })

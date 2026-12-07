@@ -1,6 +1,9 @@
 <div class="timeline">
   <header class="topbar tl-top">
-    <h1>Season timeline</h1>
+    <div class="title">
+      <h1>Season timeline</h1>
+      <app-help-button topic="season-timeline" />
+    </div>
     <p class="tl-plan">
       From your <a routerLink="/depth-chart">depth chart</a>: <b>{{ store.formation().name }}</b>,
       {{ store.tiers() }} tiers

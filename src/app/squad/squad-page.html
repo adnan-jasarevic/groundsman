@@ -1,6 +1,9 @@
 <div class="squad">
   <header class="topbar">
-    <h1>Squad</h1>
+    <div class="title">
+      <h1>Squad</h1>
+      <app-help-button topic="squad" />
+    </div>
     <fieldset class="scrubber">
       <legend class="sr-only">Season</legend>
       @for (s of store.seasons(); track s; let i = $index) {
