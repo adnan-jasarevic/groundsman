@@ -325,8 +325,7 @@ input {
   gap: 2px;
 }
 
-.nav a,
-.nav-soon {
+.nav a {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -345,21 +344,6 @@ input {
 .nav a.on {
   background: var(--turf-a);
   color: var(--chalk);
-}
-
-.nav-soon {
-  color: var(--chalk-3);
-  cursor: default;
-}
-
-.nav-soon small {
-  font: 600 11px var(--cond);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--chalk-3);
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  padding: 1px 5px;
 }
 
 .rail-foot {
@@ -683,12 +667,33 @@ input {
   isolation: isolate;
 }
 
+/* Grain over the stripes: fine noise plus faint streaks along the mowing lines.
+   Soft-light only shifts lightness, and the cards sit above it. */
+.pitch::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.2 -0.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='240'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.004 0.05' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.4 -0.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
+  mix-blend-mode: soft-light;
+  opacity: 0.35;
+}
+
 .markings {
   position: absolute;
   inset: 14px;
   border: 2px solid var(--chalk-line);
   pointer-events: none;
   z-index: 0;
+  filter: url(#chalk-rough);
+}
+
+.chalk-defs {
+  position: absolute;
 }
 
 .markings i {
@@ -769,6 +774,35 @@ input {
   pointer-events: none;
   background: repeating-linear-gradient(180deg, var(--pitch-b) 0 10%, var(--pitch-a) 10% 20%);
   animation: mow 0.75s var(--ease-out) both;
+}
+
+/* The mower's edge rides just inside the freshly cut side: light blade line, dark trail. */
+.mow::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 14px;
+  translate: -100% 0;
+  background: linear-gradient(90deg, transparent, rgba(239, 236, 226, 0.12) 70%, rgba(20, 32, 26, 0.35) 70% 100%);
+  animation: mow-edge 0.75s var(--ease-out) both;
+}
+
+/* Same keyframe stops and easing as the sweep, so the edge stays on the clip line. */
+@keyframes mow-edge {
+  0% {
+    left: 0;
+    opacity: 1;
+  }
+  60% {
+    left: 100%;
+    opacity: 1;
+  }
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
 }
 
 @keyframes mow {
@@ -2554,7 +2588,8 @@ dialog.confirm::backdrop {
     right: 0;
     bottom: 0;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
     gap: 4px;
     padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
     background: var(--rail);
@@ -4108,6 +4143,474 @@ dialog.editor::backdrop {
 
   .tl-phone {
     display: block;
+  }
+}
+
+/* ---------- Shortlist ---------- */
+
+.shortlist {
+  min-height: 100vh;
+}
+
+.sl-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 14px 24px 0;
+}
+
+.sl-hint {
+  font-size: 13px;
+  color: var(--chalk-3);
+}
+
+.sl-hint a {
+  color: var(--chalk-2);
+  text-underline-offset: 2px;
+}
+
+.sl-hint b {
+  color: var(--chalk-2);
+  font-weight: 600;
+}
+
+.sl-tools .btn {
+  margin-left: auto;
+}
+
+.sl-notice {
+  padding: 6px 24px 0;
+}
+
+.sl-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(400px, 470px);
+  gap: 20px;
+  align-items: start;
+  padding: 4px 24px 32px;
+}
+
+.sl-t {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.sl-t th,
+.sl-t td {
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.sl-t thead th {
+  padding: 10px 8px 8px;
+  border-bottom-color: var(--chalk-3);
+  font: 600 12.5px/1 var(--cond);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--chalk-3);
+  white-space: nowrap;
+}
+
+.sl-t thead abbr {
+  text-decoration: none;
+}
+
+.sl-t .c-num {
+  text-align: right;
+}
+
+.sl-t tbody tr {
+  cursor: pointer;
+}
+
+.sl-t tbody tr:hover {
+  background: rgb(255 255 255 / 2.5%);
+}
+
+.sl-t tbody tr.on {
+  background: var(--raise);
+  box-shadow: inset 3px 0 0 var(--chalk);
+}
+
+.sl-t .num {
+  font: 600 15px var(--cond);
+}
+
+.sl-t .dim {
+  color: var(--chalk-3);
+}
+
+.sl-pick {
+  display: grid;
+  gap: 1px;
+  padding: 2px 4px;
+  margin: -2px -4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--chalk);
+  text-align: left;
+  cursor: pointer;
+}
+
+.sl-pick:focus-visible,
+.sl-card-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.sl-pick .nm,
+.sl-card .nm {
+  font: 600 16px/1.15 var(--cond);
+}
+
+.sl-pick small,
+.sl-card small {
+  font: 400 12px var(--ui);
+  color: var(--chalk-3);
+}
+
+.sl-t .best {
+  font: 600 15px var(--cond);
+}
+
+.sl-t .also {
+  font: 500 15px var(--cond);
+  color: var(--chalk-3);
+}
+
+.sl-fitcell {
+  font: 600 15px var(--cond);
+  color: var(--chalk-2);
+}
+
+.sl-fitcell .tag {
+  margin-left: 6px;
+}
+
+/* The selected target. */
+.sl-panel {
+  position: sticky;
+  top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--rail);
+}
+
+.sl-ph {
+  padding: 16px 18px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.sl-ph h2 {
+  font: 600 28px/1 var(--cond);
+  text-wrap: balance;
+}
+
+.sl-ph > p {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--chalk-3);
+}
+
+.sl-figs {
+  display: flex;
+  gap: 20px;
+  margin-top: 12px;
+}
+
+.sl-figs div {
+  display: grid;
+}
+
+.sl-figs dt {
+  font: 600 11px var(--cond);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--chalk-3);
+}
+
+.sl-figs dd {
+  margin: 0;
+  font: 600 20px var(--cond);
+}
+
+.sl-act {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.sl-act .text-btn {
+  margin-left: auto;
+}
+
+.sl-sign {
+  display: grid;
+  gap: 4px;
+  margin-top: 14px;
+}
+
+.sl-sign .ef-field small {
+  font-size: 12px;
+  color: var(--chalk-3);
+}
+
+.sl-sign .sl-act {
+  margin-top: 8px;
+}
+
+.sl-sec {
+  padding: 12px 18px 14px;
+}
+
+.sl-sec h3 {
+  margin-bottom: 4px;
+  font: 600 13px var(--cond);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--chalk-3);
+}
+
+.sl-fit {
+  padding: 10px 0;
+}
+
+.sl-fit + .sl-fit {
+  border-top: 1px solid rgb(255 255 255 / 5%);
+}
+
+.sl-fit h4 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 6px;
+  font: 600 17px var(--cond);
+}
+
+.sl-fit h4 span {
+  font: 500 13px var(--ui);
+  color: var(--chalk-3);
+}
+
+/* A position's depth with the target in it. */
+.sl-depth {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sl-depth li {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) 24px 28px 44px 72px;
+  gap: 8px;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 6px;
+  border-radius: 5px;
+  font: 500 15px/1.2 var(--cond);
+  color: var(--chalk-2);
+}
+
+.sl-depth li.him {
+  background: rgb(224 163 58 / 14%);
+  box-shadow: inset 0 0 0 1px var(--amber);
+  font-weight: 600;
+  color: var(--chalk);
+}
+
+.sl-depth .t {
+  font-size: 12.5px;
+  color: var(--chalk-3);
+}
+
+.sl-depth .dn {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sl-depth .da,
+.sl-depth .db {
+  text-align: right;
+}
+
+.sl-depth .da.old {
+  color: var(--amber-text);
+}
+
+.sl-depth .db {
+  font-weight: 600;
+  color: var(--chalk);
+}
+
+.sl-depth .dy {
+  justify-self: end;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+.sl-depth .dy[data-state='warning'] {
+  background: var(--amber);
+  color: var(--ink);
+}
+
+.sl-depth .dy[data-state='critical'] {
+  background: var(--red-fill);
+  color: #fff;
+}
+
+.sl-depth .dm {
+  font: 600 12px var(--cond);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: right;
+  color: var(--amber-text);
+}
+
+.sl-depth li.out .dn {
+  text-decoration: line-through;
+  text-decoration-color: var(--chalk-3);
+}
+
+.sl-depth li.out {
+  color: var(--chalk-3);
+}
+
+.sl-depth li.out .dm {
+  color: var(--red-text);
+}
+
+.sl-none,
+.sl-note {
+  font-size: 12.5px;
+  color: var(--chalk-3);
+}
+
+.sl-none {
+  padding: 6px 0;
+  font-size: 13.5px;
+  color: var(--chalk-2);
+}
+
+.sl-note {
+  margin-top: 6px;
+}
+
+.sl-empty {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  max-width: 520px;
+  margin: 24px;
+  padding: 20px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+}
+
+.sl-empty h2 {
+  font: 600 22px var(--cond);
+}
+
+.sl-empty p {
+  color: var(--chalk-2);
+}
+
+.sl-cards {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .sl-main {
+    grid-template-columns: 1fr;
+  }
+
+  .sl-panel {
+    position: static;
+  }
+}
+
+@media (max-width: 760px) {
+  .sl-tools {
+    padding: 12px 16px 0;
+  }
+
+  .sl-notice {
+    padding: 6px 16px 0;
+  }
+
+  .sl-main {
+    display: none;
+  }
+
+  .sl-cards {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 6px 16px 24px;
+    list-style: none;
+  }
+
+  .sl-card {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--rail);
+  }
+
+  .sl-card-btn {
+    display: grid;
+    gap: 2px;
+    width: 100%;
+    padding: 12px 14px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--chalk);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .sl-card .nm {
+    font-size: 20px;
+  }
+
+  .sl-card-figs {
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--chalk-2);
+  }
+
+  .sl-card-figs b {
+    font-weight: 600;
+    color: var(--chalk);
+  }
+
+  .sl-card-body {
+    border-top: 1px solid var(--line);
+  }
+
+  .sl-card-body .sl-ph {
+    padding: 0 14px 12px;
+  }
+
+  .sl-card-body .sl-sec {
+    padding: 10px 14px 12px;
+  }
+
+  .sl-depth li {
+    grid-template-columns: 12px minmax(0, 1fr) 22px 26px 42px 64px;
+    gap: 6px;
+  }
+
+  .sl-empty {
+    margin: 16px;
   }
 }
 
