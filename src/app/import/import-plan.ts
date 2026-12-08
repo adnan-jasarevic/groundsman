@@ -137,6 +137,8 @@ export function planImport(
       keepUnreadable(player, before, columns);
       if (before.fm) {
         const unknown = new Set<ColumnKey>([...absent, ...(columns ?? [])]);
+        // No homegrown status in this row says nothing about it.
+        if (row.homegrown === undefined) unknown.add('homegrown');
         player = keepEdits(player, before, unknown, choices, edits);
       }
     }
@@ -191,6 +193,7 @@ export function buildSave(preview: ImportPreview, details: ImportDetails, existi
     players: preview.players,
     shortlist: existing && !existing.sample ? existing.shortlist : [],
     ...(preview.removed.length ? { removed: preview.removed } : {}),
+    ...(existing && !existing.sample && existing.rules ? { rules: existing.rules } : {}),
   };
 }
 
@@ -202,6 +205,7 @@ const FIELD_COLUMNS: Partial<Record<FmField, ColumnKey[]>> = {
   positions: ['position', 'bestPosition'],
   squadStatus: ['squadStatus'],
   nationality: ['nationality'],
+  homegrown: ['homegrown'],
 };
 
 /**
@@ -289,6 +293,9 @@ function toPlayer(row: ImportedPlayer, id: string, before?: Player): Player {
   if (row.contractExpires) player.contractExpires = row.contractExpires;
   if (row.squadStatus) player.squadStatus = row.squadStatus;
   if (row.info) player.info = row.info;
+  // Without a status in the export, the one already stored stands.
+  const homegrown = row.homegrown === undefined ? before?.homegrown : row.homegrown;
+  if (homegrown) player.homegrown = homegrown;
   return player;
 }
 
@@ -306,6 +313,10 @@ function keepUnreadable(player: Player, before: Player, columns?: Set<ColumnKey>
     else delete player.potentialMax;
   }
   if (columns.has('position') || columns.has('bestPosition')) player.positions = before.positions;
+  if (columns.has('homegrown')) {
+    if (before.homegrown) player.homegrown = before.homegrown;
+    else delete player.homegrown;
+  }
 }
 
 function changesBetween(before: Player, after: Player): Change[] {
@@ -322,6 +333,7 @@ function changesBetween(before: Player, after: Player): Change[] {
     formatStars(after.potential, after.potentialMax),
   );
   add('Status', before.squadStatus ?? 'none', after.squadStatus ?? 'none');
+  add('Homegrown', formatValue('homegrown', before.homegrown ?? null), formatValue('homegrown', after.homegrown ?? null));
   add('Positions', positions(before), positions(after));
   return changes;
 }

@@ -5,7 +5,7 @@ import {
   toFmHtml,
   toFmText,
 } from '../../testing/fm-exports';
-import { ImportError, parseSquad } from './parse-squad';
+import { ImportError, parseHomegrown, parseSquad } from './parse-squad';
 
 const pick = (columns: string[]) => {
   const at = columns.map((c) => FICTIONAL_HEADERS.indexOf(c));
@@ -26,7 +26,7 @@ describe('parseSquad', () => {
       expect(result.format).toBe(format);
       expect(result.players.length).toBe(FICTIONAL_ROWS.length);
       expect(result.issues).toEqual([]);
-      expect(result.missing).toEqual([]);
+      expect(result.missing).toEqual(['homegrown']);
       expect(result.players[3]).toEqual({
         name: 'Moussa Kanté-Rey',
         age: 25,
@@ -85,6 +85,7 @@ describe('parseSquad', () => {
       'contractExpires',
       'squadStatus',
       'info',
+      'homegrown',
     ]);
   });
 
@@ -156,5 +157,34 @@ describe('parseSquad', () => {
     const [player] = parseSquad(toFmCsv(FICTIONAL_HEADERS, rows)).players;
     expect(player.potential).toBeUndefined();
     expect(player.contractExpires).toBeUndefined();
+  });
+
+  it("takes homegrown status from the Inf column's HGC and HGN flags only", () => {
+    const { headers, rows } = pick(['Player', 'Position', 'Age', 'Inf']);
+    rows[0][3] = 'HGC';
+    const { players } = parseSquad(toFmCsv(headers, rows));
+    expect(players[0].homegrown).toBe('club');
+    expect(players.find((p) => p.name === 'Joonas Vähälä')!.homegrown).toBe('nation');
+    // Any other flag says nothing either way.
+    expect('homegrown' in players.find((p) => p.name === 'Moussa Kanté-Rey')!).toBe(false);
+  });
+
+  it('reads the Home-Grown Status column over the Inf column', () => {
+    const { headers, rows } = pick(['Player', 'Position', 'Age', 'Inf']);
+    const status = ['Trained at club (0-21)', '-', 'Trained in nation (15-21)', 'odd value'];
+    const withStatus = rows.slice(0, 4).map((r, i) => [...r, status[i]]);
+    const result = parseSquad(toFmCsv([...headers, 'Home-Grown Status'], withStatus));
+    expect(result.players.map((p) => p.homegrown)).toEqual(['club', null, 'nation', undefined]);
+    expect(result.issues).toEqual([
+      expect.objectContaining({ row: 4, column: 'homegrown', skipped: false }),
+    ]);
+    expect(result.missing).not.toContain('homegrown');
+  });
+
+  it('reads the ways FM writes homegrown status', () => {
+    expect(parseHomegrown('Trained at club and in nation (15-21)')).toBe('club');
+    expect(parseHomegrown('Trained in Nation (15-21)')).toBe('nation');
+    expect(parseHomegrown('')).toBeNull();
+    expect(parseHomegrown('None')).toBeNull();
   });
 });

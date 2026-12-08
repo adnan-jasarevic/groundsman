@@ -95,6 +95,25 @@
                 <small><span class="fm-was">FM says {{ fm }} · <button type="button" class="text-btn" (click)="useFm('squadStatus')">Use FM's</button></span></small>
               }
             </div>
+
+            <div class="ef-field">
+              <label for="ef-homegrown">Homegrown
+                @if (fmSays('homegrown')) { <ng-container *ngTemplateOutlet="editedTag" /> }
+              </label>
+              <select id="ef-homegrown" (change)="setHomegrown(val($event))" aria-describedby="ef-homegrown-note">
+                <option value="" [selected]="homegrown() === ''">Not homegrown</option>
+                @for (o of homegrownOptions; track o[0]) {
+                  <option [value]="o[0]" [selected]="homegrown() === o[0]">{{ o[1] }}</option>
+                }
+              </select>
+              <small id="ef-homegrown-note">
+                @if (fmSays('homegrown'); as fm) {
+                  <span class="fm-was">FM says {{ fm }} · <button type="button" class="text-btn" (click)="useFm('homegrown')">Use FM's</button></span>
+                } @else {
+                  For squad registration. FM shows it in the Home-Grown Status column.
+                }
+              </small>
+            </div>
           }
         </fieldset>
 

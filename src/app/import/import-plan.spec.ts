@@ -178,6 +178,36 @@ describe('planImport with hand edits', () => {
     }
   });
 
+  it('keeps homegrown status the export says nothing about', () => {
+    const save = { ...mine, players: [{ ...ashworth, homegrown: 'nation' as const }] };
+    const unknown = planImport([ashRow()], save);
+    expect(unknown.players[0].homegrown).toBe('nation');
+    expect(unknown.staying[0].changes).toEqual([]);
+    const notHomegrown = planImport([ashRow({ homegrown: null })], save);
+    expect(notHomegrown.players[0].homegrown).toBeUndefined();
+    expect(notHomegrown.staying[0].changes).toContainEqual({
+      label: 'Homegrown',
+      from: 'Trained in nation',
+      to: 'Not homegrown',
+    });
+  });
+
+  it('keeps a homegrown edit, and lists it when FM says otherwise', () => {
+    const marked = { ...ashworth, homegrown: 'club' as const, fm: { homegrown: null } };
+    const save = { ...mine, players: [marked] };
+    const silent = planImport([ashRow({ contractExpires: ashworth.contractExpires })], save);
+    expect(silent.edits).toEqual([]);
+    expect(silent.players[0]).toMatchObject({ homegrown: 'club', fm: { homegrown: null } });
+    const says = planImport(
+      [ashRow({ contractExpires: ashworth.contractExpires, homegrown: 'nation' })],
+      save,
+    );
+    expect(says.edits).toEqual([
+      expect.objectContaining({ field: 'homegrown', yours: 'Trained at club', fm: 'Trained in nation' }),
+    ]);
+    expect(says.players[0]).toMatchObject({ homegrown: 'club', fm: { homegrown: 'nation' } });
+  });
+
   it('still finds a player renamed by hand', () => {
     const renamed = { ...ashworth, name: 'Thomas Ashworth', fm: { name: 'Tom Ashworth' } };
     const save = { ...mine, players: [renamed] };
@@ -242,6 +272,31 @@ describe('buildSave', () => {
     expect(save.shortlist).toBe(mine.shortlist);
     expect(save.sample).toBeUndefined();
     expect(save.removed).toBeUndefined();
+  });
+
+  it('keeps registration rules on a re-import', () => {
+    const rules = [
+      {
+        id: 'own',
+        name: 'Veikkausliiga',
+        on: true,
+        maxSquad: 30,
+        homegrownPlaces: 8,
+        clubPlaces: 0,
+        freeAge: 0,
+        freeClubOnly: false,
+      },
+    ];
+    const withRules = { ...mine, rules };
+    const details = {
+      name: 'x',
+      club: 'Harju Athletic',
+      seasonStyle: 'calendar' as const,
+      currentSeason: 2048,
+      fileName: 'a.csv',
+    };
+    expect(buildSave(planImport([row()], withRules), details, withRules).rules).toBe(rules);
+    expect(buildSave(planImport([row()], null), details, null).rules).toBeUndefined();
   });
 
   it('remembers players removed by hand', () => {

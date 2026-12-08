@@ -4504,6 +4504,544 @@ dialog.editor::backdrop {
   }
 }
 
+/* ---------- Registration: timeline rows, detail panel and rules sheet ---------- */
+
+.rg-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 8px;
+  padding: 1px 6px 1px 4px;
+  border-radius: 4px;
+  background: var(--red-fill);
+  color: #fff;
+  font: 600 11px/16px var(--cond);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  align-self: center;
+}
+
+.rg-rows .tl-pos small {
+  display: block;
+  margin-top: 3px;
+  font: 400 12px/1.3 var(--ui);
+  letter-spacing: 0;
+  color: var(--chalk-3);
+}
+
+.rg-rows .rg-edit {
+  margin-top: 6px;
+  padding: 0;
+  font: 500 12px var(--ui);
+  letter-spacing: 0;
+}
+
+.rg-rows tr:last-child > * {
+  border-bottom: 1px solid var(--chalk-3);
+}
+
+.rg-rows td {
+  padding: 0;
+  vertical-align: top;
+}
+
+.rg-rows td.rg-bad {
+  background: rgb(214 90 69 / 8%);
+}
+
+.rg-cell {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  background: none;
+  color: var(--chalk-2);
+  font: 500 14px/1.25 var(--cond);
+  text-align: left;
+  cursor: pointer;
+}
+
+.rg-cell:hover {
+  background: rgb(255 255 255 / 3%);
+}
+
+.rg-cell.on {
+  box-shadow: inset 0 0 0 1px var(--chalk-3);
+}
+
+.rg-cell:focus-visible,
+.rg-ph-c:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.rg-l {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.rg-l b {
+  font-weight: 600;
+  color: var(--chalk);
+}
+
+.rg-l.bad b {
+  color: var(--red-strong-text);
+}
+
+.rg-gap,
+.rg-pass {
+  justify-self: start;
+  margin-top: 3px;
+  font: 600 13px/1.2 var(--cond);
+}
+
+.rg-gap {
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgb(214 90 69 / 16%);
+  box-shadow: inset 0 0 0 1px var(--red);
+  color: var(--red-text);
+}
+
+.rg-pass {
+  font-weight: 500;
+  color: var(--chalk-3);
+}
+
+.rg-pass::before {
+  content: '✓ ';
+  color: var(--turf-b);
+}
+
+.rg-none td {
+  padding: 10px 12px;
+}
+
+.rg-none-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  font-size: 13px;
+  color: var(--chalk-3);
+}
+
+/* The detail for one season, above the grid. */
+.rg-panel {
+  margin: 4px 24px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--rail);
+  scroll-margin: 12px;
+}
+
+.rg-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 10px 12px 10px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.rg-panel-head h2 {
+  font: 600 20px var(--cond);
+}
+
+.rg-panel-head h2:focus {
+  outline: none;
+}
+
+.rg-seasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.rg-seasons button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--chalk-2);
+  font: 600 14px var(--cond);
+  cursor: pointer;
+}
+
+.rg-seasons button:hover {
+  border-color: var(--chalk-3);
+}
+
+.rg-seasons button.on {
+  border-color: var(--chalk-3);
+  background: var(--raise);
+  color: var(--chalk);
+}
+
+.rg-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--turf-b);
+}
+
+.rg-dot.bad {
+  background: var(--red);
+}
+
+.rg-rules-btn {
+  margin-left: auto;
+}
+
+.rg-sets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+}
+
+.rg-set {
+  padding: 12px 16px 14px;
+  border-top: 1px solid var(--line);
+  margin-top: -1px;
+}
+
+.rg-set + .rg-set {
+  border-left: 1px solid var(--line);
+}
+
+.rg-set h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-bottom: 6px;
+  font: 600 17px var(--cond);
+}
+
+.rg-set h3 > span {
+  margin: 0;
+}
+
+.rg-rule {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) 56px minmax(0, 1.6fr);
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid rgb(255 255 255 / 5%);
+  font-size: 13.5px;
+  color: var(--chalk-2);
+}
+
+.rg-rule dd {
+  margin: 0;
+}
+
+.rg-v {
+  font: 600 15px var(--cond);
+  color: var(--chalk);
+  text-align: right;
+}
+
+.rg-rule.bad .rg-v {
+  color: var(--red-strong-text);
+}
+
+.rg-n {
+  display: grid;
+  gap: 2px;
+  font-size: 12.5px;
+  color: var(--chalk-3);
+}
+
+.rg-n b {
+  font-weight: 600;
+  color: var(--chalk-2);
+}
+
+.rg-rule.bad .rg-n b {
+  color: var(--red-text);
+}
+
+/* Phones: pass or fail per season. */
+.rg-ph {
+  display: none;
+  margin: 10px 16px 4px;
+  padding: 8px 12px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--rail);
+  font-size: 13px;
+  color: var(--chalk-3);
+}
+
+.rg-ph-title {
+  margin-bottom: 4px;
+  font: 600 15px var(--cond);
+  color: var(--chalk);
+}
+
+.rg-ph > .btn {
+  margin-top: 8px;
+}
+
+.rg-ph-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(4, 46px);
+  gap: 4px;
+  align-items: center;
+  padding: 4px 0;
+  font: 600 14px/1.15 var(--cond);
+  color: var(--chalk);
+}
+
+.rg-ph-row + .rg-ph-row {
+  border-top: 1px solid rgb(255 255 255 / 6%);
+}
+
+.rg-ph-row.head {
+  padding-top: 0;
+  font: 600 13px var(--cond);
+  color: var(--chalk-3);
+}
+
+.rg-ph-row.head span:not(:first-child) {
+  text-align: center;
+}
+
+.rg-ph-row.head span:first-child {
+  color: var(--chalk);
+  font-size: 15px;
+}
+
+.rg-ph-c {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--chalk-3);
+  cursor: pointer;
+}
+
+.rg-ph-c.bad {
+  background: var(--red-fill);
+  color: #fff;
+}
+
+.rg-ph .rg-edit {
+  margin-top: 4px;
+  padding: 0;
+  font-size: 12.5px;
+}
+
+/* The rules sheet. */
+.rg-sh-body {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  padding: 20px 24px 28px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.rg-card {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--raise);
+}
+
+.rg-card.off .rg-fields,
+.rg-card.off .rg-check,
+.rg-card.off .rg-sum {
+  opacity: 0.55;
+}
+
+.rg-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rg-card-head h3 {
+  font: 600 19px var(--cond);
+}
+
+.rg-card-head small {
+  font-size: 12px;
+  color: var(--chalk-3);
+}
+
+.rg-name {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--shell);
+  color: var(--chalk);
+  font: 600 17px var(--cond);
+}
+
+.rg-name[aria-invalid='true'] {
+  border-color: var(--red);
+}
+
+.rg-name:focus-visible,
+.rg-switch input:focus-visible ~ i,
+.rg-check input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.rg-switch {
+  position: relative;
+  margin-left: auto;
+  cursor: pointer;
+}
+
+.rg-switch input {
+  position: absolute;
+  z-index: 1;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.rg-switch i {
+  display: block;
+  width: 38px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--line);
+  position: relative;
+  transition: background 0.15s;
+}
+
+.rg-switch i::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--chalk-2);
+  transition: translate 0.15s var(--ease-out);
+}
+
+.rg-switch input:checked ~ i {
+  background: var(--turf-b);
+}
+
+.rg-switch input:checked ~ i::after {
+  translate: 16px 0;
+  background: var(--chalk);
+}
+
+.rg-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+}
+
+.rg-fields small {
+  font-size: 12px;
+  color: var(--chalk-3);
+}
+
+.rg-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--chalk-2);
+  cursor: pointer;
+}
+
+.rg-check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--turf-b);
+}
+
+.rg-sum {
+  font-size: 13px;
+  color: var(--chalk-3);
+}
+
+.rg-card-foot:empty {
+  display: none;
+}
+
+.rg-add {
+  justify-self: start;
+}
+
+@media (max-width: 760px) {
+  .rg-ph {
+    display: block;
+  }
+
+  .rg-panel {
+    margin: 4px 16px 12px;
+  }
+
+  .rg-rules-btn {
+    margin-left: 0;
+  }
+
+  .rg-panel-head .icon-btn {
+    margin-left: auto;
+  }
+
+  .rg-sets {
+    grid-template-columns: 1fr;
+  }
+
+  .rg-set + .rg-set {
+    border-left: 0;
+  }
+
+  .rg-rule {
+    grid-template-columns: minmax(0, 1fr) 52px;
+    row-gap: 2px;
+  }
+
+  .rg-n {
+    grid-column: 1 / -1;
+  }
+
+  .rg-n:empty {
+    display: none;
+  }
+
+  .rg-sh-body {
+    padding: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rg-switch i,
+  .rg-switch i::after {
+    transition: none;
+  }
+}
+
 /* ---------- Help: the button, the panel and the guide ---------- */
 
 .topbar .title {
