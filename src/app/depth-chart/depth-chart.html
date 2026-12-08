@@ -27,6 +27,15 @@
         aria-label="Drag adds cover">
         <app-icon name="stack" /><span>Drag adds cover</span>
       </button>
+      <fieldset class="view-switch">
+        <legend class="sr-only">View</legend>
+        @for (v of views; track v.id) {
+          <label [class.on]="view() === v.id">
+            <input type="radio" name="depth-view" [value]="v.id" [checked]="view() === v.id" (change)="setView(v.id)" />
+            <app-icon [name]="v.icon" [size]="15" /><span>{{ v.label }}</span>
+          </label>
+        }
+      </fieldset>
     </div>
 
     <fieldset class="scrubber">
@@ -64,55 +73,124 @@
 
   <div class="work">
     <div class="pitch-wrap">
-      <div class="pitch" [style.--pitch-min.px]="pitchMin()" [class.dragging]="store.dragging()" [attr.data-formation]="store.formationId()">
-        <div class="markings" aria-hidden="true">
-          <!-- Hand-painted chalk: the lines wobble a little and lose the odd speck. -->
-          <svg class="chalk-defs" width="0" height="0">
-            <filter id="chalk-rough" x="-2%" y="-2%" width="104%" height="104%">
-              <feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="2" seed="7" result="wobble" />
-              <feDisplacementMap in="SourceGraphic" in2="wobble" scale="1.4" xChannelSelector="R" yChannelSelector="G" result="line" />
-              <feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="1" seed="3" result="specks" />
-              <feColorMatrix in="specks" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.9" result="mask" />
-              <feComposite in="line" in2="mask" operator="in" />
-            </filter>
-          </svg>
-          <i class="half"></i><i class="circle"></i><i class="spot"></i>
-          <i class="box top"></i><i class="box bottom"></i><i class="six top"></i><i class="six bottom"></i>
+      @if (view() === 'list') {
+        <div class="depth-list" [class.dragging]="store.dragging()">
+          <div class="dl-cols" aria-hidden="true">
+            <span></span><span>Player</span><span class="dl-pos">Positions</span><span class="c-num">Age</span>
+            <span class="c-num">Abl</span><span class="c-num">Pot</span><span>Contract</span><span></span>
+          </div>
+          @for (slot of orderedSlots(); track slot.id) {
+            <section class="dl-group" [class.worn]="store.wornSlots().has(slot.id)" [attr.aria-label]="store.slotLabel(slot.id)">
+              <h2 class="dl-head">
+                <span>{{ label[slot.position] }}@if (twin(slot); as t) { <span class="twin"> {{ t }}</span> }</span>
+                @if (store.wornSlots().get(slot.id); as worn) {
+                  <span class="tag earth">{{ worn === 'empty' ? 'Empty' : 'No cover' }}</span>
+                } @else if (depth().get(slot.id); as d) {
+                  <span class="depth" [class.thin]="d.later <= 1">{{ d.now }} deep · {{ d.later }} in {{ d.laterText }}</span>
+                }
+              </h2>
+              <div class="dl-rows" cdkDropList [cdkDropListData]="slot.id" (cdkDropListDropped)="drop($event)">
+                @for (p of players(slot); track p.id; let i = $index, last = $last) {
+                  <div class="dl-row" cdkDrag [cdkDragData]="p.id" [attr.data-row]="slot.id + ':' + p.id"
+                    [class.left]="store.isLeft(p)" [class.away]="isAway(p)" [class.target]="p.target" [class.selected]="store.selectedId() === p.id"
+                    (cdkDragStarted)="store.dragging.set(true)" (cdkDragEnded)="store.dragging.set(false)">
+                    <span class="t">{{ i + 1 }}</span>
+                    <button type="button" class="dl-name" [attr.aria-pressed]="store.selectedId() === p.id"
+                      (click)="store.selectedId.set(store.selectedId() === p.id ? null : p.id)">
+                      @if (p.target) { <app-icon name="target" [size]="13" /> }
+                      <span class="nm">{{ p.name }}</span>
+                      @if (famShort(p, slot.position); as f) { <small class="fam">{{ f }}</small> }
+                      @if (transferLabel(p); as t) {
+                        <span class="tag transfer" [attr.data-status]="p.transferStatus">{{ t }}</span>
+                        <span class="ts" [attr.data-status]="p.transferStatus" [attr.title]="t"><app-icon [name]="statusIcon[p.transferStatus!]" [size]="13" /></span>
+                      }
+                      <span class="sr-only">, {{ tierName(i) }}</span>
+                    </button>
+                    <span class="dl-pos">{{ bestPositions(p) }}</span>
+                    <span class="c-num num" [class.old]="!p.target && ageing(p)">{{ ageOf(p) }}</span>
+                    <span class="c-num num abl">{{ rating(p.ability) }}</span>
+                    <span class="c-num num pot">{{ potentialText(p) }}</span>
+                    <span class="dl-contract">
+                      @if (p.target) {
+                        <span class="target-text">Target</span>
+                      } @else {
+                        <span class="contract" [attr.data-state]="contractStateOf(p)">{{ contractYear(p) || '–' }}</span>
+                        <span class="dl-state">{{ contractNote(p) }}</span>
+                      }
+                    </span>
+                    <span class="dl-actions">
+                      <button type="button" class="icon-btn up" [disabled]="i === 0" (click)="shift(p, slot.id, i, -1)"
+                        [attr.aria-label]="'Move ' + p.name + ' up'"><app-icon name="chevron" [size]="16" /></button>
+                      <button type="button" class="icon-btn" [disabled]="last" (click)="shift(p, slot.id, i, 1)"
+                        [attr.aria-label]="'Move ' + p.name + ' down'"><app-icon name="chevron" [size]="16" /></button>
+                      <button type="button" class="icon-btn" (click)="store.move(p.id, slot.id, null, 0)"
+                        [attr.aria-label]="(p.target ? 'Take ' + p.name + ' off ' : 'Bench ' + p.name + ' from ') + store.slotLabel(slot.id)">
+                        <app-icon [name]="p.target ? 'close' : 'bench'" [size]="16" /></button>
+                    </span>
+                  </div>
+                }
+                @for (e of empties(slot); track e) {
+                  <div class="dl-row dl-empty" [class.gap]="e <= 1">
+                    <span class="t">{{ e + 1 }}</span>
+                    <span class="open">{{ e === 0 ? 'No starter' : e === 1 ? 'No backup' : 'Open' }}</span>
+                    <span class="drop-hint">Drop a {{ tierName(e) }}</span>
+                  </div>
+                }
+              </div>
+            </section>
+          }
         </div>
-        <div class="grid" aria-hidden="true"></div>
-        @if (mowKey() > 0) {
-          @for (k of [mowKey()]; track k) { <div class="mow" aria-hidden="true"></div> }
-        }
+      } @else {
+        <div class="pitch" [style.--pitch-min.px]="pitchMin()" [class.dragging]="store.dragging()" [attr.data-formation]="store.formationId()">
+          <div class="markings" aria-hidden="true">
+            <!-- Hand-painted chalk: the lines wobble a little and lose the odd speck. -->
+            <svg class="chalk-defs" width="0" height="0">
+              <filter id="chalk-rough" x="-2%" y="-2%" width="104%" height="104%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="2" seed="7" result="wobble" />
+                <feDisplacementMap in="SourceGraphic" in2="wobble" scale="1.4" xChannelSelector="R" yChannelSelector="G" result="line" />
+                <feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="1" seed="3" result="specks" />
+                <feColorMatrix in="specks" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.9" result="mask" />
+                <feComposite in="line" in2="mask" operator="in" />
+              </filter>
+            </svg>
+            <i class="half"></i><i class="circle"></i><i class="spot"></i>
+            <i class="box top"></i><i class="box bottom"></i><i class="six top"></i><i class="six bottom"></i>
+          </div>
+          <div class="grid" aria-hidden="true"></div>
+          @if (mowKey() > 0) {
+            @for (k of [mowKey()]; track k) { <div class="mow" aria-hidden="true"></div> }
+          }
 
-        @for (slot of orderedSlots(); track slot.id) {
-          <section class="slot" [style.--x]="slot.x" [style.--y]="slot.y" [attr.data-line]="slot.line"
-            [class.worn]="store.wornSlots().has(slot.id)" [attr.aria-label]="store.slotLabel(slot.id)">
-            <h2 class="slot-head">
-              <span>{{ label[slot.position] }}@if (twin(slot); as t) { <span class="twin"> {{ t }}</span> }</span>
-              @if (store.wornSlots().get(slot.id); as worn) {
-                <span class="tag earth">{{ worn === 'empty' ? 'Empty' : 'No cover' }}</span>
-              } @else if (depth().get(slot.id); as d) {
-                <span class="depth" [class.thin]="d.later <= 1">{{ d.now }} deep · {{ d.later }} in {{ d.laterText }}</span>
-              }
-            </h2>
-            <div class="tiers" cdkDropList [cdkDropListData]="slot.id" (cdkDropListDropped)="drop($event)">
-              @for (p of players(slot); track p.id; let i = $index) {
-                <div class="tier" cdkDrag [cdkDragData]="p.id" (cdkDragStarted)="store.dragging.set(true)"
-                  (cdkDragEnded)="store.dragging.set(false)">
-                  <app-player-chip [player]="p" [tier]="i" [position]="slot.position" [slotLabel]="store.slotLabel(slot.id)" />
-                </div>
-              }
-              @for (e of empties(slot); track e) {
-                <div class="empty" [class.gap]="e <= 1" [attr.data-tier]="e === 0 ? 'starter' : e === 1 ? 'backup' : 'depth'">
-                  <span class="t">{{ e + 1 }}</span>
-                  <span class="open">{{ e === 0 ? 'No starter' : e === 1 ? 'No backup' : 'Open' }}</span>
-                  <span class="drop-hint">Drop a {{ tierName(e) }}</span>
-                </div>
-              }
-            </div>
-          </section>
-        }
-      </div>
+          @for (slot of orderedSlots(); track slot.id) {
+            <section class="slot" [style.--x]="slot.x" [style.--y]="slot.y" [attr.data-line]="slot.line"
+              [class.worn]="store.wornSlots().has(slot.id)" [attr.aria-label]="store.slotLabel(slot.id)">
+              <h2 class="slot-head">
+                <span>{{ label[slot.position] }}@if (twin(slot); as t) { <span class="twin"> {{ t }}</span> }</span>
+                @if (store.wornSlots().get(slot.id); as worn) {
+                  <span class="tag earth">{{ worn === 'empty' ? 'Empty' : 'No cover' }}</span>
+                } @else if (depth().get(slot.id); as d) {
+                  <span class="depth" [class.thin]="d.later <= 1">{{ d.now }} deep · {{ d.later }} in {{ d.laterText }}</span>
+                }
+              </h2>
+              <div class="tiers" cdkDropList [cdkDropListData]="slot.id" (cdkDropListDropped)="drop($event)">
+                @for (p of players(slot); track p.id; let i = $index) {
+                  <div class="tier" cdkDrag [cdkDragData]="p.id" (cdkDragStarted)="store.dragging.set(true)"
+                    (cdkDragEnded)="store.dragging.set(false)">
+                    <app-player-chip [player]="p" [tier]="i" [position]="slot.position" [slotLabel]="store.slotLabel(slot.id)" />
+                  </div>
+                }
+                @for (e of empties(slot); track e) {
+                  <div class="empty" [class.gap]="e <= 1" [attr.data-tier]="e === 0 ? 'starter' : e === 1 ? 'backup' : 'depth'">
+                    <span class="t">{{ e + 1 }}</span>
+                    <span class="open">{{ e === 0 ? 'No starter' : e === 1 ? 'No backup' : 'Open' }}</span>
+                    <span class="drop-hint">Drop a {{ tierName(e) }}</span>
+                  </div>
+                }
+              </div>
+            </section>
+          }
+        </div>
+      }
       @if (store.dragging()) {
         <p class="drag-hint" [class.on]="copying()">
           @if (copying()) {

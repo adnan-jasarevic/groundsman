@@ -86,6 +86,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
           'Drag a player onto a position to place them. The top card is the starter, the next is the backup. Drag a card to the bench to take the player out.',
           'To have a player cover a second position, hold Alt (Option on a Mac) as you drop them there, or turn on Drag adds cover. They keep their current place too.',
           'Without a mouse, select a player and use Move here or Also cover in their details.',
+          'Switch between Pitch and List at the top. The list shows each position in depth order with more detail, and its arrow buttons move a player up or down, or to the bench. It suits phones best.',
           'Pick a season along the top to see the plan as it stands then. Players whose contracts have ended drop off, and so do transfer-listed players and those agreed to leave once this season is over.',
           'Players out on loan stay on their cards but don’t count as cover this season. They are back the season after.',
           'A small mark beside a name shows the transfer status this season: an arrow out for transfer listed or leaving, two arrows for loan listed or out on loan, a plus for a new signing. Select the player for the full status.',
