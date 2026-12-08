@@ -21,6 +21,12 @@
         aria-label="Rebuild plan">
         <app-icon name="refresh" /><span>Rebuild</span>
       </button>
+      <button type="button" class="btn ghost cover-mode" [attr.aria-pressed]="store.coverMode()"
+        (click)="store.coverMode.set(!store.coverMode())"
+        title="When on, dragging a player to another position adds them as cover and keeps their place. Or hold Alt (Option on a Mac) as you drop."
+        aria-label="Drag adds cover">
+        <app-icon name="stack" /><span>Drag adds cover</span>
+      </button>
       <fieldset class="view-switch">
         <legend class="sr-only">View</legend>
         @for (v of views; track v.id) {
@@ -86,7 +92,7 @@
               <div class="dl-rows" cdkDropList [cdkDropListData]="slot.id" (cdkDropListDropped)="drop($event)">
                 @for (p of players(slot); track p.id; let i = $index, last = $last) {
                   <div class="dl-row" cdkDrag [cdkDragData]="p.id" [attr.data-row]="slot.id + ':' + p.id"
-                    [class.left]="store.isLeft(p)" [class.target]="p.target" [class.selected]="store.selectedId() === p.id"
+                    [class.left]="store.isLeft(p)" [class.away]="isAway(p)" [class.target]="p.target" [class.selected]="store.selectedId() === p.id"
                     (cdkDragStarted)="store.dragging.set(true)" (cdkDragEnded)="store.dragging.set(false)">
                     <span class="t">{{ i + 1 }}</span>
                     <button type="button" class="dl-name" [attr.aria-pressed]="store.selectedId() === p.id"
@@ -94,6 +100,10 @@
                       @if (p.target) { <app-icon name="target" [size]="13" /> }
                       <span class="nm">{{ p.name }}</span>
                       @if (famShort(p, slot.position); as f) { <small class="fam">{{ f }}</small> }
+                      @if (transferLabel(p); as t) {
+                        <span class="tag transfer" [attr.data-status]="p.transferStatus">{{ t }}</span>
+                        <span class="ts" [attr.data-status]="p.transferStatus" [attr.title]="t"><app-icon [name]="statusIcon[p.transferStatus!]" [size]="13" /></span>
+                      }
                       <span class="sr-only">, {{ tierName(i) }}</span>
                     </button>
                     <span class="dl-pos">{{ bestPositions(p) }}</span>
@@ -180,6 +190,15 @@
             </section>
           }
         </div>
+      }
+      @if (store.dragging()) {
+        <p class="drag-hint" [class.on]="copying()">
+          @if (copying()) {
+            <app-icon name="plus" [size]="14" />Adding as cover: the player keeps their current place.
+          } @else {
+            Hold Alt (Option on a Mac) as you drop to add as cover instead of moving.
+          }
+        </p>
       }
       <p class="notice">
         <span aria-live="polite">{{ store.notice() }}</span>

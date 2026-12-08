@@ -1,9 +1,11 @@
 import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
+import { DOCUMENT } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
   Injector,
@@ -17,6 +19,7 @@ import {
   Player,
   POSITION_LABEL,
   PositionCode,
+  TRANSFER_STATUS_LABEL,
 } from '../domain/models';
 import {
   ageAt,
@@ -24,6 +27,7 @@ import {
   familiarityFor,
   Flag,
   isAgeing,
+  isLoanedOut,
   seasonsLeft,
   shortName,
 } from '../domain/projection';
@@ -31,7 +35,7 @@ import { HelpButton } from '../help/help-button';
 import { MAX_TIERS, MIN_TIERS, PlanStore, tierName } from '../state/plan-store';
 import { Icon, IconName } from '../ui/icon';
 import { potentialText, rating } from '../ui/figures';
-import { PlayerChip } from './player-chip';
+import { PlayerChip, STATUS_ICON } from './player-chip';
 import { PlayerDetail } from './player-detail';
 
 type DepthView = 'pitch' | 'list';
@@ -45,7 +49,11 @@ const SHORTLIST = 'shortlist';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CdkDropListGroup, CdkDropList, CdkDrag, PlayerChip, PlayerDetail, Icon, HelpButton],
   templateUrl: './depth-chart.html',
-  host: { class: 'page' },
+  host: {
+    class: 'page',
+    '(window:keydown)': 'altHeld.set($event.altKey)',
+    '(window:keyup)': 'altHeld.set($event.altKey)',
+  },
 })
 export class DepthChart {
   protected readonly store = inject(PlanStore);
@@ -91,6 +99,18 @@ export class DepthChart {
     );
   }
 
+  /** Transfer status as a tag in the list, while it applies: in the save's current season. */
+  protected transferLabel(p: Player): string {
+    if (!p.transferStatus || p.target || this.store.season() !== this.store.baseSeason()) return '';
+    return TRANSFER_STATUS_LABEL[p.transferStatus];
+  }
+
+  protected readonly statusIcon = STATUS_ICON;
+
+  protected isAway(p: Player): boolean {
+    return isLoanedOut(p, this.store.baseSeason(), this.store.season());
+  }
+
   protected ageing(p: Player): boolean {
     return isAgeing(this.ageOf(p));
   }
@@ -108,6 +128,19 @@ export class DepthChart {
     if (left === undefined) return '';
     if (left <= 0) return 'Gone';
     return left === 1 ? 'Ends this season' : `${left} years left`;
+  }
+
+  /** Alt (Option) is down: a drop adds cover instead of moving. */
+  protected readonly altHeld = signal(false);
+  /** A drag in progress will add cover when dropped on another position. */
+  protected readonly copying = computed(
+    () => this.store.dragging() && (this.store.coverMode() || this.altHeld()),
+  );
+
+  constructor() {
+    // The drag preview lives outside this component, so mark the page for its copy badge.
+    const root = inject(DOCUMENT).documentElement;
+    effect(() => root.classList.toggle('drag-copy', this.copying()));
   }
 
   /** Bumped on every season change so the mow sweep replays; 0 means never run. */
@@ -132,7 +165,7 @@ export class DepthChart {
         twin: this.twin(slot),
         counts: this.store
           .seasons()
-          .map((season) => players.filter((p) => contractState(p, season, style) !== 'left').length),
+          .map((season) => players.filter((p) => contractState(p, season, style, this.store.baseSeason()) !== 'left').length),
       };
     });
   });
@@ -160,6 +193,8 @@ export class DepthChart {
   });
 
   protected flagIcon(f: Flag): IconName {
+    if (f.kind === 'leaving') return 'exit';
+    if (f.kind === 'loan-listed') return 'loan';
     return f.kind === 'ageing' ? 'hourglass' : f.kind.startsWith('contract') ? 'clock' : 'alert';
   }
 
@@ -232,7 +267,9 @@ export class DepthChart {
       return;
     }
     if (source === to && event.previousIndex === event.currentIndex) return;
-    this.store.move(id, source, to, event.currentIndex);
+    // Alt (Option on a Mac) or the cover switch copies a placed player instead of moving them.
+    const copy = this.store.coverMode() || event.event?.altKey === true;
+    this.store.move(id, source, to, event.currentIndex, copy && !!source && source !== to);
   }
 }
 

@@ -114,6 +114,25 @@
                 }
               </small>
             </div>
+
+            <div class="ef-field">
+              <label for="ef-transfer">Transfer status
+                @if (fmSays('transferStatus')) { <ng-container *ngTemplateOutlet="editedTag" /> }
+              </label>
+              <select id="ef-transfer" (change)="setTransferStatus(val($event))" aria-describedby="ef-transfer-note">
+                <option value="" [selected]="transferStatus() === ''">None</option>
+                @for (o of transferOptions; track o[0]) {
+                  <option [value]="o[0]" [selected]="transferStatus() === o[0]">{{ o[1] }}</option>
+                }
+              </select>
+              <small id="ef-transfer-note">
+                @if (fmSays('transferStatus'); as fm) {
+                  <span class="fm-was">FM says {{ fm }} · <button type="button" class="text-btn" (click)="useFm('transferStatus')">Use FM's</button></span>
+                } @else {
+                  This season. Listed and leaving players are gone next season; loaned-out players are back.
+                }
+              </small>
+            </div>
           }
         </fieldset>
 

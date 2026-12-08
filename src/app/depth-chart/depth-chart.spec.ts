@@ -1,7 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { FICTIONAL_SAVE } from '../../testing/fictional-save';
+import { By } from '@angular/platform-browser';
 import { App } from '../app';
+import { DepthChart } from './depth-chart';
 import { routes } from '../app.routes';
 import { SaveFile } from '../domain/models';
 import { PlanStore, SAVE } from '../state/plan-store';
@@ -96,6 +98,48 @@ describe('Depth chart position cards', () => {
       group.querySelector<HTMLButtonElement>('.dl-row button[aria-label^="Bench"]')!.click();
       await fixture.whenStable();
       expect(store.plan().slots['st']).not.toContain(first);
+    });
+  });
+
+  describe('dragging to add cover', () => {
+    async function dropper() {
+      const { fixture } = await open();
+      const chart = fixture.debugElement.query(By.directive(DepthChart))
+        .componentInstance as unknown as {
+        drop(e: unknown): void;
+      };
+      return (id: string, from: string, to: string, altKey: boolean) =>
+        chart.drop({
+          item: { data: id },
+          previousContainer: { data: from },
+          container: { data: to },
+          previousIndex: 0,
+          currentIndex: 1,
+          event: { altKey },
+        });
+    }
+
+    it('moves a player on a plain drop', async () => {
+      store.setTiers(4);
+      const drop = await dropper();
+      const id = store.plan().slots['st'][0];
+      drop(id, 'st', 'amc', false);
+      expect(store.plan().slots['st']).not.toContain(id);
+      expect(store.plan().slots['amc'][1]).toBe(id);
+    });
+
+    it('copies with Alt held, or with the cover switch on', async () => {
+      store.setTiers(4);
+      const drop = await dropper();
+      const id = store.plan().slots['st'][0];
+      drop(id, 'st', 'amc', true);
+      expect(store.plan().slots['st'][0]).toBe(id);
+      expect(store.plan().slots['amc'][1]).toBe(id);
+      const other = store.plan().slots['gk'][0];
+      store.coverMode.set(true);
+      drop(other, 'gk', 'dcl', false);
+      expect(store.plan().slots['gk'][0]).toBe(other);
+      expect(store.plan().slots['dcl']).toContain(other);
     });
   });
 });

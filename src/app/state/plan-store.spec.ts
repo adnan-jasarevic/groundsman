@@ -22,12 +22,22 @@ describe('PlanStore', () => {
     const after = store.plan().slots[slot];
     expect(after[0]).toBe('t01');
     const stillHere = after.filter(
-      (id) => contractState(store.byId().get(id)!, 2027, 'split') !== 'left',
+      (id) => contractState(store.byId().get(id)!, 2027, 'split', store.baseSeason()) !== 'left',
     );
     const activeBefore = before.filter(
-      (id) => contractState(store.byId().get(id)!, 2027, 'split') !== 'left',
+      (id) => contractState(store.byId().get(id)!, 2027, 'split', store.baseSeason()) !== 'left',
     );
     for (const id of activeBefore) expect(stillHere).toContain(id);
+  });
+
+  it('adds a player as cover at the tier they were dropped on, keeping their place', () => {
+    store.setTiers(4);
+    const id = store.plan().slots['st'][0];
+    const target = store.formation().slots.find((s) => !store.plan().slots[s.id].includes(id))!.id;
+    store.move(id, 'st', target, 0, true);
+    expect(store.plan().slots[target][0]).toBe(id);
+    expect(store.plan().slots['st'][0]).toBe(id);
+    expect(store.notice()).toMatch(/also covers .*, starter$/);
   });
 
   it('offers an undo after rebuilding a plan', () => {

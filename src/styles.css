@@ -921,15 +921,28 @@ input {
 }
 
 .chip .name {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
   white-space: nowrap;
 }
 
-.chip .name .icon {
+/* The name gives way first, so the familiarity and status marks stay readable. */
+.chip .name .nm {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chip .fam,
+.chip .ts {
+  flex: none;
+}
+
+.chip .name > .icon {
+  align-self: center;
   margin-right: 2px;
   color: var(--amber);
-  vertical-align: -1px;
 }
 
 .chip .fam {
@@ -1005,6 +1018,43 @@ input {
 .chip.left {
   filter: grayscale(1);
   opacity: 0.55;
+}
+
+/* Out on loan this season: away, but coming back, so only faded. */
+.chip.away {
+  opacity: 0.6;
+}
+
+/* Transfer status badge: outlined, so it never competes with the contract year. */
+.tag.transfer {
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px currentColor;
+  color: var(--chalk-2);
+}
+
+.chip .ts {
+  align-self: center;
+  display: inline-flex;
+  margin-left: 4px;
+  padding: 1px;
+  box-shadow: none;
+}
+
+[data-status='transfer-listed'],
+[data-status='leaving'] {
+  color: var(--red-text);
+}
+
+[data-status='loan-listed'] {
+  color: var(--amber-text);
+}
+
+[data-status='loaned-out'] {
+  color: var(--chalk-3);
+}
+
+.tag.transfer {
+  margin-right: 6px;
 }
 
 .chip.target .contract {
@@ -1174,6 +1224,28 @@ input {
 .dl-row.left {
   opacity: 0.55;
   filter: grayscale(1);
+}
+
+.dl-row.away {
+  opacity: 0.6;
+}
+
+.dl-name .tag {
+  flex: none;
+  align-self: center;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.dl-name .nm {
+  min-width: 4.5em;
+}
+
+/* The icon form of the status, for phones; the text tag shows elsewhere. */
+.dl-name .ts {
+  display: none;
+  flex: none;
+  align-self: center;
 }
 
 .dl-row .t {
@@ -1480,6 +1552,60 @@ input {
   opacity: 0.35;
 }
 
+/* Copying a player as cover: the preview carries a plus so the drop reads as an add. */
+.drag-copy .cdk-drag-preview::after {
+  content: '+';
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--chalk);
+  color: var(--ink);
+  font: 700 14px/1 var(--ui);
+}
+
+.drag-copy .cdk-drag-preview,
+.drag-copy .cdk-drag-preview .chip {
+  cursor: copy;
+}
+
+/* Pinned to the foot of the screen while dragging, so nothing shifts and it is always in view. */
+.drag-hint {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: var(--shell);
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--chalk-2);
+  font: 500 13px var(--ui);
+  white-space: nowrap;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.drag-hint.on {
+  background: var(--chalk);
+  color: var(--ink);
+  box-shadow: none;
+}
+
+.btn.ghost.cover-mode[aria-pressed='true'] {
+  background: var(--chalk);
+  border-color: var(--chalk);
+  color: var(--ink);
+}
+
 .cdk-drag-animating,
 .tiers.cdk-drop-list-dragging .tier:not(.cdk-drag-placeholder) {
   transition: transform 0.25s var(--ease-out);
@@ -1575,13 +1701,17 @@ input {
 }
 
 .flags [data-kind='contract-warning'],
-.flags [data-kind='ageing'] {
+.flags [data-kind='ageing'],
+.flags [data-kind='leaving'],
+.flags [data-kind='loan-listed'] {
   background: rgba(224, 163, 58, 0.13);
   color: var(--amber-text);
 }
 
 .flags [data-kind='contract-warning'] .icon,
-.flags [data-kind='ageing'] .icon {
+.flags [data-kind='ageing'] .icon,
+.flags [data-kind='leaving'] .icon,
+.flags [data-kind='loan-listed'] .icon {
   color: var(--amber);
 }
 
@@ -2977,8 +3107,35 @@ dialog.confirm::backdrop {
     padding: 7px 10px;
   }
 
+  .dl-name .tag {
+    display: none;
+  }
+
+  .dl-name .ts {
+    display: inline-flex;
+  }
+
+  /* Formation and depth on the first row, the buttons on the second. */
+  .controls {
+    flex-wrap: wrap;
+  }
+
+  .controls .field.inline {
+    flex: 1 1 40%;
+  }
+
+  .controls .view-switch {
+    margin-left: auto;
+  }
+
   .view-switch label span {
     display: none;
+  }
+
+  .drag-hint {
+    bottom: 84px;
+    max-width: calc(100vw - 32px);
+    white-space: normal;
   }
 
   .scrubber {
@@ -3760,6 +3917,19 @@ dialog.editor::backdrop {
   color: var(--ink);
 }
 
+.sq .c-status {
+  white-space: nowrap;
+}
+
+.sq .c-status .tag {
+  margin-right: 6px;
+}
+
+.sq .role {
+  font: 500 13px var(--ui);
+  color: var(--chalk-3);
+}
+
 .sq .plan {
   color: var(--chalk-2);
 }
@@ -3928,7 +4098,8 @@ dialog.editor::backdrop {
   }
 
   .sq .c-plan,
-  .sq .c-bar {
+  .sq .c-bar,
+  .sq .role {
     display: none;
   }
 }
