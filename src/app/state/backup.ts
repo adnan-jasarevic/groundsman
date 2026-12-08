@@ -125,7 +125,22 @@ function isSave(value: unknown): value is SaveFile {
     Array.isArray(value['players']) &&
     value['players'].every(isPlayer) &&
     Array.isArray(value['shortlist']) &&
-    value['shortlist'].every(isPlayer)
+    value['shortlist'].every(isPlayer) &&
+    (value['rules'] === undefined ||
+      (Array.isArray(value['rules']) && value['rules'].every(isRuleSet)))
+  );
+}
+
+function isRuleSet(value: unknown): boolean {
+  return (
+    isObject(value) &&
+    typeof value['id'] === 'string' &&
+    typeof value['name'] === 'string' &&
+    typeof value['on'] === 'boolean' &&
+    ['maxSquad', 'homegrownPlaces', 'clubPlaces', 'freeAge'].every(
+      (k) => typeof value[k] === 'number',
+    ) &&
+    typeof value['freeClubOnly'] === 'boolean'
   );
 }
 

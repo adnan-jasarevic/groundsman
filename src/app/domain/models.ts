@@ -70,6 +70,8 @@ export interface Player {
   squadStatus?: string;
   /** FM's Inf column as printed, e.g. "Wnt", "HGN". */
   info?: string;
+  /** Where the player counts as homegrown for squad registration. Absent when not, or not known. */
+  homegrown?: Homegrown;
   /** True for shortlist targets who are not at the club yet. */
   target?: boolean;
   /** Added by hand, not from an FM export. */
@@ -90,7 +92,8 @@ export type FmField =
   | 'ability'
   | 'potential'
   | 'contractExpires'
-  | 'squadStatus';
+  | 'squadStatus'
+  | 'homegrown';
 
 /** FM's value per edited field. Null means FM had none (no contract date, no status). */
 export interface FmValues {
@@ -102,7 +105,19 @@ export interface FmValues {
   potential?: { min: number; max?: number };
   contractExpires?: string | null;
   squadStatus?: string | null;
+  homegrown?: Homegrown | null;
 }
+
+/**
+ * Homegrown status for registration: trained at the club, or elsewhere in the
+ * club's nation. Club-trained players count as nation-trained too.
+ */
+export type Homegrown = 'club' | 'nation';
+
+export const HOMEGROWN_LABEL: Record<Homegrown, string> = {
+  club: 'Trained at club',
+  nation: 'Trained in nation',
+};
 
 export interface FormationSlot {
   id: string;
@@ -139,6 +154,31 @@ export interface SaveFile {
   sample?: boolean;
   /** FM names of players removed by hand. Re-imports leave them out until brought back. */
   removed?: string[];
+  /** Registration rule sets checked on the timeline. Absent until the user sets them up. */
+  rules?: RuleSet[];
+}
+
+/**
+ * A competition's squad registration rules. Places are split into homegrown
+ * places (some of them for club-trained players only) and open places anyone
+ * can fill; homegrown places nobody fills are lost, so the squad shrinks.
+ */
+export interface RuleSet {
+  id: string;
+  name: string;
+  /** The preset it started from, so it can be reset. Absent for the user's own. */
+  preset?: string;
+  on: boolean;
+  /** Most players who need registering. */
+  maxSquad: number;
+  /** Places only homegrown players can fill. */
+  homegrownPlaces: number;
+  /** Of the homegrown places, how many only club-trained players can fill. */
+  clubPlaces: number;
+  /** Players this age or younger at the start of the season don't need registering. */
+  freeAge: number;
+  /** True when only club-trained young players are free (UEFA's List B). */
+  freeClubOnly: boolean;
 }
 
 export interface DepthPlan {

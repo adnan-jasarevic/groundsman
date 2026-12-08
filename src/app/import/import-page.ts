@@ -124,7 +124,15 @@ export class ImportPage {
       const n = preview.abilityRanges;
       lines.push(`${n} ${n === 1 ? 'player has' : 'players have'} ability as a range. The low end is used.`);
     }
-    const missing = loaded.result.missing.filter((k) => k !== 'info');
+    if (loaded.result.missing.includes('homegrown')) {
+      const none = preview.players.filter((p) => !p.homegrown).length;
+      if (none) {
+        lines.push(
+          `${none} of ${preview.players.length} players have no homegrown status. FM's Inf column shows it only when nothing else is flagged, so add the Home-Grown Status column to the view, or set it when you edit a player.`,
+        );
+      }
+    }
+    const missing = loaded.result.missing.filter((k) => k !== 'info' && k !== 'homegrown');
     if (missing.length) {
       lines.push(
         `This view has no ${missing.map((k) => COLUMNS[k].label).join(', ')} column. Those fields stay blank.`,
