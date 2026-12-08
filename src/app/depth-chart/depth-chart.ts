@@ -1,5 +1,6 @@
 import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { FORMATIONS } from '../domain/formations';
 import { FormationSlot, Player, POSITION_LABEL, PositionCode } from '../domain/models';
 import { ageAt, contractState, Flag, shortName } from '../domain/projection';
@@ -18,7 +19,11 @@ const SHORTLIST = 'shortlist';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CdkDropListGroup, CdkDropList, CdkDrag, PlayerChip, PlayerDetail, Icon, HelpButton],
   templateUrl: './depth-chart.html',
-  host: { class: 'page' },
+  host: {
+    class: 'page',
+    '(window:keydown)': 'altHeld.set($event.altKey)',
+    '(window:keyup)': 'altHeld.set($event.altKey)',
+  },
 })
 export class DepthChart {
   protected readonly store = inject(PlanStore);
@@ -30,6 +35,19 @@ export class DepthChart {
   protected readonly short = shortName;
   protected readonly rating = rating;
   protected readonly potentialText = potentialText;
+
+  /** Alt (Option) is down: a drop adds cover instead of moving. */
+  protected readonly altHeld = signal(false);
+  /** A drag in progress will add cover when dropped on another position. */
+  protected readonly copying = computed(
+    () => this.store.dragging() && (this.store.coverMode() || this.altHeld()),
+  );
+
+  constructor() {
+    // The drag preview lives outside this component, so mark the page for its copy badge.
+    const root = inject(DOCUMENT).documentElement;
+    effect(() => root.classList.toggle('drag-copy', this.copying()));
+  }
 
   /** Bumped on every season change so the mow sweep replays; 0 means never run. */
   protected readonly mowKey = signal(0);
@@ -153,6 +171,8 @@ export class DepthChart {
       return;
     }
     if (source === to && event.previousIndex === event.currentIndex) return;
-    this.store.move(id, source, to, event.currentIndex);
+    // Alt (Option on a Mac) or the cover switch copies a placed player instead of moving them.
+    const copy = this.store.coverMode() || event.event?.altKey === true;
+    this.store.move(id, source, to, event.currentIndex, copy && !!source && source !== to);
   }
 }

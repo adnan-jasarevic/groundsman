@@ -84,6 +84,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
         points: [
           'Pick a formation and how many tiers deep each position goes. Each formation keeps its own plan.',
           'Drag a player onto a position to place them. The top card is the starter, the next is the backup. Drag a card to the bench to take the player out.',
+          'To have a player cover a second position, hold Alt (Option on a Mac) as you drop them there, or turn on Drag adds cover. They keep their current place too.',
           'Without a mouse, select a player and use Move here or Also cover in their details.',
           'Pick a season along the top to see the plan as it stands then. Players whose contracts have ended drop off.',
           'Rebuild starts this formation’s plan again from the squad: the most familiar players first, then the best.',

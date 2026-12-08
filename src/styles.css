@@ -1113,6 +1113,60 @@ input {
   opacity: 0.35;
 }
 
+/* Copying a player as cover: the preview carries a plus so the drop reads as an add. */
+.drag-copy .cdk-drag-preview::after {
+  content: '+';
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--chalk);
+  color: var(--ink);
+  font: 700 14px/1 var(--ui);
+}
+
+.drag-copy .cdk-drag-preview,
+.drag-copy .cdk-drag-preview .chip {
+  cursor: copy;
+}
+
+/* Pinned to the foot of the screen while dragging, so nothing shifts and it is always in view. */
+.drag-hint {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: var(--shell);
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--chalk-2);
+  font: 500 13px var(--ui);
+  white-space: nowrap;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.drag-hint.on {
+  background: var(--chalk);
+  color: var(--ink);
+  box-shadow: none;
+}
+
+.btn.ghost.cover-mode[aria-pressed='true'] {
+  background: var(--chalk);
+  border-color: var(--chalk);
+  color: var(--ink);
+}
+
 .cdk-drag-animating,
 .tiers.cdk-drop-list-dragging .tier:not(.cdk-drag-placeholder) {
   transition: transform 0.25s var(--ease-out);
@@ -2603,6 +2657,12 @@ dialog.confirm::backdrop {
 
   .controls .btn.ghost span {
     display: none;
+  }
+
+  .drag-hint {
+    bottom: 84px;
+    max-width: calc(100vw - 32px);
+    white-space: normal;
   }
 
   .scrubber {
