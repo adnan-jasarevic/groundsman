@@ -61,4 +61,41 @@ describe('Depth chart position cards', () => {
     expect(cells.map((c) => c.textContent!.trim())).toEqual(['3', '1', '1', '0']);
     expect(cells.map((c) => c.getAttribute('data-n'))).toEqual([null, '1', '1', '0']);
   });
+
+  describe('list view', () => {
+    async function openList() {
+      const opened = await open();
+      const list = opened.el.querySelector<HTMLInputElement>('.view-switch input[value="list"]')!;
+      list.click();
+      await opened.fixture.whenStable();
+      return opened;
+    }
+
+    it('switches to a list grouped by position and remembers the choice', async () => {
+      const { el } = await openList();
+      expect(el.querySelector('.pitch')).toBeNull();
+      const groups = [...el.querySelectorAll('section.dl-group')].map((g) =>
+        g.getAttribute('aria-label'),
+      );
+      expect(groups[0]).toBe('ST (C)');
+      expect(groups.length).toBe(store.formation().slots.length);
+      expect(localStorage.getItem('groundsman.depthView')).toBe('list');
+    });
+
+    it('reorders with the up and down buttons and benches with the bench button', async () => {
+      const { el, fixture } = await openList();
+      const [first, second] = store.plan().slots['st'];
+      const group = el.querySelector('section.dl-group[aria-label="ST (C)"]')!;
+      group.querySelector<HTMLButtonElement>('.dl-row button[aria-label$=" down"]')!.click();
+      await fixture.whenStable();
+      expect(store.plan().slots['st'].slice(0, 2)).toEqual([second, first]);
+      const up = group.querySelectorAll<HTMLButtonElement>('.dl-row .up')[1];
+      up.click();
+      await fixture.whenStable();
+      expect(store.plan().slots['st'].slice(0, 2)).toEqual([first, second]);
+      group.querySelector<HTMLButtonElement>('.dl-row button[aria-label^="Bench"]')!.click();
+      await fixture.whenStable();
+      expect(store.plan().slots['st']).not.toContain(first);
+    });
+  });
 });

@@ -1006,6 +1006,339 @@ input {
   color: var(--chalk);
 }
 
+/* ---------- Depth chart list view ---------- */
+
+.view-switch {
+  display: flex;
+  border: 0;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.view-switch label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border-radius: 7px;
+  font: 600 14px/1 var(--cond);
+  letter-spacing: 0.02em;
+  color: var(--chalk-2);
+  cursor: pointer;
+}
+
+.view-switch label:hover {
+  color: var(--chalk);
+}
+
+.view-switch label.on {
+  background: var(--turf-a);
+  color: var(--chalk);
+}
+
+.view-switch input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.view-switch label:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Player, positions, age, ability, potential, contract, actions. */
+.depth-list {
+  --dl-cols: 22px minmax(150px, 1.4fr) minmax(90px, 1fr) 36px 36px 52px minmax(150px, 1fr) 104px;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-height: calc(100vh - 116px);
+}
+
+.dl-cols,
+.dl-row {
+  display: grid;
+  grid-template-columns: var(--dl-cols);
+  align-items: center;
+  gap: 10px;
+}
+
+.dl-cols {
+  padding: 0 12px 2px;
+  font: 600 11.5px var(--cond);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--chalk-3);
+}
+
+.dl-group {
+  border-radius: 8px;
+  background: var(--rail);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.dl-group.worn {
+  box-shadow: 0 0 0 1px var(--earth-deep);
+}
+
+.dl-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 9px 12px 7px;
+  border-bottom: 1px solid var(--line);
+  font: 700 17px/1.1 var(--cond);
+  letter-spacing: 0.02em;
+  color: var(--chalk);
+}
+
+.dl-head .twin {
+  font-weight: 500;
+  color: var(--chalk-2);
+}
+
+.dl-head .depth {
+  font: 500 13px var(--ui);
+  color: var(--chalk-2);
+}
+
+.dl-head .depth.thin {
+  color: var(--earth-text);
+}
+
+.dl-rows {
+  display: grid;
+  min-height: 40px;
+}
+
+.dl-row {
+  min-height: 42px;
+  padding: 2px 8px 2px 12px;
+  background: var(--rail);
+  font: 500 15px/1.2 var(--cond);
+  color: var(--chalk-2);
+  cursor: grab;
+}
+
+.dl-row + .dl-row {
+  border-top: 1px solid var(--raise);
+}
+
+.dl-row:last-child {
+  border-radius: 0 0 8px 8px;
+}
+
+.dl-row:hover,
+.dl-row.selected {
+  background: var(--raise);
+}
+
+.dl-row.left {
+  opacity: 0.55;
+  filter: grayscale(1);
+}
+
+.dl-row .t {
+  font: 500 12px var(--ui);
+  color: var(--chalk-3);
+}
+
+.dl-name {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--chalk);
+  text-align: left;
+  font: 600 16px/1.2 var(--cond);
+  cursor: pointer;
+}
+
+.dl-name .nm {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dl-name:hover .nm {
+  text-decoration: underline;
+  text-decoration-color: var(--chalk-3);
+  text-underline-offset: 3px;
+}
+
+.dl-name .icon {
+  align-self: center;
+  color: var(--amber);
+}
+
+.dl-name .fam {
+  flex: none;
+  font: 500 12px var(--ui);
+  color: var(--chalk-3);
+}
+
+.dl-pos {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  color: var(--chalk-3);
+}
+
+.dl-row .c-num,
+.dl-cols .c-num {
+  text-align: right;
+}
+
+.dl-row .num {
+  font-weight: 600;
+}
+
+.dl-row .abl {
+  color: var(--chalk);
+}
+
+.dl-row .pot {
+  color: var(--chalk-3);
+}
+
+.dl-row .old {
+  color: var(--amber-text);
+}
+
+.dl-contract {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.dl-contract .contract {
+  font-weight: 600;
+}
+
+.dl-state {
+  font: 500 12.5px var(--ui);
+  color: var(--chalk-3);
+}
+
+.dl-contract .target-text {
+  font-size: 14px;
+  color: var(--amber-text);
+}
+
+.dl-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 2px;
+}
+
+.dl-actions .icon-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.dl-actions .icon-btn:disabled:hover {
+  border-color: transparent;
+}
+
+.dl-actions .up .icon {
+  rotate: 180deg;
+}
+
+.dl-empty {
+  cursor: default;
+  font: 500 13px var(--ui);
+  color: var(--chalk-3);
+}
+
+.dl-empty .open {
+  grid-column: 2 / -1;
+}
+
+.dl-empty.gap .open {
+  color: var(--earth-text);
+}
+
+.dl-empty .drop-hint {
+  display: none;
+}
+
+.depth-list.dragging .dl-empty {
+  outline: 1.5px dashed rgb(239 236 226 / 45%);
+  outline-offset: -4px;
+}
+
+.depth-list.dragging .dl-empty .open {
+  display: none;
+}
+
+.depth-list.dragging .dl-empty .drop-hint {
+  display: block;
+  grid-column: 2 / -1;
+  color: var(--chalk);
+}
+
+.dl-rows.cdk-drop-list-dragging .dl-row:not(.cdk-drag-placeholder) {
+  transition: transform 0.2s var(--ease-out);
+}
+
+.cdk-drag-preview.dl-row {
+  box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--line);
+  border-radius: 6px;
+  background: var(--raise);
+}
+
+/* Narrower screens: positions go first, then the contract words. */
+@media (max-width: 1360px) {
+  .depth-list {
+    --dl-cols: 22px minmax(130px, 1fr) 36px 36px 52px 150px 104px;
+  }
+
+  .depth-list .dl-pos {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .depth-list {
+    --dl-cols: 16px minmax(0, 1fr) 26px 30px 44px 104px;
+    min-height: 0;
+    gap: 8px;
+  }
+
+  .depth-list .dl-cols .c-num:nth-of-type(6),
+  .dl-row .pot,
+  .dl-state {
+    display: none;
+  }
+
+  .dl-cols {
+    --dl-cols: 16px minmax(0, 1fr) 26px 30px 44px 104px;
+    gap: 8px;
+  }
+
+  .dl-row {
+    gap: 8px;
+    padding: 2px 4px 2px 10px;
+  }
+
+  .dl-actions .icon-btn {
+    width: 34px;
+    height: 38px;
+  }
+}
+
 /* Narrower desktops drop potential from the cards; it stays in the details and the squad. */
 @media (min-width: 761px) and (max-width: 1360px) {
   .chip,
@@ -2602,6 +2935,14 @@ dialog.confirm::backdrop {
   }
 
   .controls .btn.ghost span {
+    display: none;
+  }
+
+  .view-switch label {
+    padding: 7px 10px;
+  }
+
+  .view-switch label span {
     display: none;
   }
 

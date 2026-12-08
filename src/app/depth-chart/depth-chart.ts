@@ -1,14 +1,41 @@
 import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+} from '@angular/core';
 import { FORMATIONS } from '../domain/formations';
-import { FormationSlot, Player, POSITION_LABEL, PositionCode } from '../domain/models';
-import { ageAt, contractState, Flag, shortName } from '../domain/projection';
+import {
+  FAMILIARITY_LABEL,
+  Familiarity,
+  FormationSlot,
+  Player,
+  POSITION_LABEL,
+  PositionCode,
+} from '../domain/models';
+import {
+  ageAt,
+  contractState,
+  familiarityFor,
+  Flag,
+  isAgeing,
+  seasonsLeft,
+  shortName,
+} from '../domain/projection';
 import { HelpButton } from '../help/help-button';
 import { MAX_TIERS, MIN_TIERS, PlanStore, tierName } from '../state/plan-store';
 import { Icon, IconName } from '../ui/icon';
 import { potentialText, rating } from '../ui/figures';
 import { PlayerChip } from './player-chip';
 import { PlayerDetail } from './player-detail';
+
+type DepthView = 'pitch' | 'list';
+const VIEW_KEY = 'groundsman.depthView';
 
 const BENCH = 'bench';
 const SHORTLIST = 'shortlist';
@@ -30,6 +57,58 @@ export class DepthChart {
   protected readonly short = shortName;
   protected readonly rating = rating;
   protected readonly potentialText = potentialText;
+
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+  private readonly injector = inject(Injector);
+
+  protected readonly views: { id: DepthView; label: string; icon: IconName }[] = [
+    { id: 'pitch', label: 'Pitch', icon: 'pitch' },
+    { id: 'list', label: 'List', icon: 'list' },
+  ];
+  /** Pitch or list, remembered in this browser. */
+  protected readonly view = signal<DepthView>(readView());
+
+  protected setView(view: DepthView): void {
+    this.view.set(view);
+    try {
+      localStorage.setItem(VIEW_KEY, view);
+    } catch {
+      // Private mode: the choice lasts for this visit.
+    }
+  }
+
+  /** Moves a player one tier up or down within a position, keeping focus on the button pressed. */
+  protected shift(p: Player, slotId: string, index: number, by: -1 | 1): void {
+    const button = by < 0 ? '.up' : '.icon-btn:not(.up)';
+    this.store.move(p.id, slotId, slotId, index + by);
+    afterNextRender(
+      () => {
+        const row = this.host.nativeElement.querySelector(`[data-row="${slotId}:${p.id}"]`);
+        const target = row?.querySelector<HTMLButtonElement>(`${button}:not(:disabled)`) ?? row?.querySelector('.dl-name');
+        target?.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  protected ageing(p: Player): boolean {
+    return isAgeing(this.ageOf(p));
+  }
+
+  /** "Acc", "Com", "Unc" or "Awk" when the player isn't a natural in this position. */
+  protected famShort(p: Player, position: PositionCode): string {
+    const level = familiarityFor(p, position);
+    if (level >= 4) return '';
+    return level > 0 ? FAMILIARITY_LABEL[level as Familiarity].slice(0, 3) : 'Awk';
+  }
+
+  /** Contract status in words for the list: "Ends this season", "2 years left", "Gone". */
+  protected contractNote(p: Player): string {
+    const left = seasonsLeft(p, this.store.season(), this.store.seasonStyle());
+    if (left === undefined) return '';
+    if (left <= 0) return 'Gone';
+    return left === 1 ? 'Ends this season' : `${left} years left`;
+  }
 
   /** Bumped on every season change so the mow sweep replays; 0 means never run. */
   protected readonly mowKey = signal(0);
@@ -154,5 +233,13 @@ export class DepthChart {
     }
     if (source === to && event.previousIndex === event.currentIndex) return;
     this.store.move(id, source, to, event.currentIndex);
+  }
+}
+
+function readView(): DepthView {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'pitch';
+  } catch {
+    return 'pitch';
   }
 }

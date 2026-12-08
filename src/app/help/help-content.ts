@@ -85,6 +85,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
           'Pick a formation and how many tiers deep each position goes. Each formation keeps its own plan.',
           'Drag a player onto a position to place them. The top card is the starter, the next is the backup. Drag a card to the bench to take the player out.',
           'Without a mouse, select a player and use Move here or Also cover in their details.',
+          'Switch between Pitch and List at the top. The list shows each position in depth order with more detail, and its arrow buttons move a player up or down, or to the bench. It suits phones best.',
           'Pick a season along the top to see the plan as it stands then. Players whose contracts have ended drop off.',
           'Rebuild starts this formation’s plan again from the squad: the most familiar players first, then the best.',
           'Drag a shortlist target onto a position to see where they would fit. A placed target counts as cover, so the flags show what signing them would fix.',
