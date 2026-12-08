@@ -4,6 +4,7 @@ import { DepthChart } from './depth-chart/depth-chart';
 import { GuidePage } from './help/guide-page';
 import { ImportPage } from './import/import-page';
 import { SavesPage } from './saves/saves-page';
+import { ShortlistPage } from './shortlist/shortlist-page';
 import { SquadPage } from './squad/squad-page';
 import { TimelinePage } from './timeline/timeline-page';
 import { PlanStore } from './state/plan-store';
@@ -32,6 +33,12 @@ export const routes: Routes = [
     path: 'season-timeline',
     component: TimelinePage,
     title: 'Season timeline · Groundsman',
+    canActivate: [hasSquad],
+  },
+  {
+    path: 'shortlist',
+    component: ShortlistPage,
+    title: 'Shortlist · Groundsman',
     canActivate: [hasSquad],
   },
   { path: 'import', component: ImportPage, title: 'Import from FM · Groundsman' },

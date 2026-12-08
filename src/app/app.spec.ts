@@ -30,6 +30,7 @@ describe('App', () => {
       ['Depth', '/depth-chart'],
       ['Squad', '/squad'],
       ['Timeline', '/season-timeline'],
+      ['Shortlist', '/shortlist'],
       ['Data', '/saves'],
     ]);
   });
