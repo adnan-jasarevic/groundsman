@@ -10,9 +10,7 @@
         <li><a routerLink="/depth-chart" routerLinkActive="on" ariaCurrentWhenActive="page">Depth chart</a></li>
         <li><a routerLink="/squad" routerLinkActive="on" ariaCurrentWhenActive="page">Squad</a></li>
         <li><a routerLink="/season-timeline" routerLinkActive="on" ariaCurrentWhenActive="page">Season timeline</a></li>
-      }
-      @for (item of upcoming; track item) {
-        <li><span class="nav-soon" aria-disabled="true">{{ item }}<small>Soon</small></span></li>
+        <li><a routerLink="/shortlist" routerLinkActive="on" ariaCurrentWhenActive="page">Shortlist</a></li>
       }
       <li><a routerLink="/import" routerLinkActive="on" ariaCurrentWhenActive="page">Import from FM</a></li>
       <li><a routerLink="/saves" routerLinkActive="on" ariaCurrentWhenActive="page">Saves &amp; backup</a></li>
@@ -41,6 +39,7 @@
       <a routerLink="/depth-chart" routerLinkActive="on" ariaCurrentWhenActive="page">Depth</a>
       <a routerLink="/squad" routerLinkActive="on" ariaCurrentWhenActive="page">Squad</a>
       <a routerLink="/season-timeline" routerLinkActive="on" ariaCurrentWhenActive="page">Timeline</a>
+      <a routerLink="/shortlist" routerLinkActive="on" ariaCurrentWhenActive="page">Shortlist</a>
       <a routerLink="/saves" routerLinkActive="on" ariaCurrentWhenActive="page">Data</a>
     </nav>
   }
