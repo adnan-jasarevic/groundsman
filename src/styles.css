@@ -667,12 +667,33 @@ input {
   isolation: isolate;
 }
 
+/* Grain over the stripes: fine noise plus faint streaks along the mowing lines.
+   Soft-light only shifts lightness, and the cards sit above it. */
+.pitch::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.2 -0.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='240'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.004 0.05' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.4 -0.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
+  mix-blend-mode: soft-light;
+  opacity: 0.35;
+}
+
 .markings {
   position: absolute;
   inset: 14px;
   border: 2px solid var(--chalk-line);
   pointer-events: none;
   z-index: 0;
+  filter: url(#chalk-rough);
+}
+
+.chalk-defs {
+  position: absolute;
 }
 
 .markings i {
@@ -753,6 +774,35 @@ input {
   pointer-events: none;
   background: repeating-linear-gradient(180deg, var(--pitch-b) 0 10%, var(--pitch-a) 10% 20%);
   animation: mow 0.75s var(--ease-out) both;
+}
+
+/* The mower's edge rides just inside the freshly cut side: light blade line, dark trail. */
+.mow::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 14px;
+  translate: -100% 0;
+  background: linear-gradient(90deg, transparent, rgba(239, 236, 226, 0.12) 70%, rgba(20, 32, 26, 0.35) 70% 100%);
+  animation: mow-edge 0.75s var(--ease-out) both;
+}
+
+/* Same keyframe stops and easing as the sweep, so the edge stays on the clip line. */
+@keyframes mow-edge {
+  0% {
+    left: 0;
+    opacity: 1;
+  }
+  60% {
+    left: 100%;
+    opacity: 1;
+  }
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
 }
 
 @keyframes mow {
