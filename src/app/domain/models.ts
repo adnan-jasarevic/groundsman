@@ -126,12 +126,25 @@ export interface FormationSlot {
   x: number;
   y: number;
   line: 'attack' | 'midfield' | 'defence' | 'goal';
+  /** Custom formations: gap to the nearest card in the same row, in percent of the pitch width. */
+  span?: number;
 }
 
 export interface Formation {
   id: string;
   name: string;
   slots: FormationSlot[];
+  /** Built by the user on the tactics grid. */
+  custom?: boolean;
+  /** Share of the pitch height each row of cards gets; presets use 0.185. */
+  rowShare?: number;
+}
+
+/** A formation the user built: its name and the tactics grid cells it uses, e.g. "d-0". */
+export interface CustomFormation {
+  id: string;
+  name: string;
+  cells: string[];
 }
 
 export interface SaveFile {
@@ -156,6 +169,8 @@ export interface SaveFile {
   removed?: string[];
   /** Registration rule sets checked on the timeline. Absent until the user sets them up. */
   rules?: RuleSet[];
+  /** Formations the user built for this save. */
+  formations?: CustomFormation[];
 }
 
 /**

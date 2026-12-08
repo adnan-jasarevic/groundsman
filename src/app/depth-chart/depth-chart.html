@@ -8,9 +8,21 @@
       <label class="field inline">
         <span>Formation</span>
         <select (change)="onSelect($event, 'formation')">
-          @for (f of formations; track f.id) { <option [value]="f.id" [selected]="f.id === store.formationId()">{{ f.name }}</option> }
+          <optgroup label="Presets">
+            @for (f of presets(); track f.id) { <option [value]="f.id" [selected]="f.id === store.formationId()">{{ f.name }}</option> }
+          </optgroup>
+          @if (customs().length) {
+            <optgroup label="Yours">
+              @for (f of customs(); track f.id) { <option [value]="f.id" [selected]="f.id === store.formationId()">{{ f.name }}</option> }
+            </optgroup>
+          }
         </select>
       </label>
+      <button type="button" class="btn ghost" (click)="editFormation()"
+        [attr.title]="store.formation().custom ? 'Change this formation' : 'Build your own formation, starting from this one'"
+        [attr.aria-label]="store.formation().custom ? 'Edit formation' : 'New formation'">
+        <app-icon [name]="store.formation().custom ? 'pencil' : 'plus'" /><span>{{ store.formation().custom ? 'Edit' : 'New' }}</span>
+      </button>
       <label class="field inline">
         <span>Depth</span>
         <select (change)="onSelect($event, 'tiers')">
@@ -69,7 +81,8 @@
         }
 
         @for (slot of orderedSlots(); track slot.id) {
-          <section class="slot" [style.--x]="slot.x" [style.--y]="slot.y" [attr.data-line]="slot.line"
+          <section class="slot" [style.--x]="slot.x" [style.--y]="slot.y" [style.--span]="slot.span ?? 25"
+            [class.tight]="(slot.span ?? 25) < 22" [attr.data-line]="slot.line"
             [class.worn]="store.wornSlots().has(slot.id)" [attr.aria-label]="store.slotLabel(slot.id)">
             <h2 class="slot-head">
               <span>{{ label[slot.position] }}@if (twin(slot); as t) { <span class="twin"> {{ t }}</span> }</span>
@@ -194,3 +207,5 @@
     </aside>
   </div>
 </div>
+
+<app-formation-editor />

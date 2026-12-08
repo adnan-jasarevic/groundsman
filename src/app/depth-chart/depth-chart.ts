@@ -1,12 +1,12 @@
 import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { FORMATIONS } from '../domain/formations';
 import { FormationSlot, Player, POSITION_LABEL, PositionCode } from '../domain/models';
 import { ageAt, contractState, Flag, shortName } from '../domain/projection';
 import { HelpButton } from '../help/help-button';
 import { MAX_TIERS, MIN_TIERS, PlanStore, tierName } from '../state/plan-store';
 import { Icon, IconName } from '../ui/icon';
 import { potentialText, rating } from '../ui/figures';
+import { FormationEditor } from '../formations/formation-editor';
 import { PlayerChip } from './player-chip';
 import { PlayerDetail } from './player-detail';
 
@@ -16,13 +16,23 @@ const SHORTLIST = 'shortlist';
 @Component({
   selector: 'app-depth-chart',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CdkDropListGroup, CdkDropList, CdkDrag, PlayerChip, PlayerDetail, Icon, HelpButton],
+  imports: [
+    CdkDropListGroup,
+    CdkDropList,
+    CdkDrag,
+    PlayerChip,
+    PlayerDetail,
+    Icon,
+    HelpButton,
+    FormationEditor,
+  ],
   templateUrl: './depth-chart.html',
   host: { class: 'page' },
 })
 export class DepthChart {
   protected readonly store = inject(PlanStore);
-  protected readonly formations = FORMATIONS;
+  protected readonly presets = computed(() => this.store.formations().filter((f) => !f.custom));
+  protected readonly customs = computed(() => this.store.formations().filter((f) => f.custom));
   protected readonly tierChoices = Array.from({ length: MAX_TIERS - MIN_TIERS + 1 }, (_, i) => MIN_TIERS + i);
   protected readonly BENCH = BENCH;
   protected readonly SHORTLIST = SHORTLIST;
@@ -39,8 +49,16 @@ export class DepthChart {
     [...this.store.formation().slots].sort((a, b) => a.y - b.y || a.x - b.x),
   );
 
-  /** Each formation row gets ~18.5% of the pitch; keep the deepest card inside it. */
-  protected readonly pitchMin = computed(() => Math.round((34 + this.store.tiers() * 28 + 10) / 0.185));
+  /** Each formation row gets its share of the pitch (~18.5%); keep the deepest card inside it. */
+  protected readonly pitchMin = computed(() =>
+    Math.round((34 + this.store.tiers() * 28 + 10) / (this.store.formation().rowShare ?? 0.185)),
+  );
+
+  /** Edit the current custom formation, or start a new one from the current preset. */
+  protected editFormation(): void {
+    const f = this.store.formation();
+    this.store.editingFormation.set(f.custom ? f.id : 'new');
+  }
 
   /** Players under contract in each position, for every planned season. */
   protected readonly cover = computed(() => {

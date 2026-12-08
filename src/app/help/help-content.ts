@@ -83,6 +83,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
         heading: 'How to use it',
         points: [
           'Pick a formation and how many tiers deep each position goes. Each formation keeps its own plan.',
+          'New builds your own formation, starting from the one you have open: pick ten outfield places on FM’s tactics grid, in any shape. The goalkeeper is always there. Your formations are listed under Yours, and Edit changes or deletes them.',
           'Drag a player onto a position to place them. The top card is the starter, the next is the backup. Drag a card to the bench to take the player out.',
           'Without a mouse, select a player and use Move here or Also cover in their details.',
           'Pick a season along the top to see the plan as it stands then. Players whose contracts have ended drop off.',
