@@ -1,9 +1,26 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { FAMILIARITY_LABEL, Familiarity, formatDate, Player, PositionCode } from '../domain/models';
-import { ageAt, familiarityFor, isAgeing, surname } from '../domain/projection';
+import {
+  FAMILIARITY_LABEL,
+  Familiarity,
+  formatDate,
+  Player,
+  PositionCode,
+  TRANSFER_STATUS_LABEL,
+  TransferStatus,
+} from '../domain/models';
+import { ageAt, familiarityFor, isAgeing, isLoanedOut, surname } from '../domain/projection';
 import { PlanStore, tierName } from '../state/plan-store';
 import { potentialText, rating } from '../ui/figures';
-import { Icon } from '../ui/icon';
+import { Icon, IconName } from '../ui/icon';
+
+/** Leaving goes out the door, loans go both ways, a new signing is a plus. */
+const STATUS_ICON: Record<TransferStatus, IconName> = {
+  'transfer-listed': 'exit',
+  leaving: 'exit',
+  'loan-listed': 'loan',
+  'loaned-out': 'loan',
+  'new-signing': 'plus',
+};
 
 /** One tier of a position card: tier, name, age, ability, potential and contract in fixed columns. */
 @Component({
@@ -11,15 +28,18 @@ import { Icon } from '../ui/icon';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon],
   template: `
-    <button type="button" class="chip" [attr.data-tier]="tierKind()" [class.left]="state() === 'left'"
+    <button type="button" class="chip" [attr.data-tier]="tierKind()" [class.left]="state() === 'left'" [class.away]="away()"
       [class.target]="player().target" [class.selected]="store.selectedId() === player().id"
       [attr.aria-pressed]="store.selectedId() === player().id" [attr.aria-label]="aria()"
       (click)="store.selectedId.set(store.selectedId() === player().id ? null : player().id)">
       <span class="t">{{ tier() + 1 }}</span>
       <span class="name" [attr.title]="player().name">
         @if (player().target) { <app-icon name="target" [size]="12" /> }
-        {{ name() }}
+        <bdi class="nm">{{ name() }}</bdi>
         @if (famShort(); as f) { <small class="fam">{{ f }}</small> }
+        @if (transfer(); as t) {
+          <span class="ts" [attr.data-status]="player().transferStatus" [attr.title]="t.label"><app-icon [name]="t.icon" [size]="13" /></span>
+        }
       </span>
       <span class="age" [class.old]="ageing()">{{ age() }}</span>
       <span class="abl">{{ ability() }}</span>
@@ -41,6 +61,15 @@ export class PlayerChip {
 
   protected readonly name = computed(() => surname(this.player()));
   protected readonly state = computed(() => this.store.contractOf(this.player()));
+  protected readonly away = computed(() =>
+    isLoanedOut(this.player(), this.store.baseSeason(), this.store.season()),
+  );
+  /** Status mark, shown while it still matters: in the current season, or while away. */
+  protected readonly transfer = computed(() => {
+    const p = this.player();
+    if (!p.transferStatus || p.target || this.store.season() !== this.store.baseSeason()) return null;
+    return { label: TRANSFER_STATUS_LABEL[p.transferStatus], icon: STATUS_ICON[p.transferStatus] };
+  });
   protected readonly fam = computed(() => familiarityFor(this.player(), this.position()));
   protected readonly age = computed(() =>
     ageAt(this.player(), this.store.baseSeason(), this.store.season()),
@@ -75,7 +104,9 @@ export class PlayerChip {
         : this.state() === 'left'
           ? `contract ended ${until}, no longer at the club`
           : `contract until ${until}${this.state() === 'critical' ? ', ends this season' : this.state() === 'warning' ? ', 2 years left' : ''}`;
+    const status =
+      p.transferStatus && !p.target ? `, ${TRANSFER_STATUS_LABEL[p.transferStatus].toLowerCase()}` : '';
     const fam = this.fam() >= 4 ? '' : `, ${this.fam() > 0 ? FAMILIARITY_LABEL[this.fam() as Familiarity].toLowerCase() : 'awkward'} here`;
-    return `${p.name}, ${this.slotLabel()} ${tierName(this.tier())}, age ${this.age()}, ability ${this.ability()}, potential ${this.potential()}${fam}, ${contract}. Show details`;
+    return `${p.name}, ${this.slotLabel()} ${tierName(this.tier())}, age ${this.age()}, ability ${this.ability()}, potential ${this.potential()}${fam}, ${contract}${status}. Show details`;
   });
 }

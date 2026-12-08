@@ -1,5 +1,5 @@
 import { Player, RuleSet, SeasonStyle } from './models';
-import { ageAt, contractState } from './projection';
+import { ageAt, contractState, isLoanedOut } from './projection';
 
 /** Rule sets the app ships. Users can change the numbers and reset them. */
 export const PRESETS: readonly RuleSet[] = [
@@ -84,7 +84,13 @@ export function checkRegistration(
   season: number,
   style: SeasonStyle,
 ): RegistrationCheck {
-  const here = players.filter((p) => !p.target && contractState(p, season, style) !== 'left');
+  // Players out on loan aren't registered for the club this season.
+  const here = players.filter(
+    (p) =>
+      !p.target &&
+      contractState(p, season, style, baseSeason) !== 'left' &&
+      !isLoanedOut(p, baseSeason, season),
+  );
   const free: Player[] = [];
   const counted: Player[] = [];
   for (const p of here) {

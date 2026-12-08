@@ -5,7 +5,7 @@ import {
   toFmHtml,
   toFmText,
 } from '../../testing/fm-exports';
-import { ImportError, parseHomegrown, parseSquad } from './parse-squad';
+import { ImportError, parseHomegrown, parseSquad, parseTransferStatus } from './parse-squad';
 
 const pick = (columns: string[]) => {
   const at = columns.map((c) => FICTIONAL_HEADERS.indexOf(c));
@@ -26,7 +26,7 @@ describe('parseSquad', () => {
       expect(result.format).toBe(format);
       expect(result.players.length).toBe(FICTIONAL_ROWS.length);
       expect(result.issues).toEqual([]);
-      expect(result.missing).toEqual(['homegrown']);
+      expect(result.missing).toEqual(['homegrown', 'transferStatus']);
       expect(result.players[3]).toEqual({
         name: 'Moussa Kanté-Rey',
         age: 25,
@@ -86,6 +86,7 @@ describe('parseSquad', () => {
       'squadStatus',
       'info',
       'homegrown',
+      'transferStatus',
     ]);
   });
 
@@ -186,5 +187,27 @@ describe('parseSquad', () => {
     expect(parseHomegrown('Trained in Nation (15-21)')).toBe('nation');
     expect(parseHomegrown('')).toBeNull();
     expect(parseHomegrown('None')).toBeNull();
+  });
+
+  it('reads the ways FM writes transfer status', () => {
+    expect(parseTransferStatus('Transfer Listed')).toBe('transfer-listed');
+    expect(parseTransferStatus('Listed for Loan')).toBe('loan-listed');
+    expect(parseTransferStatus('On Loan')).toBe('loaned-out');
+    expect(parseTransferStatus('Agreed to leave')).toBe('leaving');
+    expect(parseTransferStatus('Not for Sale')).toBeNull();
+    expect(parseTransferStatus('Unavailable for Loan')).toBeNull();
+    expect(parseTransferStatus('-')).toBeNull();
+    expect(parseTransferStatus('Wobbly')).toBeUndefined();
+  });
+
+  it('reads transfer status from its column, or the Inf column when that is missing', () => {
+    const csv =
+      'Player,Position,Age,Transfer Status\nAri Example,ST,24,Transfer Listed\nBo Example,ST,22,-\n';
+    const result = parseSquad(csv);
+    expect(result.players.map((p) => p.transferStatus)).toEqual(['transfer-listed', null]);
+    const inf = parseSquad(
+      'Inf,Player,Position,Age\nLst,Ari Example,ST,24\nWnt,Bo Example,ST,22\n',
+    );
+    expect(inf.players.map((p) => p.transferStatus)).toEqual(['transfer-listed', undefined]);
   });
 });

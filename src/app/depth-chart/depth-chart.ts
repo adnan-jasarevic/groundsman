@@ -71,7 +71,7 @@ export class DepthChart {
         twin: this.twin(slot),
         counts: this.store
           .seasons()
-          .map((season) => players.filter((p) => contractState(p, season, style) !== 'left').length),
+          .map((season) => players.filter((p) => contractState(p, season, style, this.store.baseSeason()) !== 'left').length),
       };
     });
   });

@@ -219,7 +219,7 @@ export class PlanStore {
         let at = -1;
         for (let i = list.length - 1; i >= 0; i--) {
           const p = this.byId().get(list[i]);
-          if (list[i] !== playerId && p && contractState(p, season, this.seasonStyle()) === 'left') {
+          if (list[i] !== playerId && p && contractState(p, season, this.seasonStyle(), this.baseSeason()) === 'left') {
             at = i;
             break;
           }
@@ -467,7 +467,7 @@ export class PlanStore {
 
   /** Contract state in the selected season. */
   contractOf(player: Player): ContractState {
-    return contractState(player, this.season(), this.seasonStyle());
+    return contractState(player, this.season(), this.seasonStyle(), this.baseSeason());
   }
 
   /** "2026/27" or "2048", depending on the save's league. */

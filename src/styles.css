@@ -921,15 +921,28 @@ input {
 }
 
 .chip .name {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
   white-space: nowrap;
 }
 
-.chip .name .icon {
+/* The name gives way first, so the familiarity and status marks stay readable. */
+.chip .name .nm {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chip .fam,
+.chip .ts {
+  flex: none;
+}
+
+.chip .name > .icon {
+  align-self: center;
   margin-right: 2px;
   color: var(--amber);
-  vertical-align: -1px;
 }
 
 .chip .fam {
@@ -1005,6 +1018,43 @@ input {
 .chip.left {
   filter: grayscale(1);
   opacity: 0.55;
+}
+
+/* Out on loan this season: away, but coming back, so only faded. */
+.chip.away {
+  opacity: 0.6;
+}
+
+/* Transfer status badge: outlined, so it never competes with the contract year. */
+.tag.transfer {
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px currentColor;
+  color: var(--chalk-2);
+}
+
+.chip .ts {
+  align-self: center;
+  display: inline-flex;
+  margin-left: 4px;
+  padding: 1px;
+  box-shadow: none;
+}
+
+[data-status='transfer-listed'],
+[data-status='leaving'] {
+  color: var(--red-text);
+}
+
+[data-status='loan-listed'] {
+  color: var(--amber-text);
+}
+
+[data-status='loaned-out'] {
+  color: var(--chalk-3);
+}
+
+.tag.transfer {
+  margin-right: 6px;
 }
 
 .chip.target .contract {
@@ -3479,6 +3529,19 @@ dialog.editor::backdrop {
   color: var(--ink);
 }
 
+.sq .c-status {
+  white-space: nowrap;
+}
+
+.sq .c-status .tag {
+  margin-right: 6px;
+}
+
+.sq .role {
+  font: 500 13px var(--ui);
+  color: var(--chalk-3);
+}
+
 .sq .plan {
   color: var(--chalk-2);
 }
@@ -3647,7 +3710,8 @@ dialog.editor::backdrop {
   }
 
   .sq .c-plan,
-  .sq .c-bar {
+  .sq .c-bar,
+  .sq .role {
     display: none;
   }
 }
