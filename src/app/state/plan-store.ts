@@ -410,8 +410,8 @@ export class PlanStore {
     this.open(entry?.save ?? null, entry?.plans ?? null);
   }
 
-  /** Opens the edit sheet for a squad player, or for a new one with 'new'. */
-  edit(id: string | 'new'): void {
+  /** Opens the edit sheet for a player or target, 'new' to add a player, 'new-target' to add a target. */
+  edit(id: string | 'new' | 'new-target'): void {
     this.editing.set(id);
   }
 
@@ -424,6 +424,10 @@ export class PlanStore {
    * added by hand; an existing one keeps FM's values for what was changed.
    */
   savePlayer(player: Player): void {
+    if (player.target) {
+      this.saveTarget(player);
+      return;
+    }
     const save = this.save();
     const before = save.players.find((p) => p.id === player.id);
     const next = before ? recordEdit(before, player) : { ...player, added: true };
@@ -454,12 +458,7 @@ export class PlanStore {
     if (!player) return;
     const previousPlans = this.plans();
     const removed = player.added ? save.removed : [...(save.removed ?? []), fmName(player)];
-    const plans: Record<string, DepthPlan> = {};
-    for (const [fid, plan] of Object.entries(previousPlans)) {
-      const slots: Record<string, string[]> = {};
-      for (const [slot, ids] of Object.entries(plan.slots)) slots[slot] = ids.filter((x) => x !== id);
-      plans[fid] = { ...plan, slots };
-    }
+    const plans = withoutPlayer(previousPlans, id);
     this.commitSave({
       ...save,
       players: save.players.filter((p) => p.id !== id),
@@ -472,6 +471,60 @@ export class PlanStore {
       this.commitSave(save);
       this.plans.set(previousPlans);
       this.say(`${shortName(player)} is back in the squad`);
+    });
+  }
+
+  /** Stores a shortlist target from the edit sheet, adding them when new. */
+  private saveTarget(target: Player): void {
+    const save = this.save();
+    const before = save.shortlist.some((t) => t.id === target.id);
+    const shortlist = before
+      ? save.shortlist.map((t) => (t.id === target.id ? target : t))
+      : [...save.shortlist, target];
+    this.commitSave({ ...save, shortlist });
+    this.editing.set(null);
+    this.say(before ? `${shortName(target)} saved` : `${shortName(target)} added to the shortlist`);
+  }
+
+  /** Takes a target off the shortlist and every plan. */
+  removeTarget(id: string): void {
+    const save = this.save();
+    const target = save.shortlist.find((t) => t.id === id);
+    if (!target) return;
+    const previousPlans = this.plans();
+    this.plans.set(withoutPlayer(previousPlans, id));
+    this.commitSave({ ...save, shortlist: save.shortlist.filter((t) => t.id !== id) });
+    this.editing.set(null);
+    if (this.selectedId() === id) this.selectedId.set(null);
+    this.say(`${shortName(target)} taken off the shortlist`, () => {
+      this.commitSave(save);
+      this.plans.set(previousPlans);
+      this.say(`${shortName(target)} is back on the shortlist`);
+    });
+  }
+
+  /**
+   * Moves a target into the squad as signed, with their contract with the
+   * club. Their places in the plan stay. A re-import never counts them as leaving.
+   */
+  signTarget(id: string, contractExpires: string | null): void {
+    const save = this.save();
+    const target = save.shortlist.find((t) => t.id === id);
+    if (!target) return;
+    const player: Player = { ...target, added: true };
+    delete player.target;
+    delete player.club;
+    delete player.clubContract;
+    if (contractExpires) player.contractExpires = contractExpires;
+    else delete player.contractExpires;
+    this.commitSave({
+      ...save,
+      players: [...save.players, player],
+      shortlist: save.shortlist.filter((t) => t.id !== id),
+    });
+    this.say(`${shortName(player)} signed and added to the squad`, () => {
+      this.commitSave(save);
+      this.say(`${shortName(target)} is back on the shortlist`);
     });
   }
 
@@ -521,6 +574,17 @@ export class PlanStore {
       [this.formationId()]: { formationId: this.formationId(), tiers, slots },
     }));
   }
+}
+
+/** Every plan with a player taken out of it. */
+function withoutPlayer(plans: Record<string, DepthPlan>, id: string): Record<string, DepthPlan> {
+  const out: Record<string, DepthPlan> = {};
+  for (const [fid, plan] of Object.entries(plans)) {
+    const slots: Record<string, string[]> = {};
+    for (const [slot, ids] of Object.entries(plan.slots)) slots[slot] = ids.filter((x) => x !== id);
+    out[fid] = { ...plan, slots };
+  }
+  return out;
 }
 
 export function tierName(tier: number): string {

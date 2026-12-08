@@ -74,6 +74,13 @@ export interface Player {
   homegrown?: Homegrown;
   /** True for shortlist targets who are not at the club yet. */
   target?: boolean;
+  /** A target's current club. */
+  club?: string;
+  /**
+   * ISO date a target's contract with their current club ends. Kept apart from
+   * contractExpires, which is a contract with the user's club and drops players off the plan.
+   */
+  clubContract?: string;
   /** Added by hand, not from an FM export. */
   added?: boolean;
   /**
