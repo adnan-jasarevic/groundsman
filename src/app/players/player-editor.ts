@@ -84,17 +84,25 @@ export class PlayerEditor {
   protected readonly minAge = MIN_AGE;
   protected readonly maxAge = MAX_AGE;
 
-  /** The player as stored before this edit, or null when adding one. */
+  /** The player or target as stored before this edit, or null when adding one. */
   protected readonly base = computed(() => {
     const id = this.store.editing();
-    return id && id !== 'new' ? (this.store.save().players.find((p) => p.id === id) ?? null) : null;
+    if (!id || id === 'new' || id === 'new-target') return null;
+    const save = this.store.save();
+    return [...save.players, ...save.shortlist].find((p) => p.id === id) ?? null;
   });
+
+  /** Editing or adding a shortlist target rather than a squad player. */
+  protected readonly isTarget = computed(
+    () => this.store.editing() === 'new-target' || !!this.base()?.target,
+  );
 
   protected readonly name = signal('');
   protected readonly known = signal('');
   protected readonly age = signal('');
   protected readonly nationality = signal('');
   protected readonly squadStatus = signal('');
+  protected readonly club = signal('');
   protected readonly ability = signal(2);
   protected readonly potential = signal(2);
   protected readonly potentialMax = signal<number | null>(null);
@@ -123,6 +131,15 @@ export class PlayerEditor {
     const max = this.potentialMax();
     if (max !== null && max > player.potential) player.potentialMax = max;
     else delete player.potentialMax;
+    if (this.isTarget()) {
+      player.target = true;
+      const club = this.club().trim();
+      if (club) player.club = club;
+      else delete player.club;
+      if (this.contract()) player.clubContract = this.contract();
+      else delete player.clubContract;
+      return player;
+    }
     if (this.contract()) player.contractExpires = this.contract();
     else delete player.contractExpires;
     const status = this.squadStatus().trim();
@@ -142,7 +159,9 @@ export class PlayerEditor {
     return out;
   });
 
-  protected readonly title = computed(() => this.base()?.name ?? 'Add a player');
+  protected readonly title = computed(
+    () => this.base()?.name ?? (this.isTarget() ? 'Add a target' : 'Add a player'),
+  );
 
   protected readonly potentialMaxSteps = computed(() =>
     STAR_STEPS.filter((s) => s > this.potential()),
@@ -173,7 +192,7 @@ export class PlayerEditor {
   /** What FM says for a field, when the form now differs from it. Null when it doesn't. */
   protected fmSays(field: FmField): string | null {
     const base = this.base();
-    if (!base || base.added) return null;
+    if (!base || base.added || base.target) return null;
     const fm = fmValue(base, field);
     return sameValue(field, fieldValue(this.draft(), field), fm) ? null : formatValue(field, fm);
   }
@@ -254,7 +273,9 @@ export class PlayerEditor {
 
   protected remove(): void {
     const base = this.base();
-    if (base) this.store.removePlayer(base.id);
+    if (!base) return;
+    if (base.target) this.store.removeTarget(base.id);
+    else this.store.removePlayer(base.id);
   }
 
   protected cancel(): void {
@@ -280,7 +301,9 @@ export class PlayerEditor {
       this.potential.set(p?.potential ?? 2);
       this.potentialMax.set(p?.potentialMax ?? null);
     }
-    if (want('contractExpires')) this.contract.set(p?.contractExpires ?? '');
+    if (want('contractExpires'))
+      this.contract.set((p?.target ? p.clubContract : p?.contractExpires) ?? '');
+    if (!only) this.club.set(p?.club ?? '');
     if (want('positions')) {
       this.positions.set({ ...(p?.positions ?? {}) });
       const best = (Object.entries(p?.positions ?? {}) as [PositionCode, number][]).sort(

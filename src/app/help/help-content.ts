@@ -199,6 +199,31 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
       },
     ],
   },
+  shortlist: {
+    id: 'shortlist',
+    title: 'Shortlist',
+    lead: 'The players you want to sign, and where each would fit in your depth chart.',
+    sections: [
+      {
+        heading: 'How to use it',
+        points: [
+          'Add target opens the edit sheet for a player you are watching: name, age, club, positions, ability and potential, and when his contract with his club ends.',
+          'Select a target to see every position in your formation he plays at Accomplished or better, and where he would rank there.',
+          'Pick a season to check a signing for later on. Players whose contracts have run out by then are left out, and everyone is a year older each season.',
+          'When you sign him, press Signed and enter his new contract. He joins the squad, keeps any places you gave him on the depth chart, and stays when you import again.',
+        ],
+      },
+      {
+        heading: 'How he is placed',
+        points: [
+          'He goes in by ability: players as good as him or better stay ahead, in your depth chart’s order, and weaker players move down one.',
+          'A player pushed past your number of tiers drops out of that position. ↓ 3rd means a player moves down to third choice.',
+          'Positions your formation doesn’t use, or that he plays below Accomplished, are listed but not counted.',
+          'To try him in the plan itself, drag him from the shortlist on the depth chart.',
+        ],
+      },
+    ],
+  },
   import: {
     id: 'import',
     title: 'Import from FM',
@@ -298,6 +323,7 @@ export const GUIDE: HelpTopic[] = [
   SCREEN_HELP['depth-chart'],
   SCREEN_HELP['squad'],
   SCREEN_HELP['season-timeline'],
+  SCREEN_HELP['shortlist'],
   GUIDE_RULES,
   SCREEN_HELP['saves'],
 ];
