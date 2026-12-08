@@ -1,6 +1,7 @@
 import {
   DepthPlan,
   Formation,
+  FormationSlot,
   formatDate,
   Player,
   PositionCode,
@@ -157,6 +158,8 @@ export function seasonFlags(
   baseSeason: number,
   season: number,
   style: SeasonStyle,
+  /** How to name a slot, e.g. "D (C) left"; the position alone by default. */
+  labelOf: (slot: FormationSlot) => string = (slot) => POSITION_LABEL[slot.position],
 ): Flag[] {
   const flags: Flag[] = [];
   const counted = new Set<string>();
@@ -168,7 +171,7 @@ export function seasonFlags(
   for (const slot of formation.slots) {
     const ids = plan.slots[slot.id] ?? [];
     const active = activeIds(ids, byId, baseSeason, season, style);
-    const label = POSITION_LABEL[slot.position];
+    const label = labelOf(slot);
     if (active.length === 0) {
       flags.push({ kind: 'empty', severity: 'critical', text: `${label} has nobody left to play there`, slotId: slot.id });
     } else if (active.length === 1) {

@@ -105,7 +105,7 @@ describe('Squad and the edit sheet', () => {
     (el.querySelector('[aria-label="Edit Mats Hallström"]') as HTMLButtonElement).click();
     await fixture.whenStable();
 
-    const dialog = el.querySelector('dialog.editor') as HTMLDialogElement;
+    const dialog = el.querySelector('app-player-editor dialog.editor') as HTMLDialogElement;
     expect(dialog.open).toBe(true);
     expect(dialog.querySelector('h2')?.textContent).toContain('Mats Hallström');
 
@@ -131,7 +131,7 @@ describe('Squad and the edit sheet', () => {
     const { fixture, el } = await open('/squad');
     (el.querySelector('.squad-tools .btn.primary') as HTMLButtonElement).click();
     await fixture.whenStable();
-    const dialog = el.querySelector('dialog.editor') as HTMLDialogElement;
+    const dialog = el.querySelector('app-player-editor dialog.editor') as HTMLDialogElement;
     const submit = dialog.querySelector('button[type=submit]') as HTMLButtonElement;
     expect(submit.textContent).toContain('Add to squad');
 
@@ -163,9 +163,13 @@ describe('Squad and the edit sheet', () => {
     );
     (edit as HTMLButtonElement).click();
     await fixture.whenStable();
-    expect((el.querySelector('dialog.editor') as HTMLDialogElement).open).toBe(true);
+    expect((el.querySelector('app-player-editor dialog.editor') as HTMLDialogElement).open).toBe(
+      true,
+    );
 
-    const remove = el.querySelector('dialog.editor .text-btn.danger') as HTMLButtonElement;
+    const remove = el.querySelector(
+      'app-player-editor dialog.editor .text-btn.danger',
+    ) as HTMLButtonElement;
     remove.click();
     await fixture.whenStable();
     expect(store.byId().has('p06')).toBe(false);

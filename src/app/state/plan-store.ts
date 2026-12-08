@@ -9,8 +9,16 @@ import {
 } from '@angular/core';
 import { DEV_SAVE } from '../data/dev-save';
 import { fmName, recordEdit } from '../domain/manual-edits';
-import { formationById, FORMATIONS } from '../domain/formations';
-import { DepthPlan, Player, POSITION_LABEL, RuleSet, SaveFile, seasonLabel } from '../domain/models';
+import { buildFormation, FORMATIONS } from '../domain/formations';
+import {
+  CustomFormation,
+  DepthPlan,
+  Player,
+  POSITION_LABEL,
+  RuleSet,
+  SaveFile,
+  seasonLabel,
+} from '../domain/models';
 import { checkRegistration, defaultRules } from '../domain/registration';
 import {
   autoAssign,
@@ -81,7 +89,18 @@ export class PlanStore {
   /** The player open in the edit sheet: an id, 'new' for adding one, or null when closed. */
   readonly editing = signal<string | null>(null);
 
-  readonly formation = computed(() => formationById(this.formationId()));
+  /** Presets first, then the formations the user built for this save. */
+  readonly formations = computed(() => [
+    ...FORMATIONS,
+    ...(this.save().formations ?? []).map(buildFormation),
+  ]);
+
+  readonly formation = computed(
+    () => this.formations().find((f) => f.id === this.formationId()) ?? FORMATIONS[0],
+  );
+
+  /** The formation open in the formation sheet: a custom formation's id, 'new', or null when closed. */
+  readonly editingFormation = signal<string | null>(null);
 
   readonly byId = computed(() => {
     const map = new Map<string, Player>();
@@ -113,6 +132,7 @@ export class PlanStore {
       this.baseSeason(),
       this.season(),
       this.seasonStyle(),
+      (slot) => this.slotLabel(slot.id),
     ),
   );
 
@@ -171,6 +191,7 @@ export class PlanStore {
     const twins = this.formation().slots.filter((s) => s.position === slot.position);
     const base = POSITION_LABEL[slot.position];
     if (twins.length < 2) return base;
+    if (this.formation().custom) return `${base} ${columnName(slot.x)}`;
     return `${base} ${twins.indexOf(slot) === 0 ? 'left' : twins.length === 3 && twins.indexOf(slot) === 1 ? 'centre' : 'right'}`;
   }
 
@@ -179,8 +200,56 @@ export class PlanStore {
   }
 
   setFormation(id: string): void {
+    const formation = this.formations().find((f) => f.id === id);
+    if (!formation) return;
     this.formationId.set(id);
-    this.say(`Formation changed to ${formationById(id).name}`);
+    this.say(`Formation changed to ${formation.name}`);
+  }
+
+  /**
+   * Adds or updates a custom formation and switches to it. Players in
+   * positions the formation no longer has go back to the bench.
+   */
+  saveFormation(custom: CustomFormation): void {
+    const save = this.save();
+    const list = save.formations ?? [];
+    const existed = list.some((f) => f.id === custom.id);
+    this.commitSave({
+      ...save,
+      formations: existed ? list.map((f) => (f.id === custom.id ? custom : f)) : [...list, custom],
+    });
+    const plan = this.plans()[custom.id];
+    if (plan) {
+      const keep = new Set(custom.cells);
+      const slots = Object.fromEntries(Object.entries(plan.slots).filter(([id]) => keep.has(id) || id === 'gk'));
+      this.plans.update((plans) => ({ ...plans, [custom.id]: { ...plan, slots } }));
+    }
+    this.formationId.set(custom.id);
+    this.editingFormation.set(null);
+    this.say(existed ? `${custom.name} saved` : `${custom.name} added and in use`);
+  }
+
+  /** Deletes a custom formation and its plan, with an undo. */
+  deleteFormation(id: string): void {
+    const save = this.save();
+    const custom = save.formations?.find((f) => f.id === id);
+    if (!custom) return;
+    const previousPlans = this.plans();
+    const previousId = this.formationId();
+    this.commitSave({ ...save, formations: save.formations!.filter((f) => f.id !== id) });
+    this.plans.update((plans) => {
+      const next = { ...plans };
+      delete next[id];
+      return next;
+    });
+    if (previousId === id) this.formationId.set(FORMATIONS[0].id);
+    this.editingFormation.set(null);
+    this.say(`${custom.name} deleted`, () => {
+      this.commitSave(save);
+      this.plans.set(previousPlans);
+      this.formationId.set(previousId);
+      this.say(`${custom.name} is back`);
+    });
   }
 
   setTiers(tiers: number): void {
@@ -522,4 +591,9 @@ function withoutPlayer(plans: Record<string, DepthPlan>, id: string): Record<str
 
 export function tierName(tier: number): string {
   return tier === 0 ? 'starter' : tier === 1 ? 'backup' : `${['3rd', '4th', '5th'][tier - 2] ?? `${tier + 1}th`} choice`;
+}
+
+/** Where a custom slot stands across the pitch, from its grid column. */
+function columnName(x: number): string {
+  return x < 20 ? 'left' : x < 40 ? 'centre-left' : x < 60 ? 'centre' : x < 80 ? 'centre-right' : 'right';
 }

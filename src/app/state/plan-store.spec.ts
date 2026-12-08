@@ -30,6 +30,49 @@ describe('PlanStore', () => {
     for (const id of activeBefore) expect(stillHere).toContain(id);
   });
 
+  it('adds a custom formation, switches to it and benches players in places it drops', () => {
+    store.saveFormation({
+      id: 'mine',
+      name: 'Mine',
+      cells: ['st-1', 'st-3', 'm-0', 'm-1', 'm-3', 'm-4', 'd-0', 'd-1', 'd-3', 'd-4'],
+    });
+    expect(store.formation().name).toBe('Mine');
+    expect(store.save().formations?.length).toBe(1);
+    store.move('p24', null, 'st-1', 0);
+    store.saveFormation({
+      id: 'mine',
+      name: 'Mine',
+      cells: ['st-2', 'st-3', 'm-0', 'm-1', 'm-3', 'm-4', 'd-0', 'd-1', 'd-3', 'd-4'],
+    });
+    expect(store.plan().slots['st-1']).toBeUndefined();
+    expect(Object.keys(store.plan().slots)).not.toContain('st-1');
+  });
+
+  it('names twin custom slots by side and uses those names in flags', () => {
+    store.saveFormation({
+      id: 'mine',
+      name: 'Mine',
+      cells: ['st-0', 'st-1', 'st-2', 'am-0', 'am-4', 'dm-1', 'dm-3', 'd-0', 'd-1', 'd-3'],
+    });
+    expect(store.slotLabel('st-1')).toBe('ST (C) centre-left');
+    const texts = store.flags().map((f) => f.text);
+    expect(new Set(texts).size).toBe(texts.length);
+  });
+
+  it('deletes a custom formation with an undo', () => {
+    store.saveFormation({
+      id: 'mine',
+      name: 'Mine',
+      cells: ['st-2', 'am-0', 'am-2', 'am-4', 'dm-1', 'dm-3', 'd-0', 'd-1', 'd-3', 'd-4'],
+    });
+    store.deleteFormation('mine');
+    expect(store.formationId()).toBe('4231w');
+    expect(store.save().formations).toEqual([]);
+    store.undo()!();
+    expect(store.formationId()).toBe('mine');
+    expect(store.save().formations?.length).toBe(1);
+  });
+
   it('adds a player as cover at the tier they were dropped on, keeping their place', () => {
     store.setTiers(4);
     const id = store.plan().slots['st'][0];

@@ -825,7 +825,7 @@ input {
 /* A position is a small table on the pitch: header, then one row per tier. */
 .slot {
   /* Four cards must fit side by side inside the touchlines. */
-  --w: min(232px, calc((100% - 40px) / 4 - 6px));
+  --w: min(232px, calc((100% - 40px) * var(--span, 25) / 100 - 6px));
   position: absolute;
   z-index: 1;
   left: calc(20px + var(--x) * (100% - 40px) / 100);
@@ -858,6 +858,19 @@ input {
   font: 500 12px var(--ui);
   letter-spacing: 0;
   color: var(--chalk-3);
+}
+
+/* Custom formations: the position name stays on one line, so crowded rows keep their height. */
+.slot.custom .slot-head > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.slot.custom .slot-head > .tag,
+.slot.custom .slot-head > .depth {
+  flex: none;
 }
 
 .slot-head .depth,
@@ -1455,6 +1468,94 @@ input {
   .chip .pot {
     display: none;
   }
+}
+
+/* ---------- Formation sheet: the tactics grid ---------- */
+
+.formation-sheet .fe-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.fe-grid {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 14px;
+  border: 0;
+  border-radius: 8px;
+  background: repeating-linear-gradient(180deg, var(--pitch-a) 0 16.66%, var(--pitch-b) 16.66% 33.33%);
+}
+
+.fe-grid > legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 0;
+  font: 600 12px var(--cond);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--chalk-2);
+}
+
+.fe-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.fe-cell {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  padding: 0 4px;
+  border: 1.5px dashed rgb(239 236 226 / 30%);
+  border-radius: 6px;
+  background: transparent;
+  font: 600 14px var(--cond);
+  letter-spacing: 0.02em;
+  color: var(--chalk-2);
+  cursor: pointer;
+}
+
+.fe-cell:not(:disabled):hover {
+  border-color: var(--chalk-2);
+  color: var(--chalk);
+}
+
+.fe-cell[aria-pressed='true'] {
+  border: 1.5px solid var(--chalk);
+  background: var(--chalk);
+  color: var(--ink);
+}
+
+.fe-cell:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.fe-gk {
+  grid-column: 3;
+  cursor: default;
+}
+
+.fe-count {
+  margin: 0;
+  font: 500 14px var(--ui);
+  color: var(--chalk-2);
+}
+
+/* Cards in a crowded row of a custom formation drop potential, like narrow screens do. */
+.slot.tight .chip,
+.slot.tight .empty {
+  grid-template-columns: 9px minmax(0, 1fr) 17px 21px 35px;
+}
+
+.slot.tight .chip .pot {
+  display: none;
+}
+
+.empty .open {
+  white-space: nowrap;
 }
 
 /* The side panel's cover table: positions down, seasons across. */

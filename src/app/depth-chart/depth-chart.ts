@@ -11,7 +11,6 @@ import {
   Injector,
   signal,
 } from '@angular/core';
-import { FORMATIONS } from '../domain/formations';
 import {
   FAMILIARITY_LABEL,
   Familiarity,
@@ -35,11 +34,20 @@ import { HelpButton } from '../help/help-button';
 import { MAX_TIERS, MIN_TIERS, PlanStore, tierName } from '../state/plan-store';
 import { Icon, IconName } from '../ui/icon';
 import { potentialText, rating } from '../ui/figures';
+import { FormationEditor } from '../formations/formation-editor';
 import { PlayerChip, STATUS_ICON } from './player-chip';
 import { PlayerDetail } from './player-detail';
 
 type DepthView = 'pitch' | 'list';
 const VIEW_KEY = 'groundsman.depthView';
+
+const SIDE_SHORT: Record<string, string> = {
+  left: 'L',
+  'centre-left': 'CL',
+  centre: 'C',
+  'centre-right': 'CR',
+  right: 'R',
+};
 
 const BENCH = 'bench';
 const SHORTLIST = 'shortlist';
@@ -47,7 +55,16 @@ const SHORTLIST = 'shortlist';
 @Component({
   selector: 'app-depth-chart',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CdkDropListGroup, CdkDropList, CdkDrag, PlayerChip, PlayerDetail, Icon, HelpButton],
+  imports: [
+    CdkDropListGroup,
+    CdkDropList,
+    CdkDrag,
+    PlayerChip,
+    PlayerDetail,
+    Icon,
+    HelpButton,
+    FormationEditor,
+  ],
   templateUrl: './depth-chart.html',
   host: {
     class: 'page',
@@ -57,7 +74,8 @@ const SHORTLIST = 'shortlist';
 })
 export class DepthChart {
   protected readonly store = inject(PlanStore);
-  protected readonly formations = FORMATIONS;
+  protected readonly presets = computed(() => this.store.formations().filter((f) => !f.custom));
+  protected readonly customs = computed(() => this.store.formations().filter((f) => f.custom));
   protected readonly tierChoices = Array.from({ length: MAX_TIERS - MIN_TIERS + 1 }, (_, i) => MIN_TIERS + i);
   protected readonly BENCH = BENCH;
   protected readonly SHORTLIST = SHORTLIST;
@@ -151,8 +169,16 @@ export class DepthChart {
     [...this.store.formation().slots].sort((a, b) => a.y - b.y || a.x - b.x),
   );
 
-  /** Each formation row gets ~18.5% of the pitch; keep the deepest card inside it. */
-  protected readonly pitchMin = computed(() => Math.round((34 + this.store.tiers() * 28 + 10) / 0.185));
+  /** Each formation row gets its share of the pitch (~18.5%); keep the deepest card inside it. */
+  protected readonly pitchMin = computed(() =>
+    Math.round((34 + this.store.tiers() * 28 + 10) / (this.store.formation().rowShare ?? 0.185)),
+  );
+
+  /** Edit the current custom formation, or start a new one from the current preset. */
+  protected editFormation(): void {
+    const f = this.store.formation();
+    this.store.editingFormation.set(f.custom ? f.id : 'new');
+  }
 
   /** Players under contract in each position, for every planned season. */
   protected readonly cover = computed(() => {
@@ -213,7 +239,9 @@ export class DepthChart {
 
   /** "left" / "right" / "centre" for twin positions, shown on the phone list. */
   protected twin(slot: FormationSlot): string {
-    return this.store.slotLabel(slot.id).slice(POSITION_LABEL[slot.position].length).trim();
+    const side = this.store.slotLabel(slot.id).slice(POSITION_LABEL[slot.position].length).trim();
+    // Custom formations use FM's short side names on the cards: CL, CR.
+    return this.store.formation().custom ? (SIDE_SHORT[side] ?? side) : side;
   }
 
   /** Accomplished or better; otherwise the one position they play best. */
