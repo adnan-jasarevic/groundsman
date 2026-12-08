@@ -5,7 +5,9 @@ import {
   ageAt,
   autoAssign,
   contractState,
+  goneFrom,
   isAgeing,
+  isLoanedOut,
   lastSeason,
   seasonFlags,
   seasonsLeft,
@@ -29,15 +31,15 @@ describe('contract state, split seasons (2026/27)', () => {
   const until = (contractExpires: string) => player({ contractExpires });
 
   it('is yellow (warning) with 2 years left', () => {
-    expect(contractState(until('2028-06-30'), 2026, 'split')).toBe('warning');
+    expect(contractState(until('2028-06-30'), 2026, 'split', 2026)).toBe('warning');
   });
 
   it('is red (critical) with 1 year or less left', () => {
-    expect(contractState(until('2027-06-30'), 2026, 'split')).toBe('critical');
+    expect(contractState(until('2027-06-30'), 2026, 'split', 2026)).toBe('critical');
   });
 
   it('is fine with 3 or more years left', () => {
-    expect(contractState(until('2029-06-30'), 2026, 'split')).toBe('ok');
+    expect(contractState(until('2029-06-30'), 2026, 'split', 2026)).toBe('ok');
   });
 
   it('counts a contract ending mid-season as ending in that season', () => {
@@ -47,13 +49,13 @@ describe('contract state, split seasons (2026/27)', () => {
   });
 
   it('marks the player as gone once the contract has run out', () => {
-    expect(contractState(until('2027-06-30'), 2027, 'split')).toBe('left');
+    expect(contractState(until('2027-06-30'), 2027, 'split', 2026)).toBe('left');
   });
 
   it('ignores shortlist targets', () => {
-    expect(contractState(player({ contractExpires: undefined, target: true }), 2026, 'split')).toBe(
-      'ok',
-    );
+    expect(
+      contractState(player({ contractExpires: undefined, target: true }), 2026, 'split', 2026),
+    ).toBe('ok');
   });
 });
 
@@ -62,10 +64,10 @@ describe('contract state, calendar seasons (2048)', () => {
 
   it('ends a contract in the season of its expiry year', () => {
     expect(lastSeason('2048-11-30', 'calendar')).toBe(2048);
-    expect(contractState(until('2048-11-30'), 2048, 'calendar')).toBe('critical');
-    expect(contractState(until('2049-11-30'), 2048, 'calendar')).toBe('warning');
-    expect(contractState(until('2050-11-30'), 2048, 'calendar')).toBe('ok');
-    expect(contractState(until('2048-11-30'), 2049, 'calendar')).toBe('left');
+    expect(contractState(until('2048-11-30'), 2048, 'calendar', 2048)).toBe('critical');
+    expect(contractState(until('2049-11-30'), 2048, 'calendar', 2048)).toBe('warning');
+    expect(contractState(until('2050-11-30'), 2048, 'calendar', 2048)).toBe('ok');
+    expect(contractState(until('2048-11-30'), 2049, 'calendar', 2048)).toBe('left');
   });
 });
 
@@ -168,5 +170,76 @@ describe('auto plan and flags', () => {
         ?.text;
     expect(at(2027)).toBe('D (C) has no backup after Hallström leaves');
     expect(at(2028)).toBe('D (C) has no backup');
+  });
+});
+
+describe('transfer status', () => {
+  const formation = formationById('4231w');
+  const plan = autoAssign(formation, FICTIONAL_SAVE.players, 3);
+  const withStatus = (id: string, transferStatus: Player['transferStatus']) =>
+    new Map(FICTIONAL_SAVE.players.map((p) => [p.id, p.id === id ? { ...p, transferStatus } : p]));
+  const starter = plan.slots['st'][0];
+  const flagsFor = (byId: Map<string, Player>, season: number) =>
+    seasonFlags(formation, plan, byId, 2026, season, 'split').filter((f) => f.slotId === 'st');
+
+  it('counts transfer-listed and leaving players as gone from next season', () => {
+    for (const status of ['transfer-listed', 'leaving'] as const) {
+      const p = player({ transferStatus: status });
+      expect(contractState(p, 2026, 'split', 2026)).toBe('ok');
+      expect(contractState(p, 2027, 'split', 2026)).toBe('left');
+      expect(goneFrom(p, 2027, 'split', 2026)).toBe(true);
+      expect(goneFrom(p, 2028, 'split', 2026)).toBe(false);
+    }
+  });
+
+  it('has a loaned-out player away this season only', () => {
+    const p = player({ transferStatus: 'loaned-out' });
+    expect(isLoanedOut(p, 2026, 2026)).toBe(true);
+    expect(isLoanedOut(p, 2026, 2027)).toBe(false);
+    expect(contractState(p, 2027, 'split', 2026)).toBe('ok');
+  });
+
+  it('ignores statuses on shortlist targets', () => {
+    const p = player({ transferStatus: 'leaving', target: true });
+    expect(contractState(p, 2027, 'split', 2026)).toBe('ok');
+  });
+
+  it('flags a position that relies on a transfer-listed starter', () => {
+    const byId = withStatus(starter, 'transfer-listed');
+    const name = surname(byId.get(starter)!);
+    expect(flagsFor(byId, 2026).map((f) => f.text)).toContain(
+      `ST (C) relies on ${name}, who is transfer listed`,
+    );
+    expect(flagsFor(byId, 2027).every((f) => f.kind !== 'leaving')).toBe(true);
+  });
+
+  it('does not count a loaned-out starter as cover this season', () => {
+    const two = { ...plan, slots: { ...plan.slots, st: plan.slots['st'].slice(0, 2) } };
+    const cover = (byId: Map<string, Player>, season: number) =>
+      seasonFlags(formation, two, byId, 2026, season, 'split').find(
+        (f) => f.slotId === 'st' && f.kind === 'no-cover',
+      );
+    const away = withStatus(starter, 'loaned-out');
+    expect(cover(away, 2026)).toBeDefined();
+    expect(cover(away, 2027)).toEqual(
+      cover(new Map(FICTIONAL_SAVE.players.map((p) => [p.id, p])), 2027),
+    );
+  });
+
+  it('flags a loan-listed player once', () => {
+    const flags = seasonFlags(
+      formation,
+      plan,
+      withStatus(starter, 'loan-listed'),
+      2026,
+      2026,
+      'split',
+    );
+    expect(flags.filter((f) => f.kind === 'loan-listed').length).toBe(1);
+    expect(
+      seasonFlags(formation, plan, withStatus(starter, 'loan-listed'), 2026, 2027, 'split').some(
+        (f) => f.kind === 'loan-listed',
+      ),
+    ).toBe(false);
   });
 });

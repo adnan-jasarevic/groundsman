@@ -8,6 +8,8 @@ import {
   Player,
   POSITION_LABEL,
   PositionCode,
+  TRANSFER_STATUS_LABEL,
+  TransferStatus,
 } from './models';
 
 /** In the order the edit form and the import preview list them. */
@@ -16,6 +18,7 @@ export const FM_FIELDS: FmField[] = [
   'age',
   'nationality',
   'squadStatus',
+  'transferStatus',
   'homegrown',
   'ability',
   'potential',
@@ -28,6 +31,7 @@ export const FIELD_LABEL: Record<FmField, string> = {
   age: 'Age',
   nationality: 'Nation',
   squadStatus: 'Squad status',
+  transferStatus: 'Transfer status',
   homegrown: 'Homegrown',
   ability: 'Ability',
   potential: 'Potential',
@@ -50,6 +54,8 @@ export function fieldValue(player: Player, field: FmField): FieldValue {
       return player.squadStatus?.trim() || null;
     case 'homegrown':
       return player.homegrown ?? null;
+    case 'transferStatus':
+      return player.transferStatus ?? null;
     case 'positions':
       return { ...player.positions };
     default:
@@ -76,6 +82,10 @@ export function withValue(player: Player, field: FmField, value: FieldValue): Pl
     case 'homegrown':
       if (value) next.homegrown = value as Homegrown;
       else delete next.homegrown;
+      break;
+    case 'transferStatus':
+      if (value) next.transferStatus = value as TransferStatus;
+      else delete next.transferStatus;
       break;
     case 'positions':
       next.positions = { ...(value as Player['positions']) };
@@ -143,6 +153,8 @@ export function formatValue(field: FmField, value: FieldValue): string {
       return (value as string | null) ?? 'None';
     case 'homegrown':
       return value ? HOMEGROWN_LABEL[value as Homegrown] : 'Not homegrown';
+    case 'transferStatus':
+      return value ? TRANSFER_STATUS_LABEL[value as TransferStatus] : 'None';
     case 'ability':
       return `${formatStars(value as number)} stars`;
     case 'potential': {

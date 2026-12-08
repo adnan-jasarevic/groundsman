@@ -70,6 +70,8 @@ export interface Player {
   squadStatus?: string;
   /** FM's Inf column as printed, e.g. "Wnt", "HGN". */
   info?: string;
+  /** Transfer or loan status in the save's current season. Absent when none. */
+  transferStatus?: TransferStatus;
   /** Where the player counts as homegrown for squad registration. Absent when not, or not known. */
   homegrown?: Homegrown;
   /** True for shortlist targets who are not at the club yet. */
@@ -93,6 +95,7 @@ export type FmField =
   | 'potential'
   | 'contractExpires'
   | 'squadStatus'
+  | 'transferStatus'
   | 'homegrown';
 
 /** FM's value per edited field. Null means FM had none (no contract date, no status). */
@@ -105,8 +108,27 @@ export interface FmValues {
   potential?: { min: number; max?: number };
   contractExpires?: string | null;
   squadStatus?: string | null;
+  transferStatus?: TransferStatus | null;
   homegrown?: Homegrown | null;
 }
+
+/**
+ * Where a player stands in the transfer market this season. Transfer-listed and
+ * leaving players are gone from next season; loaned-out players are away this
+ * season only; loan-listed players might go out on loan.
+ */
+export type TransferStatus =
+  'transfer-listed' | 'loan-listed' | 'loaned-out' | 'leaving' | 'new-signing';
+
+export const TRANSFER_STATUS_LABEL: Record<TransferStatus, string> = {
+  'transfer-listed': 'Transfer listed',
+  'loan-listed': 'Loan listed',
+  'loaned-out': 'Loaned out',
+  leaving: 'Leaving',
+  'new-signing': 'New signing',
+};
+
+export const TRANSFER_STATUSES = Object.keys(TRANSFER_STATUS_LABEL) as TransferStatus[];
 
 /**
  * Homegrown status for registration: trained at the club, or elsewhere in the
