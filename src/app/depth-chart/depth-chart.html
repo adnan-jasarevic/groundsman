@@ -21,6 +21,12 @@
         aria-label="Rebuild plan">
         <app-icon name="refresh" /><span>Rebuild</span>
       </button>
+      <button type="button" class="btn ghost cover-mode" [attr.aria-pressed]="store.coverMode()"
+        (click)="store.coverMode.set(!store.coverMode())"
+        title="When on, dragging a player to another position adds them as cover and keeps their place. Or hold Alt (Option on a Mac) as you drop."
+        aria-label="Drag adds cover">
+        <app-icon name="stack" /><span>Drag adds cover</span>
+      </button>
     </div>
 
     <fieldset class="scrubber">
@@ -107,6 +113,15 @@
           </section>
         }
       </div>
+      @if (store.dragging()) {
+        <p class="drag-hint" [class.on]="copying()">
+          @if (copying()) {
+            <app-icon name="plus" [size]="14" />Adding as cover: the player keeps their current place.
+          } @else {
+            Hold Alt (Option on a Mac) as you drop to add as cover instead of moving.
+          }
+        </p>
+      }
       <p class="notice">
         <span aria-live="polite">{{ store.notice() }}</span>
         @if (store.undo(); as undo) {
