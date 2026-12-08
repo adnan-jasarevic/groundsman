@@ -1,4 +1,5 @@
 import { FICTIONAL_SAVE } from '../../testing/fictional-save';
+import { PRESETS } from '../domain/registration';
 import {
   backupFileName,
   BackupError,
@@ -35,6 +36,16 @@ describe('backup files', () => {
       ]),
     );
     expect(() => parseBackup(text)).toThrow('Save 2 in this backup is damaged');
+  });
+
+  it('keeps registration rules, and refuses damaged ones', () => {
+    const rules = [{ ...PRESETS[0] }];
+    const text = JSON.stringify(makeBackup([{ save: { ...mine, rules }, plans }]));
+    expect(parseBackup(text)[0].save.rules).toEqual(rules);
+    const broken = JSON.stringify(
+      makeBackup([{ save: { ...mine, rules: [{ id: 'x' }] as never }, plans }]),
+    );
+    expect(() => parseBackup(broken)).toThrow('damaged');
   });
 
   it('names a save that has none after its club', () => {

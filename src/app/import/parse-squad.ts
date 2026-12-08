@@ -1,4 +1,4 @@
-import { Familiarity, PositionCode } from '../domain/models';
+import { Familiarity, Homegrown, PositionCode } from '../domain/models';
 import {
   DateOrder,
   guessDateOrder,
@@ -25,6 +25,12 @@ export interface ImportedPlayer {
   squadStatus?: string;
   /** FM's Inf column as printed, e.g. "Wnt", "HGN". */
   info?: string;
+  /**
+   * Homegrown status: from FM's Home-Grown Status column, or the Inf column's
+   * HGC and HGN flags. Null when the export says the player isn't homegrown;
+   * absent when it doesn't say.
+   */
+  homegrown?: Homegrown | null;
 }
 
 export type ColumnKey =
@@ -37,7 +43,8 @@ export type ColumnKey =
   | 'potential'
   | 'contractExpires'
   | 'squadStatus'
-  | 'info';
+  | 'info'
+  | 'homegrown';
 
 /** The header FM uses for each column, plus other names it goes by. */
 export const COLUMNS: Record<ColumnKey, { label: string; aliases: string[]; required?: boolean }> =
@@ -52,6 +59,17 @@ export const COLUMNS: Record<ColumnKey, { label: string; aliases: string[]; requ
     contractExpires: { label: 'Expires', aliases: ['expires', 'contract expires', 'contract end'] },
     squadStatus: { label: 'Playing Time', aliases: ['playing time', 'squad status'] },
     info: { label: 'Inf', aliases: ['inf'] },
+    homegrown: {
+      label: 'Home-Grown Status',
+      aliases: [
+        'home-grown status',
+        'home grown status',
+        'homegrown status',
+        'home-grown',
+        'homegrown',
+        'hgs',
+      ],
+    },
   };
 
 const COLUMN_KEYS = Object.keys(COLUMNS) as ColumnKey[];
@@ -197,6 +215,18 @@ export function parseSquad(input: string): SquadImport {
     const info = cell(row, 'info');
     if (!isBlank(info)) player.info = info;
 
+    const hgRaw = cell(row, 'homegrown');
+    if (hgRaw !== undefined) {
+      const hg = parseHomegrown(hgRaw);
+      if (hg !== undefined) player.homegrown = hg;
+      else blankField('homegrown', 'Home-grown status could not be read.');
+    } else {
+      // The Inf column shows one flag only, so anything else says nothing about it.
+      const flag = info?.trim().toUpperCase();
+      if (flag === 'HGC') player.homegrown = 'club';
+      else if (flag === 'HGN') player.homegrown = 'nation';
+    }
+
     players.push(player);
   }
 
@@ -215,4 +245,17 @@ export function parseSquad(input: string): SquadImport {
   }
 
   return { format, players, found, missing, issues, dateOrder };
+}
+
+/**
+ * FM's Home-Grown Status, e.g. "Trained at club (0-21)", "Trained in nation
+ * (15-21)" or "-". Club wins when both are named. Undefined if unreadable.
+ */
+export function parseHomegrown(raw: string): Homegrown | null | undefined {
+  const text = raw.trim().toLowerCase();
+  if (isBlank(raw) || text === '-' || text === 'none' || text === 'no' || text.startsWith('not '))
+    return null;
+  if (/club/.test(text)) return 'club';
+  if (/nation|country|association/.test(text)) return 'nation';
+  return undefined;
 }

@@ -10,7 +10,8 @@ import {
 import { DEV_SAVE } from '../data/dev-save';
 import { fmName, recordEdit } from '../domain/manual-edits';
 import { formationById, FORMATIONS } from '../domain/formations';
-import { DepthPlan, Player, POSITION_LABEL, SaveFile, seasonLabel } from '../domain/models';
+import { DepthPlan, Player, POSITION_LABEL, RuleSet, SaveFile, seasonLabel } from '../domain/models';
+import { checkRegistration, defaultRules } from '../domain/registration';
 import {
   autoAssign,
   ContractState,
@@ -121,6 +122,21 @@ export class PlanStore {
     }
     return map;
   });
+
+  /** The save's registration rule sets; the presets, switched off, until the user changes them. */
+  readonly rules = computed(() => this.save().rules ?? defaultRules());
+
+  /** Each rule set that's on, checked in every season on the timeline. */
+  readonly registration = computed(() =>
+    this.rules()
+      .filter((r) => r.on)
+      .map((rule) => ({
+        rule,
+        seasons: this.seasons().map((season) =>
+          checkRegistration(rule, this.save().players, this.baseSeason(), season, this.seasonStyle()),
+        ),
+      })),
+  );
 
   readonly selected = computed(() => {
     const id = this.selectedId();
@@ -349,6 +365,16 @@ export class PlanStore {
     this.editing.set(null);
     this.say(
       before ? `${shortName(next)} saved` : `${shortName(next)} added to the squad, on the bench`,
+    );
+  }
+
+  setRules(rules: RuleSet[]): void {
+    this.commitSave({ ...this.save(), rules });
+    const on = rules.filter((r) => r.on).length;
+    this.say(
+      on
+        ? `Registration rules saved, ${on} ${on === 1 ? 'set' : 'sets'} checked`
+        : 'Registration rules saved, none checked',
     );
   }
 

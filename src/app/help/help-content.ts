@@ -184,6 +184,15 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
         ],
       },
       {
+        heading: 'Registration',
+        points: [
+          'Set up rules turns on the checks your competitions need: the Premier League and UEFA presets, with numbers you can change, or rule sets of your own.',
+          'Each rule set gets a row at the top, with a cell per season. A season that breaks a rule is tinted and flagged, with how many players too many.',
+          'Select a cell for that season’s detail: each rule, the gap, and who counts as homegrown or free.',
+          'Mark players homegrown when you edit them, or import the Home-Grown Status column from FM.',
+        ],
+      },
+      {
         heading: 'Marks and colours',
         key: [
           CONTRACT_KEY[0],
@@ -207,7 +216,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
       {
         heading: 'Export the squad from FM27',
         steps: [
-          'In FM27, open the squad view you want to use. Any view works as long as it has the Player, Position and Age columns. Add Ability, Potential, Expires and Nation for more detail.',
+          'In FM27, open the squad view you want to use. Any view works as long as it has the Player, Position and Age columns. Add Ability, Potential, Expires, Nation and Home-Grown Status for more detail.',
           'Press Ctrl+P and save it as a web page, text file or CSV.',
           'In Groundsman, drop the file on this screen, choose it, or paste its contents.',
         ],
@@ -258,7 +267,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
 export const GUIDE_RULES: HelpTopic = {
   id: 'planning-rules',
   title: 'Planning rules',
-  lead: 'How Groundsman counts seasons, contracts and cover on every screen.',
+  lead: 'How Groundsman counts seasons, contracts, registration and cover on every screen.',
   sections: [
     {
       heading: 'Seasons',
@@ -280,6 +289,16 @@ export const GUIDE_RULES: HelpTopic = {
         'Ages go up by one each season.',
         'Starters aged 33 or older are flagged to watch.',
         'Ability and potential are shown as FM records them. Groundsman does not predict how players develop or decline.',
+      ],
+    },
+    {
+      heading: 'Registration',
+      points: [
+        'A rule set has a squad size and a number of homegrown places. Only homegrown players fill those places, and places nobody fills are lost, so the squad shrinks.',
+        'Some homegrown places can be for club-trained players only, as in UEFA competitions. Club-trained players count as trained in the nation too.',
+        'Young players are free if they are at or under the age limit at the start of the season. In UEFA competitions only club-trained young players are free.',
+        'Groundsman uses age at the start of each season, since FM’s export has no birth dates, so a player near the limit can be a season out. Shortlist targets are not counted.',
+        'FM’s Inf column shows homegrown status only when nothing else is flagged. For every player’s status, add the Home-Grown Status column to the view you export.',
       ],
     },
     {

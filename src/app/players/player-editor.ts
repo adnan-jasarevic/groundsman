@@ -17,6 +17,8 @@ import {
   FAMILIARITY_LABEL,
   FmField,
   formatStars,
+  Homegrown,
+  HOMEGROWN_LABEL,
   Player,
   POSITION_LABEL,
   PositionCode,
@@ -77,6 +79,7 @@ export class PlayerEditor {
   protected readonly rows = PITCH_ROWS;
   protected readonly steps = STAR_STEPS;
   protected readonly statuses = SQUAD_STATUSES;
+  protected readonly homegrownOptions = Object.entries(HOMEGROWN_LABEL) as [Homegrown, string][];
   protected readonly label = POSITION_LABEL;
   protected readonly levels = [4, 3, 2, 1] as Familiarity[];
   protected readonly levelName = FAMILIARITY_LABEL;
@@ -95,6 +98,7 @@ export class PlayerEditor {
   protected readonly age = signal('');
   protected readonly nationality = signal('');
   protected readonly squadStatus = signal('');
+  protected readonly homegrown = signal<Homegrown | ''>('');
   protected readonly ability = signal(2);
   protected readonly potential = signal(2);
   protected readonly potentialMax = signal<number | null>(null);
@@ -128,6 +132,9 @@ export class PlayerEditor {
     const status = this.squadStatus().trim();
     if (status) player.squadStatus = status;
     else delete player.squadStatus;
+    const homegrown = this.homegrown();
+    if (homegrown) player.homegrown = homegrown;
+    else delete player.homegrown;
     return player;
   });
 
@@ -231,6 +238,10 @@ export class PlayerEditor {
     this.potentialMax.set(value ? Number(value) : null);
   }
 
+  protected setHomegrown(value: string): void {
+    this.homegrown.set(value === 'club' || value === 'nation' ? value : '');
+  }
+
   protected val(event: Event): string {
     return (event.target as HTMLInputElement | HTMLSelectElement).value;
   }
@@ -275,6 +286,7 @@ export class PlayerEditor {
     if (want('age')) this.age.set(p ? String(p.age) : '');
     if (want('nationality')) this.nationality.set(p?.nationality ?? '');
     if (want('squadStatus')) this.squadStatus.set(p?.squadStatus ?? '');
+    if (want('homegrown')) this.homegrown.set(p?.homegrown ?? '');
     if (want('ability')) this.ability.set(p?.ability ?? 2);
     if (want('potential')) {
       this.potential.set(p?.potential ?? 2);

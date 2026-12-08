@@ -16,6 +16,106 @@
     </ul>
   </header>
 
+  <!-- Phones: pass or fail per season, above the detail. -->
+  <section class="rg-ph" aria-labelledby="rg-ph-title">
+    @if (ruleRows().length) {
+      <div class="rg-ph-row head">
+        <span id="rg-ph-title">Registration</span>
+        @for (s of seasons(); track s.season) {
+          <span aria-hidden="true">{{ s.short }}</span>
+        }
+      </div>
+      @for (r of ruleRows(); track r.rule.id) {
+        <div class="rg-ph-row">
+          <span>{{ r.rule.name }}</span>
+          @for (c of r.cells; track c.check.season; let i = $index) {
+            <button
+              type="button"
+              class="rg-ph-c"
+              [class.bad]="!c.check.ok"
+              [attr.aria-expanded]="detail() === i"
+              (click)="showDetail(i)"
+            >
+              <app-icon [name]="c.check.ok ? 'check' : 'close'" [size]="14" />
+              <span class="sr-only"
+                >{{ r.rule.name }}, {{ seasons()[i].label }}: {{ c.gap || 'can register' }}</span
+              >
+            </button>
+          }
+        </div>
+      }
+      <button type="button" class="text-btn rg-edit" (click)="rulesOpen.set(true)">
+        Edit rules
+      </button>
+    } @else {
+      <h2 id="rg-ph-title" class="rg-ph-title">Registration</h2>
+      <p>Not checked yet.</p>
+      <button type="button" class="btn" (click)="rulesOpen.set(true)">Set up rules</button>
+    }
+  </section>
+
+  @if (detail() !== null) {
+    <section class="rg-panel" #detailPanel aria-labelledby="rg-panel-title">
+      <header class="rg-panel-head">
+        <h2 id="rg-panel-title" tabindex="-1">Registration</h2>
+        <div class="rg-seasons" role="group" aria-label="Season">
+          @for (s of seasons(); track s.season; let i = $index) {
+            <button
+              type="button"
+              [class.on]="detail() === i"
+              [attr.aria-pressed]="detail() === i"
+              (click)="detail.set(i)"
+            >
+              <i class="rg-dot" [class.bad]="failing()[i]"></i>{{ s.label }}
+              <span class="sr-only">{{ failing()[i] ? ', fails' : ', can register' }}</span>
+            </button>
+          }
+        </div>
+        <button type="button" class="btn rg-rules-btn" (click)="rulesOpen.set(true)">
+          Rule sets
+        </button>
+        <button
+          type="button"
+          class="icon-btn"
+          aria-label="Close registration detail"
+          (click)="detail.set(null)"
+        >
+          <app-icon name="close" [size]="18" />
+        </button>
+      </header>
+      <div class="rg-sets">
+        @for (d of detailChecks(); track d.check.rule.id) {
+          <div class="rg-set">
+            <h3>
+              {{ d.check.rule.name }}
+              @if (d.gap) {
+                <span class="rg-gap">{{ d.gap }}</span>
+              } @else {
+                <span class="rg-pass">Can register</span>
+              }
+            </h3>
+            <dl>
+              @for (l of d.lines; track l.label) {
+                <div class="rg-rule" [class.bad]="l.bad">
+                  <dt>{{ l.label }}</dt>
+                  <dd class="rg-v">{{ l.value }}</dd>
+                  <dd class="rg-n">
+                    @if (l.note) {
+                      <b>{{ l.note }}</b>
+                    }
+                    @if (l.names) {
+                      <span>{{ l.names }}</span>
+                    }
+                  </dd>
+                </div>
+              }
+            </dl>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
   <!-- One player in one season: tier, name, age, ability and contract in fixed columns. -->
   <ng-template #line let-e let-tier="tier">
     <span class="tl-line" [class.first]="tier === 1">
@@ -68,12 +168,15 @@
       <thead>
         <tr>
           <th scope="col" class="tl-pos">Position</th>
-          @for (s of seasons(); track s.season) {
+          @for (s of seasons(); track s.season; let i = $index) {
             <th scope="col">
               <span class="tl-sl"
                 >{{ s.label }}
                 @if (s.now) {
                   <span class="now">Now</span>
+                }
+                @if (failing()[i]) {
+                  <span class="rg-flag"><app-icon name="close" [size]="11" />Registration</span>
                 }
               </span>
               <span class="tl-counts">
@@ -84,6 +187,64 @@
           }
         </tr>
       </thead>
+      @if (ruleRows().length) {
+        <tbody class="rg-rows">
+          @for (r of ruleRows(); track r.rule.id; let first = $first) {
+            <tr>
+              <th scope="row" class="tl-pos">
+                {{ r.rule.name }}
+                <small>{{ ruleSummary(r.rule) }}</small>
+                @if (first) {
+                  <button type="button" class="text-btn rg-edit" (click)="rulesOpen.set(true)">
+                    Edit rules
+                  </button>
+                }
+              </th>
+              @for (c of r.cells; track c.check.season; let i = $index) {
+                <td [class.rg-bad]="!c.check.ok">
+                  <button
+                    type="button"
+                    class="rg-cell"
+                    [class.on]="detail() === i"
+                    [attr.aria-expanded]="detail() === i"
+                    (click)="showDetail(i)"
+                  >
+                    <span class="sr-only">{{ r.rule.name }}, {{ seasons()[i].label }}: </span>
+                    @for (l of c.lines; track l.label) {
+                      <span class="rg-l" [class.bad]="l.bad"
+                        ><span>{{ l.label }}</span
+                        ><b>{{ l.value }}</b></span
+                      >
+                    }
+                    @if (c.gap) {
+                      <span class="rg-gap">{{ c.gap }}</span>
+                    } @else {
+                      <span class="rg-pass">Can register</span>
+                    }
+                  </button>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      } @else {
+        <tbody class="rg-rows rg-none">
+          <tr>
+            <th scope="row" class="tl-pos">Registration</th>
+            <td [attr.colspan]="seasons().length">
+              <div class="rg-none-body">
+                <p>
+                  Not checked. Pick your competitions' rules to see if each season's squad can be
+                  registered.
+                </p>
+                <button type="button" class="btn" (click)="rulesOpen.set(true)">
+                  Set up rules
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      }
       <tbody>
         @for (row of rows(); track row.id) {
           <tr>
@@ -216,3 +377,5 @@
     }
   </ng-template>
 </div>
+
+<app-registration-sheet [(open)]="rulesOpen" />

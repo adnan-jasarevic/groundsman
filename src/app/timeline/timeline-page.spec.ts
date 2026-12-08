@@ -107,4 +107,74 @@ describe('Season timeline', () => {
     const detail = el.querySelector(`#${button.getAttribute('aria-controls')}`)!;
     expect(detail.textContent).toContain('No one under contract');
   });
+
+  describe('registration', () => {
+    const hg: Record<string, 'club' | 'nation'> = {
+      'Tom Ashworth': 'nation',
+      'George Abbot': 'nation',
+      'Adam Kowal': 'nation',
+      'Tariq Rahman': 'club',
+      'Ben Hughes': 'club',
+    };
+
+    beforeEach(() => {
+      HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+        this.open = true;
+      };
+      HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+        this.open = false;
+        this.dispatchEvent(new Event('close'));
+      };
+      Element.prototype.scrollIntoView ??= () => undefined;
+      const store = TestBed.inject(PlanStore);
+      const save = store.save();
+      store.applyImport(
+        {
+          ...save,
+          players: save.players.map((p) => (hg[p.name] ? { ...p, homegrown: hg[p.name] } : p)),
+        },
+        [],
+        false,
+      );
+    });
+
+    it('offers to set up rules until a rule set is on', async () => {
+      const { fixture, el } = await open();
+      expect(el.querySelector('.rg-none')!.textContent).toContain('Not checked');
+      el.querySelector<HTMLButtonElement>('.rg-none .btn')!.click();
+      await fixture.whenStable();
+      expect(el.querySelector<HTMLDialogElement>('dialog.rg-sheet')!.open).toBe(true);
+      expect(el.querySelectorAll('.rg-card').length).toBe(2);
+    });
+
+    it('checks each season, flags the ones that fail and opens the detail', async () => {
+      const store = TestBed.inject(PlanStore);
+      store.setRules(store.rules().map((r) => ({ ...r, on: r.id === 'premier-league' })));
+      const { fixture, el } = await open();
+
+      const cells = [...el.querySelectorAll<HTMLButtonElement>('.rg-rows .rg-cell')];
+      expect(cells.length).toBe(4);
+      // 22 players over 21, 3 of them homegrown: 19 for 17 open places.
+      expect(cells[0].textContent).toContain('22 / 20');
+      expect(cells[0].querySelector('.rg-gap')!.textContent).toBe('2 too many not homegrown');
+      const flags = [...el.querySelectorAll('.tl-grid thead th')].map(
+        (th) => !!th.querySelector('.rg-flag'),
+      );
+      expect(flags.slice(1)).toEqual(cells.map((c) => !!c.querySelector('.rg-gap')));
+
+      cells[0].click();
+      await fixture.whenStable();
+      const panel = el.querySelector('.rg-panel')!;
+      expect(cells[0].getAttribute('aria-expanded')).toBe('true');
+      expect(panel.querySelector('.rg-seasons [aria-pressed="true"]')!.textContent).toContain(
+        '2026/27',
+      );
+      expect(panel.textContent).toContain('T. Ashworth, A. Kowal, G. Abbot');
+      expect(panel.textContent).toContain('5 places lost');
+
+      cells[0].click();
+      await fixture.whenStable();
+      expect(el.querySelector('.rg-panel')).toBeNull();
+    });
+  });
 });
