@@ -28,7 +28,7 @@ const plan: DepthPlan = {
 };
 const byId = new Map(squad.map((p) => [p.id, p]));
 const fits = (target: Player, season = 2026) =>
-  fitsFor(target, formation, plan, byId, season, 'split', 3);
+  fitsFor(target, formation, plan, byId, 2026, season, 'split', 3);
 
 describe('where a target fits', () => {
   const target = player('t', 3, { target: true, positions: { DC: 4, DR: 2, MC: 3 } });
@@ -74,7 +74,7 @@ describe('where a target fits', () => {
   it('counts a target already on the plan only once', () => {
     const placed: DepthPlan = { ...plan, slots: { ...plan.slots, dcr: ['t', 'd'] } };
     const all = new Map([...byId, ['t', target]]);
-    const dcr = fitsFor(target, formation, placed, all, 2026, 'split', 3)[1];
+    const dcr = fitsFor(target, formation, placed, all, 2026, 2026, 'split', 3)[1];
     expect(dcr.entries.map((e) => e.player.id)).toEqual(['d', 't']);
   });
 });

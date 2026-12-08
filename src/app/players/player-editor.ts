@@ -22,6 +22,9 @@ import {
   Player,
   POSITION_LABEL,
   PositionCode,
+  TRANSFER_STATUS_LABEL,
+  TRANSFER_STATUSES,
+  TransferStatus,
 } from '../domain/models';
 import { PlanStore } from '../state/plan-store';
 import { Icon } from '../ui/icon';
@@ -80,6 +83,9 @@ export class PlayerEditor {
   protected readonly steps = STAR_STEPS;
   protected readonly statuses = SQUAD_STATUSES;
   protected readonly homegrownOptions = Object.entries(HOMEGROWN_LABEL) as [Homegrown, string][];
+  protected readonly transferOptions = TRANSFER_STATUSES.map(
+    (s) => [s, TRANSFER_STATUS_LABEL[s]] as const,
+  );
   protected readonly label = POSITION_LABEL;
   protected readonly levels = [4, 3, 2, 1] as Familiarity[];
   protected readonly levelName = FAMILIARITY_LABEL;
@@ -107,6 +113,7 @@ export class PlayerEditor {
   protected readonly squadStatus = signal('');
   protected readonly club = signal('');
   protected readonly homegrown = signal<Homegrown | ''>('');
+  protected readonly transferStatus = signal<TransferStatus | ''>('');
   protected readonly ability = signal(2);
   protected readonly potential = signal(2);
   protected readonly potentialMax = signal<number | null>(null);
@@ -152,6 +159,9 @@ export class PlayerEditor {
     const homegrown = this.homegrown();
     if (homegrown) player.homegrown = homegrown;
     else delete player.homegrown;
+    const transfer = this.transferStatus();
+    if (transfer) player.transferStatus = transfer;
+    else delete player.transferStatus;
     return player;
   });
 
@@ -261,6 +271,12 @@ export class PlayerEditor {
     this.homegrown.set(value === 'club' || value === 'nation' ? value : '');
   }
 
+  protected setTransferStatus(value: string): void {
+    this.transferStatus.set(
+      (TRANSFER_STATUSES as string[]).includes(value) ? (value as TransferStatus) : '',
+    );
+  }
+
   protected val(event: Event): string {
     return (event.target as HTMLInputElement | HTMLSelectElement).value;
   }
@@ -308,6 +324,7 @@ export class PlayerEditor {
     if (want('nationality')) this.nationality.set(p?.nationality ?? '');
     if (want('squadStatus')) this.squadStatus.set(p?.squadStatus ?? '');
     if (want('homegrown')) this.homegrown.set(p?.homegrown ?? '');
+    if (want('transferStatus')) this.transferStatus.set(p?.transferStatus ?? '');
     if (want('ability')) this.ability.set(p?.ability ?? 2);
     if (want('potential')) {
       this.potential.set(p?.potential ?? 2);

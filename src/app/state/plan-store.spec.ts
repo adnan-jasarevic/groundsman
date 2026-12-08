@@ -22,10 +22,10 @@ describe('PlanStore', () => {
     const after = store.plan().slots[slot];
     expect(after[0]).toBe('t01');
     const stillHere = after.filter(
-      (id) => contractState(store.byId().get(id)!, 2027, 'split') !== 'left',
+      (id) => contractState(store.byId().get(id)!, 2027, 'split', store.baseSeason()) !== 'left',
     );
     const activeBefore = before.filter(
-      (id) => contractState(store.byId().get(id)!, 2027, 'split') !== 'left',
+      (id) => contractState(store.byId().get(id)!, 2027, 'split', store.baseSeason()) !== 'left',
     );
     for (const id of activeBefore) expect(stillHere).toContain(id);
   });

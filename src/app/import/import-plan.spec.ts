@@ -102,6 +102,26 @@ describe('planImport', () => {
   });
 });
 
+describe('planImport and transfer status', () => {
+  it('keeps the stored status when the export does not say, and takes a new one', () => {
+    const listed: SaveFile = {
+      ...mine,
+      players: mine.players.map((p) => (p.id === ashworth.id ? { ...p, transferStatus: 'loan-listed' } : p)),
+    };
+    const keep = planImport([row({ name: 'Tom Ashworth' })], listed);
+    expect(keep.staying[0].player.transferStatus).toBe('loan-listed');
+    const change = planImport([row({ name: 'Tom Ashworth', transferStatus: 'loaned-out' })], listed);
+    expect(change.staying[0].player.transferStatus).toBe('loaned-out');
+    expect(change.staying[0].changes).toContainEqual({
+      label: 'Transfer status',
+      from: 'Loan listed',
+      to: 'Loaned out',
+    });
+    const cleared = planImport([row({ name: 'Tom Ashworth', transferStatus: null })], listed);
+    expect(cleared.staying[0].player.transferStatus).toBeUndefined();
+  });
+});
+
 describe('planImport with hand edits', () => {
   // Ashworth's contract was renewed by hand to 2031; FM had 2028.
   const edited = {

@@ -1,5 +1,5 @@
 import { DepthPlan, Formation, FormationSlot, Player, PositionCode, SeasonStyle } from './models';
-import { contractState, familiarityFor } from './projection';
+import { contractState, familiarityFor, isLoanedOut } from './projection';
 
 /** What happens to a player already in a position when the target joins it. */
 export type Shift = 'none' | 'down' | 'out';
@@ -35,6 +35,7 @@ export function fitsFor(
   formation: Formation,
   plan: DepthPlan,
   byId: Map<string, Player>,
+  baseSeason: number,
   season: number,
   style: SeasonStyle,
   tiers: number,
@@ -45,7 +46,11 @@ export function fitsFor(
     const here = (plan.slots[slot.id] ?? [])
       .map((id) => byId.get(id))
       .filter(
-        (p): p is Player => !!p && p.id !== target.id && contractState(p, season, style) !== 'left',
+        (p): p is Player =>
+          !!p &&
+          p.id !== target.id &&
+          contractState(p, season, style, baseSeason) !== 'left' &&
+          !isLoanedOut(p, baseSeason, season),
       );
     const ahead = here.filter((p) => p.ability >= target.ability);
     const behind = here.filter((p) => p.ability < target.ability);

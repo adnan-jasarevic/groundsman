@@ -1,6 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { editedFields, positionsText } from '../domain/manual-edits';
-import { POSITION_LABEL, Player, PositionCode } from '../domain/models';
+import {
+  POSITION_LABEL,
+  Player,
+  PositionCode,
+  TRANSFER_STATUS_LABEL,
+  TRANSFER_STATUSES,
+} from '../domain/models';
 import { ageAt, ContractState, contractState, isAgeing } from '../domain/projection';
 import { HelpButton } from '../help/help-button';
 import { PlanStore, tierName } from '../state/plan-store';
@@ -8,7 +14,7 @@ import { Icon } from '../ui/icon';
 import { AbilityBar, potentialText, rating } from '../ui/figures';
 
 type Group = 'gk' | 'def' | 'mid' | 'fwd';
-type SortKey = 'name' | 'age' | 'ability' | 'potential' | 'contract';
+type SortKey = 'name' | 'age' | 'ability' | 'potential' | 'contract' | 'status';
 
 const GROUPS: { id: Group; label: string; short: string }[] = [
   { id: 'gk', label: 'Goalkeepers', short: 'GK' },
@@ -124,6 +130,7 @@ export class SquadPage {
   });
 
   protected readonly rating = rating;
+  protected readonly transferLabel = TRANSFER_STATUS_LABEL;
   protected readonly potentialText = potentialText;
   protected readonly isAgeing = isAgeing;
 
@@ -133,8 +140,8 @@ export class SquadPage {
 
   protected setSort(key: SortKey): void {
     const now = this.sort();
-    // Names start A to Z; numbers start with the highest.
-    const first = key === 'name' ? 1 : -1;
+    // Names and statuses start at the top of their order; numbers start with the highest.
+    const first = key === 'name' || key === 'status' ? 1 : -1;
     if (now?.key !== key) this.sort.set({ key, dir: first });
     else if (now.dir === first) this.sort.set({ key, dir: -first as 1 | -1 });
     else this.sort.set(null);
@@ -182,7 +189,7 @@ export class SquadPage {
   protected runway(p: Player): { season: number; state: 'on' | 'gone' | ContractState }[] {
     const now = this.store.contractOf(p);
     return this.store.seasons().map((season) => {
-      const state = contractState(p, season, this.store.seasonStyle());
+      const state = contractState(p, season, this.store.seasonStyle(), this.store.baseSeason());
       if (state === 'left') return { season, state: 'gone' };
       if (state === 'critical' && (now === 'critical' || now === 'warning')) {
         return { season, state: now };
@@ -237,6 +244,11 @@ export class SquadPage {
         );
       case 'contract':
         return (a.contractExpires ?? '9999').localeCompare(b.contractExpires ?? '9999');
+      case 'status':
+        return (
+          statusRank(a) - statusRank(b) ||
+          (a.squadStatus ?? '~').localeCompare(b.squadStatus ?? '~')
+        );
     }
   }
 
@@ -248,4 +260,9 @@ export class SquadPage {
       a.name.localeCompare(b.name)
     );
   }
+}
+
+/** Transfer statuses in their listed order, players without one last. */
+function statusRank(p: Player): number {
+  return p.transferStatus ? TRANSFER_STATUSES.indexOf(p.transferStatus) : TRANSFER_STATUSES.length;
 }

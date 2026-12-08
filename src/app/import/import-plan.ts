@@ -139,6 +139,7 @@ export function planImport(
         const unknown = new Set<ColumnKey>([...absent, ...(columns ?? [])]);
         // No homegrown status in this row says nothing about it.
         if (row.homegrown === undefined) unknown.add('homegrown');
+        if (row.transferStatus === undefined) unknown.add('transferStatus');
         player = keepEdits(player, before, unknown, choices, edits);
       }
     }
@@ -206,6 +207,7 @@ const FIELD_COLUMNS: Partial<Record<FmField, ColumnKey[]>> = {
   squadStatus: ['squadStatus'],
   nationality: ['nationality'],
   homegrown: ['homegrown'],
+  transferStatus: ['transferStatus'],
 };
 
 /**
@@ -296,6 +298,8 @@ function toPlayer(row: ImportedPlayer, id: string, before?: Player): Player {
   // Without a status in the export, the one already stored stands.
   const homegrown = row.homegrown === undefined ? before?.homegrown : row.homegrown;
   if (homegrown) player.homegrown = homegrown;
+  const transfer = row.transferStatus === undefined ? before?.transferStatus : row.transferStatus;
+  if (transfer) player.transferStatus = transfer;
   return player;
 }
 
@@ -317,6 +321,10 @@ function keepUnreadable(player: Player, before: Player, columns?: Set<ColumnKey>
     if (before.homegrown) player.homegrown = before.homegrown;
     else delete player.homegrown;
   }
+  if (columns.has('transferStatus')) {
+    if (before.transferStatus) player.transferStatus = before.transferStatus;
+    else delete player.transferStatus;
+  }
 }
 
 function changesBetween(before: Player, after: Player): Change[] {
@@ -334,6 +342,11 @@ function changesBetween(before: Player, after: Player): Change[] {
   );
   add('Status', before.squadStatus ?? 'none', after.squadStatus ?? 'none');
   add('Homegrown', formatValue('homegrown', before.homegrown ?? null), formatValue('homegrown', after.homegrown ?? null));
+  add(
+    'Transfer status',
+    formatValue('transferStatus', before.transferStatus ?? null),
+    formatValue('transferStatus', after.transferStatus ?? null),
+  );
   add('Positions', positions(before), positions(after));
   return changes;
 }
