@@ -14,7 +14,7 @@ import { potentialText, rating } from '../ui/figures';
 import { Icon, IconName } from '../ui/icon';
 
 /** Leaving goes out the door, loans go both ways, a new signing is a plus. */
-const STATUS_ICON: Record<TransferStatus, IconName> = {
+export const STATUS_ICON: Record<TransferStatus, IconName> = {
   'transfer-listed': 'exit',
   leaving: 'exit',
   'loan-listed': 'loan',
