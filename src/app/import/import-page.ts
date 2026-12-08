@@ -132,7 +132,10 @@ export class ImportPage {
         );
       }
     }
-    const missing = loaded.result.missing.filter((k) => k !== 'info' && k !== 'homegrown');
+    // Optional columns whose absence needs no notice: Inf, and fields set by hand as easily.
+    const missing = loaded.result.missing.filter(
+      (k) => k !== 'info' && k !== 'homegrown' && k !== 'transferStatus',
+    );
     if (missing.length) {
       lines.push(
         `This view has no ${missing.map((k) => COLUMNS[k].label).join(', ')} column. Those fields stay blank.`,

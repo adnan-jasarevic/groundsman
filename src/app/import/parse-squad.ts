@@ -1,4 +1,4 @@
-import { Familiarity, Homegrown, PositionCode } from '../domain/models';
+import { Familiarity, Homegrown, PositionCode, TransferStatus } from '../domain/models';
 import {
   DateOrder,
   guessDateOrder,
@@ -31,6 +31,11 @@ export interface ImportedPlayer {
    * absent when it doesn't say.
    */
   homegrown?: Homegrown | null;
+  /**
+   * From FM's Transfer Status column, or the Inf column's Lst flag. Null when
+   * the export says there is none; absent when it doesn't say.
+   */
+  transferStatus?: TransferStatus | null;
 }
 
 export type ColumnKey =
@@ -44,7 +49,8 @@ export type ColumnKey =
   | 'contractExpires'
   | 'squadStatus'
   | 'info'
-  | 'homegrown';
+  | 'homegrown'
+  | 'transferStatus';
 
 /** The header FM uses for each column, plus other names it goes by. */
 export const COLUMNS: Record<ColumnKey, { label: string; aliases: string[]; required?: boolean }> =
@@ -69,6 +75,10 @@ export const COLUMNS: Record<ColumnKey, { label: string; aliases: string[]; requ
         'homegrown',
         'hgs',
       ],
+    },
+    transferStatus: {
+      label: 'Transfer Status',
+      aliases: ['transfer status', 'transfer', 'loan status', 'status'],
     },
   };
 
@@ -227,6 +237,16 @@ export function parseSquad(input: string): SquadImport {
       else if (flag === 'HGN') player.homegrown = 'nation';
     }
 
+    const tsRaw = cell(row, 'transferStatus');
+    if (tsRaw !== undefined) {
+      const ts = parseTransferStatus(tsRaw);
+      if (ts !== undefined) player.transferStatus = ts;
+      else blankField('transferStatus', 'Transfer status could not be read.');
+    } else if (info?.trim().toUpperCase() === 'LST') {
+      // Inf shows one flag only, so its absence says nothing.
+      player.transferStatus = 'transfer-listed';
+    }
+
     players.push(player);
   }
 
@@ -257,5 +277,26 @@ export function parseHomegrown(raw: string): Homegrown | null | undefined {
     return null;
   if (/club/.test(text)) return 'club';
   if (/nation|country|association/.test(text)) return 'nation';
+  return undefined;
+}
+
+/**
+ * FM's Transfer Status, e.g. "Transfer Listed", "Listed for Loan", "On Loan",
+ * "Not for Sale" or "-". Undefined if unreadable.
+ */
+export function parseTransferStatus(raw: string): TransferStatus | null | undefined {
+  const text = raw.trim().toLowerCase();
+  if (
+    isBlank(raw) ||
+    /^(-|none|no|available)$/.test(text) ||
+    /^not\b|unavailable|^any\b/.test(text)
+  )
+    return null;
+  if (/loan list|listed for loan|available for loan|loan-listed/.test(text)) return 'loan-listed';
+  if (/transfer list|listed for transfer|^listed$|transfer-listed/.test(text))
+    return 'transfer-listed';
+  if (/on loan|loaned|out on loan/.test(text)) return 'loaned-out';
+  if (/leav|agreed|pre-contract|signed for|sold/.test(text)) return 'leaving';
+  if (/new signing|arriving|joining|signed/.test(text)) return 'new-signing';
   return undefined;
 }

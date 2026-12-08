@@ -84,6 +84,9 @@
               }
             </span>
           </th>
+          <th scope="col" class="c-status" [attr.aria-sort]="ariaSort('status')">
+            <button type="button" class="sort" (click)="setSort('status')">Status</button>
+          </th>
           <th scope="col" class="c-plan">In the plan</th>
           <th scope="col"><span class="sr-only">Edit</span></th>
         </tr>
@@ -91,7 +94,7 @@
       @for (section of sections(); track section.id) {
         <tbody>
           <tr class="group">
-            <th scope="colgroup" colspan="10">
+            <th scope="colgroup" colspan="11">
               {{ section.label }} <span class="count">{{ section.players.length }}</span>
               <span class="g-sum"> avg age {{ section.tally.avgAge }} · {{ section.tally.expiring }} expire this season ·
                 {{ section.tally.nextYear }} next season</span>
@@ -113,6 +116,13 @@
                   @for (c of runway(p); track c.season) { <i [attr.data-state]="c.state"></i> }
                 </span>
               </td>
+              <td class="c-status">
+                @if (p.transferStatus) {
+                  <span class="tag transfer" [attr.data-status]="p.transferStatus">{{ transferLabel[p.transferStatus] }}</span>
+                }
+                @if (p.squadStatus) { <span class="role">{{ p.squadStatus }}</span> }
+                @if (!p.transferStatus && !p.squadStatus) { <span class="role">–</span> }
+              </td>
               <td class="c-plan">
                 @if (place(p); as where) { <span class="plan">{{ where }}</span> } @else { <span class="plan none">Bench</span> }
               </td>
@@ -128,7 +138,7 @@
       } @empty {
         <tbody>
           <tr>
-            <td colspan="10" class="sq-empty">
+            <td colspan="11" class="sq-empty">
               @if (query().trim()) { No player matches "{{ query().trim() }}". } @else { Nobody here yet. }
             </td>
           </tr>

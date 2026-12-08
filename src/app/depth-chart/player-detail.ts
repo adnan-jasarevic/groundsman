@@ -6,6 +6,8 @@ import {
   formatStars,
   POSITION_LABEL,
   PositionCode,
+  TRANSFER_STATUS_LABEL,
+  TransferStatus,
 } from '../domain/models';
 import { ageAt, isAgeing, seasonsLeft } from '../domain/projection';
 import { PlanStore, tierName } from '../state/plan-store';
@@ -55,6 +57,12 @@ import { AbilityBar } from '../ui/figures';
               }
             </dd>
           </div>
+          @if (transferText(); as t) {
+            <div class="wide">
+              <dt>Transfer status</dt>
+              <dd><span class="tag transfer" [attr.data-status]="p.transferStatus">{{ t.label }}</span> {{ t.note }}</dd>
+            </div>
+          }
         </dl>
 
         <h3>Positions</h3>
@@ -146,7 +154,27 @@ export class PlayerDetail {
     const left = seasonsLeft(p, this.store.season(), this.store.seasonStyle())!;
     const date = formatDate(p.contractExpires);
     if (left <= 0) return `Ended ${date}. No longer at the club.`;
+    if (this.contract() === 'left') return `Ran until ${date}. Gone after ${this.baseText()}.`;
     return `Until ${date} · ${left === 1 ? 'ends this season' : `${left} years left`}`;
+  });
+
+  private readonly baseText = computed(() => this.store.seasonText(this.store.baseSeason()));
+
+  /** The status badge and what it means for the plan, as seen from the selected season. */
+  protected readonly transferText = computed(() => {
+    const p = this.store.selected();
+    if (!p?.transferStatus || p.target) return null;
+    const base = this.store.baseSeason();
+    const now = this.store.season() === base;
+    const next = this.store.seasonText(base + 1);
+    const notes: Record<TransferStatus, string> = {
+      'transfer-listed': now ? `Counted as gone from ${next}.` : `Gone after ${this.baseText()}.`,
+      leaving: now ? `Agreed to leave. Counted as gone from ${next}.` : `Left after ${this.baseText()}.`,
+      'loaned-out': now ? `Away this season, not counted as cover. Back in ${next}.` : `Back from loan after ${this.baseText()}.`,
+      'loan-listed': now ? 'May go out on loan this season.' : `Was loan listed in ${this.baseText()}.`,
+      'new-signing': now ? 'Joined this season.' : `Joined in ${this.baseText()}.`,
+    };
+    return { label: TRANSFER_STATUS_LABEL[p.transferStatus], note: notes[p.transferStatus] };
   });
 
   protected readonly positions = computed(() => {

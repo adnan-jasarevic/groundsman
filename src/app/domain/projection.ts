@@ -13,7 +13,8 @@ export const AGEING_FROM = 33;
 
 /**
  * Contract state in a season (its start year).
- * - left: the contract ran out in an earlier season
+ * - left: the contract ran out in an earlier season, or the player is transfer
+ *   listed or leaving and the season is after the save's current one
  * - critical: 1 year or less left (it runs out this season)
  * - warning: 2 years left
  */
@@ -34,7 +35,23 @@ export function seasonsLeft(player: Player, season: number, style: SeasonStyle):
   return lastSeason(player.contractExpires, style) - season + 1;
 }
 
-export function contractState(player: Player, season: number, style: SeasonStyle): ContractState {
+/** Transfer listed or agreed to leave: gone once the save's current season ends. */
+export function leavesThisSeason(player: Player): boolean {
+  return !player.target && (player.transferStatus === 'transfer-listed' || player.transferStatus === 'leaving');
+}
+
+/** Out on loan: away in the save's current season, back the season after. */
+export function isLoanedOut(player: Player, baseSeason: number, season: number): boolean {
+  return !player.target && player.transferStatus === 'loaned-out' && season === baseSeason;
+}
+
+export function contractState(
+  player: Player,
+  season: number,
+  style: SeasonStyle,
+  baseSeason: number,
+): ContractState {
+  if (season > baseSeason && leavesThisSeason(player)) return 'left';
   const left = seasonsLeft(player, season, style);
   if (left === undefined) return 'ok';
   if (left <= 0) return 'left';
@@ -94,7 +111,22 @@ export function autoAssign(formation: Formation, players: Player[], tiers: numbe
   return { formationId: formation.id, tiers, slots };
 }
 
-export type FlagKind = 'empty' | 'no-cover' | 'contract-critical' | 'contract-warning' | 'ageing';
+/** True in the first season the player is no longer at the club. */
+export function goneFrom(player: Player, season: number, style: SeasonStyle, baseSeason: number): boolean {
+  return (
+    contractState(player, season, style, baseSeason) === 'left' &&
+    contractState(player, season - 1, style, baseSeason) !== 'left'
+  );
+}
+
+export type FlagKind =
+  | 'empty'
+  | 'no-cover'
+  | 'contract-critical'
+  | 'contract-warning'
+  | 'ageing'
+  | 'leaving'
+  | 'loan-listed';
 
 export interface Flag {
   kind: FlagKind;
@@ -103,16 +135,19 @@ export interface Flag {
   slotId?: string;
 }
 
-/** Players who are still at the club in this season (left contracts and targets excluded). */
+/** Players who can play in this season: not gone, and not out on loan. */
 export function activeIds(
   ids: string[],
   byId: Map<string, Player>,
+  baseSeason: number,
   season: number,
   style: SeasonStyle,
 ): string[] {
   return ids.filter((id) => {
     const p = byId.get(id);
-    return p && contractState(p, season, style) !== 'left';
+    return (
+      p && contractState(p, season, style, baseSeason) !== 'left' && !isLoanedOut(p, baseSeason, season)
+    );
   });
 }
 
@@ -128,19 +163,20 @@ export function seasonFlags(
 ): Flag[] {
   const flags: Flag[] = [];
   const counted = new Set<string>();
+  const loanListed = new Set<string>();
   const endingDates = new Set<string>();
   let critical = 0;
   let warning = 0;
 
   for (const slot of formation.slots) {
     const ids = plan.slots[slot.id] ?? [];
-    const active = activeIds(ids, byId, season, style);
+    const active = activeIds(ids, byId, baseSeason, season, style);
     const label = labelOf(slot);
     if (active.length === 0) {
       flags.push({ kind: 'empty', severity: 'critical', text: `${label} has nobody left to play there`, slotId: slot.id });
     } else if (active.length === 1) {
       // Name the leaver only in the season they go; later seasons just say the cover is missing.
-      const leaver = ids.map((id) => byId.get(id)).find((p) => p && seasonsLeft(p, season, style) === 0);
+      const leaver = ids.map((id) => byId.get(id)).find((p) => p && goneFrom(p, season, style, baseSeason));
       flags.push({
         kind: 'no-cover',
         severity: 'critical',
@@ -157,11 +193,36 @@ export function seasonFlags(
         slotId: slot.id,
       });
     }
+    if (season === baseSeason) {
+      // Name a leaver the plan relies on: the starter, or cover the position can't lose.
+      const leaver = active
+        .map((id) => byId.get(id)!)
+        .find((p, i) => leavesThisSeason(p) && (i === 0 || active.length <= 2));
+      if (leaver) {
+        flags.push({
+          kind: 'leaving',
+          severity: 'warning',
+          text: `${label} relies on ${surname(leaver)}, who is ${leaver.transferStatus === 'leaving' ? 'leaving' : 'transfer listed'}`,
+          slotId: slot.id,
+        });
+      }
+      for (const id of active) {
+        const p = byId.get(id)!;
+        if (p.transferStatus !== 'loan-listed' || loanListed.has(id)) continue;
+        loanListed.add(id);
+        flags.push({
+          kind: 'loan-listed',
+          severity: 'warning',
+          text: `${surname(p)} (${label}) is loan listed and may be away`,
+          slotId: slot.id,
+        });
+      }
+    }
     for (const id of active) {
       if (counted.has(id)) continue;
       counted.add(id);
       const player = byId.get(id)!;
-      const state = contractState(player, season, style);
+      const state = contractState(player, season, style, baseSeason);
       if (state === 'critical') {
         critical++;
         endingDates.add(player.contractExpires!);

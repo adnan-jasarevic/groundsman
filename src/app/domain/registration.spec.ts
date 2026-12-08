@@ -88,6 +88,22 @@ describe('registration, UEFA preset', () => {
   });
 });
 
+describe('registration and transfer status', () => {
+  it('leaves loaned-out players out this season and counts them when back', () => {
+    const away = { ...player(25), transferStatus: 'loaned-out' as const };
+    const squad = [...many(17, 25), away];
+    expect(check(PL, squad).notHomegrown).toBe(17);
+    expect(check(PL, squad, 2027).notHomegrown).toBe(18);
+  });
+
+  it('drops transfer-listed players from next season', () => {
+    const listed = { ...player(25), transferStatus: 'transfer-listed' as const };
+    const squad = [...many(17, 25), listed];
+    expect(check(PL, squad).notHomegrown).toBe(18);
+    expect(check(PL, squad, 2027).notHomegrown).toBe(17);
+  });
+});
+
 describe('rule sets', () => {
   it('start switched off, as unedited presets', () => {
     const rules = defaultRules();

@@ -80,6 +80,8 @@ export class PlanStore {
 
   readonly selectedId = signal<string | null>(null);
   readonly dragging = signal(false);
+  /** When on, dragging a player to another position adds them as cover instead of moving them. */
+  readonly coverMode = signal(false);
   /** Polite announcement for screen readers and the inline notice line. */
   readonly notice = signal('');
   /** One-step undo offered next to the notice, cleared by the next action. */
@@ -267,13 +269,16 @@ export class PlanStore {
     );
   }
 
-  /** Move a player between slots or to and from the bench (slot id null). */
-  move(playerId: string, from: string | null, to: string | null, index: number): void {
+  /**
+   * Move a player between slots or to and from the bench (slot id null). With
+   * copy, the player keeps their place in `from` and also covers `to`.
+   */
+  move(playerId: string, from: string | null, to: string | null, index: number, copy = false): void {
     const player = this.byId().get(playerId);
     if (!player) return;
     let pushed: string | undefined;
     this.update((slots) => {
-      if (from) slots[from] = slots[from].filter((id) => id !== playerId);
+      if (from && !copy) slots[from] = slots[from].filter((id) => id !== playerId);
       if (!to) return;
       const list = slots[to].filter((id) => id !== playerId);
       list.splice(Math.min(index, list.length), 0, playerId);
@@ -283,7 +288,7 @@ export class PlanStore {
         let at = -1;
         for (let i = list.length - 1; i >= 0; i--) {
           const p = this.byId().get(list[i]);
-          if (list[i] !== playerId && p && contractState(p, season, this.seasonStyle()) === 'left') {
+          if (list[i] !== playerId && p && contractState(p, season, this.seasonStyle(), this.baseSeason()) === 'left') {
             at = i;
             break;
           }
@@ -301,7 +306,7 @@ export class PlanStore {
       return;
     }
     const where = `${this.slotLabel(to)}, ${tierName(this.plan().slots[to].indexOf(playerId))}`;
-    let text = `${name} placed at ${where}`;
+    let text = copy ? `${name} also covers ${where}` : `${name} placed at ${where}`;
     if (pushed && pushed !== playerId) {
       const out = this.byId().get(pushed)!;
       text += `. ${shortName(out)} ${this.placedIds().has(pushed) ? 'dropped out of that position' : out.target ? 'taken off the plan' : 'moved to the bench'}`;
@@ -318,10 +323,7 @@ export class PlanStore {
       this.say(`${this.slotLabel(to)} is full. Raise the depth or move someone out first`);
       return;
     }
-    this.update((slots) => {
-      slots[to] = [...slots[to], playerId];
-    });
-    this.say(`${shortName(player)} also covers ${this.slotLabel(to)}`);
+    this.move(playerId, null, to, list.length, true);
   }
 
   resetPlan(): void {
@@ -534,7 +536,7 @@ export class PlanStore {
 
   /** Contract state in the selected season. */
   contractOf(player: Player): ContractState {
-    return contractState(player, this.season(), this.seasonStyle());
+    return contractState(player, this.season(), this.seasonStyle(), this.baseSeason());
   }
 
   /** "2026/27" or "2048", depending on the save's league. */

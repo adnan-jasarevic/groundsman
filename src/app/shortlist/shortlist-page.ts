@@ -86,7 +86,7 @@ export class ShortlistPage {
     const formation = store.formation();
     const placed = store.placedIds();
     return store.shortlist().map((t) => {
-      const fits = fitsFor(t, formation, store.plan(), store.byId(), season, style, store.tiers());
+      const fits = fitsFor(t, formation, store.plan(), store.byId(), store.baseSeason(), season, style, store.tiers());
       const top = bestFit(fits);
       const best = bestPosition(t);
       const rest = { ...t.positions };
@@ -183,7 +183,7 @@ export class ShortlistPage {
           year: e.him
             ? (p.clubContract?.slice(0, 4) ?? '–')
             : (p.contractExpires?.slice(0, 4) ?? '–'),
-          contract: e.him ? 'ok' : contractState(p, season, style),
+          contract: e.him ? 'ok' : contractState(p, season, style, this.store.baseSeason()),
           him: e.him,
           mark: e.him
             ? 'Him'

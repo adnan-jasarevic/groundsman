@@ -17,7 +17,8 @@ import {
   ContractState,
   contractState,
   isAgeing,
-  seasonsLeft,
+  goneFrom,
+  isLoanedOut,
   shortName,
 } from '../domain/projection';
 import { gapText, RegistrationCheck } from '../domain/registration';
@@ -125,8 +126,11 @@ export class TimelinePage {
       /** Squad players in the last season of their contract. */
       final: this.store
         .save()
-        .players.filter((p) => contractState(p, season, this.store.seasonStyle()) === 'critical')
-        .length,
+        .players.filter(
+          (p) =>
+            contractState(p, season, this.store.seasonStyle(), this.store.baseSeason()) ===
+            'critical',
+        ).length,
     })),
   );
 
@@ -252,7 +256,9 @@ export class TimelinePage {
     return this.store.seasons().map((season) => ({
       season,
       players: players
-        .filter((p) => contractState(p, season, style) !== 'left')
+        .filter(
+          (p) => contractState(p, season, style, base) !== 'left' && !isLoanedOut(p, base, season),
+        )
         .map((p) => {
           const age = ageAt(p, base, season);
           return {
@@ -262,13 +268,13 @@ export class TimelinePage {
             ageing: !p.target && isAgeing(age),
             ability: rating(p.ability),
             year: p.contractExpires?.slice(0, 4) ?? '–',
-            contract: contractState(p, season, style),
+            contract: contractState(p, season, style, base),
           };
         }),
       gone:
         season === base
           ? []
-          : players.filter((p) => seasonsLeft(p, season, style) === 0).map(shortName),
+          : players.filter((p) => goneFrom(p, season, style, base)).map(shortName),
     }));
   }
 }

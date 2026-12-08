@@ -1,5 +1,6 @@
 import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormationSlot, Player, POSITION_LABEL, PositionCode } from '../domain/models';
 import { ageAt, contractState, Flag, shortName } from '../domain/projection';
 import { HelpButton } from '../help/help-button';
@@ -9,6 +10,14 @@ import { potentialText, rating } from '../ui/figures';
 import { FormationEditor } from '../formations/formation-editor';
 import { PlayerChip } from './player-chip';
 import { PlayerDetail } from './player-detail';
+
+const SIDE_SHORT: Record<string, string> = {
+  left: 'L',
+  'centre-left': 'CL',
+  centre: 'C',
+  'centre-right': 'CR',
+  right: 'R',
+};
 
 const BENCH = 'bench';
 const SHORTLIST = 'shortlist';
@@ -27,7 +36,11 @@ const SHORTLIST = 'shortlist';
     FormationEditor,
   ],
   templateUrl: './depth-chart.html',
-  host: { class: 'page' },
+  host: {
+    class: 'page',
+    '(window:keydown)': 'altHeld.set($event.altKey)',
+    '(window:keyup)': 'altHeld.set($event.altKey)',
+  },
 })
 export class DepthChart {
   protected readonly store = inject(PlanStore);
@@ -40,6 +53,19 @@ export class DepthChart {
   protected readonly short = shortName;
   protected readonly rating = rating;
   protected readonly potentialText = potentialText;
+
+  /** Alt (Option) is down: a drop adds cover instead of moving. */
+  protected readonly altHeld = signal(false);
+  /** A drag in progress will add cover when dropped on another position. */
+  protected readonly copying = computed(
+    () => this.store.dragging() && (this.store.coverMode() || this.altHeld()),
+  );
+
+  constructor() {
+    // The drag preview lives outside this component, so mark the page for its copy badge.
+    const root = inject(DOCUMENT).documentElement;
+    effect(() => root.classList.toggle('drag-copy', this.copying()));
+  }
 
   /** Bumped on every season change so the mow sweep replays; 0 means never run. */
   protected readonly mowKey = signal(0);
@@ -71,7 +97,7 @@ export class DepthChart {
         twin: this.twin(slot),
         counts: this.store
           .seasons()
-          .map((season) => players.filter((p) => contractState(p, season, style) !== 'left').length),
+          .map((season) => players.filter((p) => contractState(p, season, style, this.store.baseSeason()) !== 'left').length),
       };
     });
   });
@@ -117,7 +143,9 @@ export class DepthChart {
 
   /** "left" / "right" / "centre" for twin positions, shown on the phone list. */
   protected twin(slot: FormationSlot): string {
-    return this.store.slotLabel(slot.id).slice(POSITION_LABEL[slot.position].length).trim();
+    const side = this.store.slotLabel(slot.id).slice(POSITION_LABEL[slot.position].length).trim();
+    // Custom formations use FM's short side names on the cards: CL, CR.
+    return this.store.formation().custom ? (SIDE_SHORT[side] ?? side) : side;
   }
 
   /** Accomplished or better; otherwise the one position they play best. */
@@ -171,6 +199,8 @@ export class DepthChart {
       return;
     }
     if (source === to && event.previousIndex === event.currentIndex) return;
-    this.store.move(id, source, to, event.currentIndex);
+    // Alt (Option on a Mac) or the cover switch copies a placed player instead of moving them.
+    const copy = this.store.coverMode() || event.event?.altKey === true;
+    this.store.move(id, source, to, event.currentIndex, copy && !!source && source !== to);
   }
 }

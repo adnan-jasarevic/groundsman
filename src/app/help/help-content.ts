@@ -85,8 +85,11 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
           'Pick a formation and how many tiers deep each position goes. Each formation keeps its own plan.',
           'New builds your own formation, starting from the one you have open: pick ten outfield places on FM’s tactics grid, in any shape. The goalkeeper is always there. Your formations are listed under Yours, and Edit changes or deletes them.',
           'Drag a player onto a position to place them. The top card is the starter, the next is the backup. Drag a card to the bench to take the player out.',
+          'To have a player cover a second position, hold Alt (Option on a Mac) as you drop them there, or turn on Drag adds cover. They keep their current place too.',
           'Without a mouse, select a player and use Move here or Also cover in their details.',
-          'Pick a season along the top to see the plan as it stands then. Players whose contracts have ended drop off.',
+          'Pick a season along the top to see the plan as it stands then. Players whose contracts have ended drop off, and so do transfer-listed players and those agreed to leave once this season is over.',
+          'Players out on loan stay on their cards but don’t count as cover this season. They are back the season after.',
+          'A small mark beside a name shows the transfer status this season: an arrow out for transfer listed or leaving, two arrows for loan listed or out on loan, a plus for a new signing. Select the player for the full status.',
           'Rebuild starts this formation’s plan again from the squad: the most familiar players first, then the best.',
           'Drag a shortlist target onto a position to see where they would fit. A placed target counts as cover, so the flags show what signing them would fix.',
           'Undo appears after each change.',
@@ -95,7 +98,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
       {
         heading: 'Flags',
         text: [
-          'Flags list the problems in the season you have picked. Critical ones are red: a position with nobody left, a position with no backup, and contracts that end this season. Ones to watch are amber: contracts with 2 years left and starters aged 33 or older.',
+          'Flags list the problems in the season you have picked. Critical ones are red: a position with nobody left, a position with no backup, and contracts that end this season. Ones to watch are amber: contracts with 2 years left, starters aged 33 or older, a position that relies on a transfer-listed or leaving player, and loan-listed players who may be away.',
         ],
       },
       {
@@ -151,6 +154,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
           'Position shows the best position first, then the others the player can play.',
           'Ability and potential are FM’s star ratings as figures. Potential can be a range when FM only gives an estimate. The bar shows ability against potential.',
           'Contract is the year it ends. The small blocks beside it show each season the contract still covers.',
+          'Status shows the transfer status (transfer listed, loan listed, loaned out, leaving or new signing) and FM’s squad status, such as Star Player. Set the transfer status when you edit a player, or import FM’s Transfer Status column.',
           'In the plan names the player’s place in your current depth chart, or Bench.',
         ],
       },
@@ -242,7 +246,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
       {
         heading: 'Export the squad from FM27',
         steps: [
-          'In FM27, open the squad view you want to use. Any view works as long as it has the Player, Position and Age columns. Add Ability, Potential, Expires, Nation and Home-Grown Status for more detail.',
+          'In FM27, open the squad view you want to use. Any view works as long as it has the Player, Position and Age columns. Add Ability, Potential, Expires, Nation, Home-Grown Status and Transfer Status for more detail.',
           'Press Ctrl+P and save it as a web page, text file or CSV.',
           'In Groundsman, drop the file on this screen, choose it, or paste its contents.',
         ],
