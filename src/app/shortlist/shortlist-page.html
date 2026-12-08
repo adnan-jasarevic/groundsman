@@ -1,0 +1,248 @@
+<div class="shortlist">
+  <header class="topbar">
+    <div class="title">
+      <h1>Shortlist</h1>
+      <app-help-button topic="shortlist" />
+    </div>
+    <fieldset class="scrubber">
+      <legend class="sr-only">Season</legend>
+      @for (s of store.seasons(); track s; let i = $index) {
+        <label [class.on]="store.season() === s">
+          <input
+            type="radio"
+            name="shortlist-season"
+            [value]="s"
+            [checked]="store.season() === s"
+            (change)="store.setSeason(s)"
+          />
+          <span class="season">{{ store.seasonText(s) }}</span>
+          @if (i === 0) {
+            <span class="now">Now</span>
+          }
+        </label>
+      }
+    </fieldset>
+  </header>
+
+  <div class="sl-tools">
+    <p class="sl-hint">
+      {{ targets().length }} {{ targets().length === 1 ? 'target' : 'targets' }} · placed by ability
+      in your <a routerLink="/depth-chart">depth chart</a>: <b>{{ store.formation().name }}</b>,
+      {{ store.tiers() }} tiers
+    </p>
+    <button type="button" class="btn primary" (click)="store.edit('new-target')">
+      <app-icon name="plus" />Add target
+    </button>
+  </div>
+
+  <p class="notice sl-notice">
+    <span aria-live="polite">{{ store.notice() }}</span>
+    @if (store.undo(); as undo) {
+      <button type="button" class="text-btn" (click)="undo()">Undo</button>
+    }
+  </p>
+
+  @if (targets().length) {
+    <div class="sl-main">
+      <table class="sl-t">
+        <caption class="sr-only">
+          Shortlist targets in
+          {{
+            seasonLabel()
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Target</th>
+            <th scope="col">Position</th>
+            <th scope="col" class="c-num">Age</th>
+            <th scope="col" class="c-num"><abbr title="Ability">Abl</abbr></th>
+            <th scope="col" class="c-num"><abbr title="Potential">Pot</abbr></th>
+            <th scope="col">Contract</th>
+            <th scope="col">Best fit</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (t of targets(); track t.player.id) {
+            <tr [class.on]="selected()?.player?.id === t.player.id" (click)="pick(t.player.id)">
+              <th scope="row">
+                <button
+                  type="button"
+                  class="sl-pick"
+                  [attr.aria-pressed]="selected()?.player?.id === t.player.id"
+                  (click)="$event.stopPropagation(); pick(t.player.id)"
+                >
+                  <span class="nm">{{ t.name }}</span>
+                  <small>{{ t.club || '–' }}</small>
+                </button>
+              </th>
+              <td class="c-pos">
+                <span class="best">{{ t.best }}</span><span class="also"> {{ t.others }}</span>
+              </td>
+              <td class="c-num num">{{ t.age }}</td>
+              <td class="c-num num">{{ t.ability }}</td>
+              <td class="c-num num dim">{{ t.potential }}</td>
+              <td class="num">{{ t.year }}</td>
+              <td class="sl-fitcell">
+                {{ t.fit }}
+                @if (t.onPlan) {
+                  <span class="tag amber">On plan</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      @if (selected(); as t) {
+        <aside class="sl-panel" aria-labelledby="sl-detail-title">
+          <ng-container
+            *ngTemplateOutlet="
+              detail;
+              context: { $implicit: t, idPrefix: 'sl', titleId: 'sl-detail-title' }
+            "
+          />
+        </aside>
+      }
+    </div>
+
+    <!-- Phones: a card per target; tap one for where he fits. -->
+    <ul class="sl-cards" aria-label="Targets">
+      @for (t of targets(); track t.player.id) {
+        <li class="sl-card">
+          <button
+            type="button"
+            class="sl-card-btn"
+            [attr.aria-expanded]="phoneOpen() === t.player.id"
+            [attr.aria-controls]="phoneOpen() === t.player.id ? 'slp-' + t.player.id : null"
+            (click)="togglePhone(t.player.id)"
+          >
+            <span class="nm">{{ t.name }}</span>
+            <small>{{ t.club || '–' }} · {{ t.best }}</small>
+            <span class="sl-card-figs"
+              >{{ t.age }} · {{ t.ability }} → {{ t.potential }} · <b>{{ t.fit }}</b></span
+            >
+          </button>
+          @if (phoneOpen() === t.player.id) {
+            <div class="sl-card-body" [id]="'slp-' + t.player.id">
+              <ng-container
+                *ngTemplateOutlet="
+                  detail;
+                  context: { $implicit: t, idPrefix: 'slp', titleId: null, compact: true }
+                "
+              />
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  } @else {
+    <div class="sl-empty">
+      <h2>No targets yet</h2>
+      <p>
+        Add the players you're watching to see where each would fit in your depth chart, and who
+        he'd push down.
+      </p>
+      <button type="button" class="btn primary" (click)="store.edit('new-target')">
+        <app-icon name="plus" />Add target
+      </button>
+    </div>
+  }
+</div>
+
+<ng-template #detail let-t let-idPrefix="idPrefix" let-titleId="titleId" let-compact="compact">
+  <div class="sl-ph">
+    @if (!compact) {
+      <h2 [id]="titleId">{{ t.name }}</h2>
+      <p>
+        {{ t.club || 'No club recorded' }} · {{ t.best }}
+        @if (t.others) {
+          , {{ t.others }}
+        }
+      </p>
+      <dl class="sl-figs">
+        <div>
+          <dt>Age</dt>
+          <dd>{{ t.age }}</dd>
+        </div>
+        <div>
+          <dt>Ability</dt>
+          <dd>{{ t.ability }}</dd>
+        </div>
+        <div>
+          <dt>Potential</dt>
+          <dd>{{ t.potential }}</dd>
+        </div>
+        <div>
+          <dt>Contract</dt>
+          <dd>{{ t.year }}</dd>
+        </div>
+      </dl>
+    }
+    @if (signing()?.id === t.player.id) {
+      <form class="sl-sign" (submit)="$event.preventDefault(); confirmSigning()">
+        <div class="ef-field">
+          <label [for]="idPrefix + '-sign-date'">Contract with you until</label>
+          <input
+            [id]="idPrefix + '-sign-date'"
+            type="date"
+            min="1900-01-01"
+            max="2300-12-31"
+            [value]="signing()!.date"
+            (input)="setSignDate(val($event))"
+            [attr.aria-describedby]="idPrefix + '-sign-note'"
+          />
+          <small [id]="idPrefix + '-sign-note'">
+            He joins the squad and keeps his places in the plan.
+          </small>
+        </div>
+        <div class="sl-act">
+          <button type="submit" class="btn primary">Sign him</button>
+          <button type="button" class="btn" (click)="signing.set(null)">Cancel</button>
+        </div>
+      </form>
+    } @else {
+      <div class="sl-act">
+        <button type="button" class="btn primary" (click)="startSigning(t.player.id)">
+          Signed
+        </button>
+        <button type="button" class="btn" (click)="store.edit(t.player.id)">Edit</button>
+        <button type="button" class="text-btn danger" (click)="store.removeTarget(t.player.id)">
+          Remove
+        </button>
+      </div>
+    }
+  </div>
+
+  <section class="sl-sec" [attr.aria-label]="'Where ' + t.name + ' fits in ' + seasonLabel()">
+    <h3>Where he fits in {{ seasonLabel() }}</h3>
+    @for (f of t.fits; track f.id) {
+      <div class="sl-fit">
+        <h4>
+          {{ f.label }} <span>{{ f.tier }}</span>
+        </h4>
+        <ol class="sl-depth">
+          @for (r of f.rows; track r.id) {
+            <li [class.him]="r.him" [class.out]="r.out">
+              <span class="t">{{ r.tier }}</span>
+              <span class="dn">{{ r.name }}</span>
+              <span class="da" [class.old]="r.ageing"
+                ><span class="sr-only">age </span>{{ r.age }}</span
+              >
+              <span class="db"><span class="sr-only">ability </span>{{ r.ability }}</span>
+              <span class="dy" [attr.data-state]="r.contract">{{ r.year }}</span>
+              <span class="dm">{{ r.mark }}</span>
+            </li>
+          }
+        </ol>
+      </div>
+    } @empty {
+      <p class="sl-none">
+        He plays no position in {{ store.formation().name }} at Accomplished or better.
+      </p>
+    }
+    @if (t.notCounted) {
+      <p class="sl-note">{{ t.notCounted }}</p>
+    }
+  </section>
+</ng-template>

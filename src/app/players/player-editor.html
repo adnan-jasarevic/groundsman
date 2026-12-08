@@ -5,7 +5,9 @@
         <div>
           <h2 id="editor-title">{{ title() }}</h2>
           <p>
-            @if (base(); as b) {
+            @if (isTarget()) {
+              A shortlist target, not at your club yet.
+            } @else if (base(); as b) {
               {{ b.added ? 'Added by you.' : 'Edit player.' }} Your changes stay when you import again.
             } @else {
               For a player the import missed. They join the bench.
@@ -73,38 +75,46 @@
             }
           </small>
 
-          <div class="ef-field">
-            <label for="ef-status">Squad status
-              @if (fmSays('squadStatus')) { <ng-container *ngTemplateOutlet="editedTag" /> }
-            </label>
-            <input id="ef-status" type="text" list="ef-statuses" autocomplete="off" maxlength="40"
-              [value]="squadStatus()" (input)="squadStatus.set(val($event))" placeholder="None" />
-            <datalist id="ef-statuses">
-              @for (s of statuses; track s) { <option [value]="s"></option> }
-            </datalist>
-            @if (fmSays('squadStatus'); as fm) {
-              <small><span class="fm-was">FM says {{ fm }} · <button type="button" class="text-btn" (click)="useFm('squadStatus')">Use FM's</button></span></small>
-            }
-          </div>
+          @if (isTarget()) {
+            <div class="ef-field">
+              <label for="ef-club">Current club</label>
+              <input id="ef-club" type="text" autocomplete="off" maxlength="60" [value]="club()"
+                (input)="club.set(val($event))" placeholder="Club he plays for now" />
+            </div>
+          } @else {
+            <div class="ef-field">
+              <label for="ef-status">Squad status
+                @if (fmSays('squadStatus')) { <ng-container *ngTemplateOutlet="editedTag" /> }
+              </label>
+              <input id="ef-status" type="text" list="ef-statuses" autocomplete="off" maxlength="40"
+                [value]="squadStatus()" (input)="squadStatus.set(val($event))" placeholder="None" />
+              <datalist id="ef-statuses">
+                @for (s of statuses; track s) { <option [value]="s"></option> }
+              </datalist>
+              @if (fmSays('squadStatus'); as fm) {
+                <small><span class="fm-was">FM says {{ fm }} · <button type="button" class="text-btn" (click)="useFm('squadStatus')">Use FM's</button></span></small>
+              }
+            </div>
 
-          <div class="ef-field">
-            <label for="ef-homegrown">Homegrown
-              @if (fmSays('homegrown')) { <ng-container *ngTemplateOutlet="editedTag" /> }
-            </label>
-            <select id="ef-homegrown" (change)="setHomegrown(val($event))" aria-describedby="ef-homegrown-note">
-              <option value="" [selected]="homegrown() === ''">Not homegrown</option>
-              @for (o of homegrownOptions; track o[0]) {
-                <option [value]="o[0]" [selected]="homegrown() === o[0]">{{ o[1] }}</option>
-              }
-            </select>
-            <small id="ef-homegrown-note">
-              @if (fmSays('homegrown'); as fm) {
-                <span class="fm-was">FM says {{ fm }} · <button type="button" class="text-btn" (click)="useFm('homegrown')">Use FM's</button></span>
-              } @else {
-                For squad registration. FM shows it in the Home-Grown Status column.
-              }
-            </small>
-          </div>
+            <div class="ef-field">
+              <label for="ef-homegrown">Homegrown
+                @if (fmSays('homegrown')) { <ng-container *ngTemplateOutlet="editedTag" /> }
+              </label>
+              <select id="ef-homegrown" (change)="setHomegrown(val($event))" aria-describedby="ef-homegrown-note">
+                <option value="" [selected]="homegrown() === ''">Not homegrown</option>
+                @for (o of homegrownOptions; track o[0]) {
+                  <option [value]="o[0]" [selected]="homegrown() === o[0]">{{ o[1] }}</option>
+                }
+              </select>
+              <small id="ef-homegrown-note">
+                @if (fmSays('homegrown'); as fm) {
+                  <span class="fm-was">FM says {{ fm }} · <button type="button" class="text-btn" (click)="useFm('homegrown')">Use FM's</button></span>
+                } @else {
+                  For squad registration. FM shows it in the Home-Grown Status column.
+                }
+              </small>
+            </div>
+          }
         </fieldset>
 
         <fieldset class="ef-group">
@@ -150,7 +160,7 @@
           </div>
 
           <div class="ef-field">
-            <label for="ef-contract">Contract ends
+            <label for="ef-contract">{{ isTarget() ? 'Contract with his club ends' : 'Contract ends' }}
               @if (fmSays('contractExpires')) { <ng-container *ngTemplateOutlet="editedTag" /> }
             </label>
             <input id="ef-contract" type="date" min="1900-01-01" max="2300-12-31" [value]="contract()"
@@ -213,10 +223,14 @@
       </div>
 
       <footer class="editor-foot">
-        <button type="submit" class="btn primary">{{ base() ? 'Save changes' : 'Add to squad' }}</button>
+        <button type="submit" class="btn primary">
+          {{ base() ? 'Save changes' : isTarget() ? 'Add to shortlist' : 'Add to squad' }}
+        </button>
         <button type="button" class="btn" (click)="cancel()">Cancel</button>
         @if (base()) {
-          <button type="button" class="text-btn danger" (click)="remove()">Remove player</button>
+          <button type="button" class="text-btn danger" (click)="remove()">
+            {{ isTarget() ? 'Remove target' : 'Remove player' }}
+          </button>
         }
       </footer>
     </form>
