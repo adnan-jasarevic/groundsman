@@ -311,4 +311,6 @@
   </div>
 </div>
 
-<app-formation-editor />
+@defer (when store.editingFormation() !== null; prefetch on idle) {
+  <app-formation-editor />
+}

@@ -44,5 +44,10 @@
     </nav>
   }
 </div>
-<app-player-editor />
-<app-help-panel />
+<!-- The sheets load the first time they're opened, fetched early once the page is idle. -->
+@defer (when store.editing() !== null; prefetch on idle) {
+  <app-player-editor />
+}
+@defer (when help.topic() !== null; prefetch on idle) {
+  <app-help-panel />
+}

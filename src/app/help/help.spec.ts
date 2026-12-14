@@ -10,7 +10,9 @@ import { GUIDE, SCREEN_HELP } from './help-content';
 const mine: SaveFile = { ...FICTIONAL_SAVE, sample: undefined };
 
 /** Every screen of the app, which is every route with a page apart from the guide itself. */
-const screens = routes.filter((r) => r.component && r.path !== 'guide').map((r) => r.path!);
+const screens = routes
+  .filter((r) => (r.component || r.loadComponent) && r.path !== 'guide')
+  .map((r) => r.path!);
 
 describe('Help', () => {
   let router: Router;
