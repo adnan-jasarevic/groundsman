@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { HelpPanel } from './help/help-panel';
+import { HelpStore } from './help/help-store';
 import { PlayerEditor } from './players/player-editor';
 import { SaveSwitcher } from './saves/save-switcher';
 import { lastBackupText } from './state/backup';
@@ -17,6 +18,7 @@ import { Icon } from './ui/icon';
 export class App {
   protected readonly store = inject(PlanStore);
   protected readonly library = inject(SaveLibrary);
+  protected readonly help = inject(HelpStore);
 
   protected backupText(): string {
     return lastBackupText(this.library.lastBackup());

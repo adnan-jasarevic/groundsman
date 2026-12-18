@@ -4,7 +4,6 @@ import {
   inject,
   Injectable,
   InjectionToken,
-  isDevMode,
   signal,
 } from '@angular/core';
 import { DEV_SAVE } from '../data/dev-save';
@@ -38,10 +37,11 @@ export const SEASONS_AHEAD = 3;
 /**
  * The save the planner opens: the one saved in this browser, else the
  * development squad in development builds, else none. Specs provide their own.
+ * ngDevMode (not isDevMode()) lets production builds leave the development squad out.
  */
 export const SAVE = new InjectionToken<SaveFile | null>('SAVE', {
   providedIn: 'root',
-  factory: () => inject(SaveLibrary).active() ?? (isDevMode() ? DEV_SAVE : null),
+  factory: () => inject(SaveLibrary).active() ?? (typeof ngDevMode === 'undefined' || ngDevMode ? DEV_SAVE : null),
 });
 
 /** Stand-in while there's no squad, so the planner's views stay empty rather than missing. */
