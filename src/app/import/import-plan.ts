@@ -88,8 +88,8 @@ export interface ImportPreview {
 /**
  * Turns parsed export rows into the save's players. Re-imports match by name:
  * a matched player keeps their id (and so their places in the depth chart).
- * A read problem never costs data: a skipped row keeps that player as they were,
- * and an unreadable value keeps the one already stored.
+ * A gap in the export never costs data: a skipped row keeps that player as they
+ * were, and an unreadable value or a missing column keeps what's already stored.
  */
 export function planImport(
   imported: ImportedPlayer[],
@@ -111,8 +111,8 @@ export function planImport(
   const arriving: Player[] = [];
   const staying: StayingPlayer[] = [];
   const players: Player[] = [];
-  // A column the view doesn't have says nothing about a hand edit.
-  const absent = new Set(
+  // A column the view doesn't have says nothing about anyone.
+  const absent = new Set<ColumnKey>(
     (['ability', 'potential', 'contractExpires', 'squadStatus', 'nationality'] as const).filter(
       (k) => imported.every((r) => r[k] === undefined),
     ),
@@ -133,10 +133,9 @@ export function planImport(
     const before = at >= 0 ? unmatched.splice(at, 1)[0] : undefined;
     let player = toPlayer(row, before?.id ?? newId(row.name, usedIds), before);
     if (before) {
-      const columns = unreadable.get(row.name);
-      keepUnreadable(player, before, columns);
+      const unknown = new Set<ColumnKey>([...absent, ...(unreadable.get(row.name) ?? [])]);
+      keepStored(player, before, unknown);
       if (before.fm) {
-        const unknown = new Set<ColumnKey>([...absent, ...(columns ?? [])]);
         // No homegrown status in this row says nothing about it.
         if (row.homegrown === undefined) unknown.add('homegrown');
         if (row.transferStatus === undefined) unknown.add('transferStatus');
@@ -304,9 +303,8 @@ function toPlayer(row: ImportedPlayer, id: string, before?: Player): Player {
   return player;
 }
 
-/** Where a value couldn't be read, the stored one stands. */
-function keepUnreadable(player: Player, before: Player, columns?: Set<ColumnKey>): void {
-  if (!columns) return;
+/** Where the export doesn't give a value, the stored one stands. */
+function keepStored(player: Player, before: Player, columns: Set<ColumnKey>): void {
   if (columns.has('contractExpires')) {
     if (before.contractExpires) player.contractExpires = before.contractExpires;
     else delete player.contractExpires;
@@ -316,7 +314,15 @@ function keepUnreadable(player: Player, before: Player, columns?: Set<ColumnKey>
     player.potential = before.potential;
     if (before.potentialMax !== undefined) player.potentialMax = before.potentialMax;
     else delete player.potentialMax;
+    // Potential is never below ability, which may have gone up since.
+    if (player.potential < player.ability) player.potential = player.ability;
+    if (player.potentialMax !== undefined && player.potentialMax <= player.potential) delete player.potentialMax;
   }
+  if (columns.has('squadStatus')) {
+    if (before.squadStatus) player.squadStatus = before.squadStatus;
+    else delete player.squadStatus;
+  }
+  if (columns.has('nationality')) player.nationality = before.nationality;
   if (columns.has('position') || columns.has('bestPosition')) player.positions = before.positions;
   if (columns.has('homegrown')) {
     if (before.homegrown) player.homegrown = before.homegrown;
