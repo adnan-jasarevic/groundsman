@@ -6331,6 +6331,13 @@ dialog.help::backdrop {
   color: var(--chalk-2);
 }
 
+.guide-note {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--chalk-3);
+}
+
 @media (max-width: 760px) {
   .topbar .title {
     flex: 1;
