@@ -16,6 +16,13 @@
     </ul>
   </header>
 
+  @if (!store.save().players.length) {
+    <p class="tl-empty">
+      No players in the squad yet. <a routerLink="/squad">Add them on the Squad screen</a> and they
+      show up here season by season.
+    </p>
+  }
+
   <!-- Phones: pass or fail per season, above the detail. -->
   <section class="rg-ph" aria-labelledby="rg-ph-title">
     @if (ruleRows().length) {

@@ -1,10 +1,10 @@
 <div class="import" [class.reviewing]="preview()" [class.has-yours]="hasYours()">
   <header class="topbar">
     <div class="title">
-      <h1>Import from FM</h1>
+      <h1>{{ manual() ? 'Start without an export' : 'Import from FM' }}</h1>
       <app-help-button topic="import" />
     </div>
-    @if (current(); as cur) {
+    @if (!manual() && current(); as cur) {
       <fieldset class="import-target">
         <legend class="sr-only">Import into</legend>
         <div class="segmented">
@@ -235,6 +235,10 @@
         Import {{ pv.players.length }} {{ pv.players.length === 1 ? 'player' : 'players' }}
       </button>
     </footer>
+  } @else if (manual()) {
+    <section class="import-start">
+      <app-manual-start (cancelled)="cancelManual()" />
+    </section>
   } @else {
     <section class="import-start">
       <div class="drop" [class.over]="dragOver()" (dragover)="onDragOver($event)" (dragleave)="dragOver.set(false)"
@@ -252,6 +256,14 @@
       @if (error()) {
         <p class="import-error" role="alert"><app-icon name="alert" /><span>{{ error() }}</span></p>
       }
+
+      <div class="by-hand">
+        <p>
+          <strong>No FM27 export?</strong>
+          Type your players in yourself{{ current() ? ', in a new save' : '' }}.
+        </p>
+        <button type="button" class="btn" id="start-by-hand" (click)="startManual()">Start without an export</button>
+      </div>
 
       <p class="how">
         In FM, open the squad view you want and press Ctrl+P to save it as a file. Moving from

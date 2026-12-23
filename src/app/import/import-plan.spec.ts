@@ -7,6 +7,7 @@ import {
   planImport,
   shortCode,
 } from './import-plan';
+import { emptySave } from './manual-save';
 import { ImportedPlayer } from './parse-squad';
 
 const row = (over: Partial<ImportedPlayer> = {}): ImportedPlayer => ({
@@ -263,6 +264,46 @@ describe('planImport with hand edits', () => {
     expect(back.arriving.map((p) => p.name)).toEqual(['Somebody Gone']);
     expect(back.removedSeen).toEqual([{ name: 'Somebody Gone', back: true }]);
     expect(back.removed).toEqual([]);
+  });
+});
+
+describe('importing into a save started by hand', () => {
+  const details = {
+    name: 'Harju',
+    club: 'Harju Athletic',
+    game: 'FM26',
+    seasonStyle: 'calendar',
+    currentSeason: 2048,
+  } as const;
+  const file = { ...details, fileName: 'first-team.rtf' };
+
+  it('matches typed players by name and keeps the rest', () => {
+    const typed = { ...ashworth, id: 'm-1', ability: 1, added: true };
+    const other = { ...ashworth, id: 'm-2', name: 'Jamie Hart', added: true };
+    const save = { ...emptySave(details), players: [typed, other] };
+    const preview = planImport([row({ name: 'Tom Ashworth' }), row({ name: 'Ari Uus' })], save);
+    expect(preview.staying.map((s) => s.player.id)).toEqual(['m-1']);
+    expect(preview.arriving.map((p) => p.name)).toEqual(['Ari Uus']);
+    expect(preview.addedKept).toEqual([other]);
+    expect(preview.leaving).toEqual([]);
+
+    const updated = buildSave(preview, file, save);
+    expect(updated).toMatchObject({ id: save.id, game: 'FM27' });
+    expect(updated.dataNote).toBe('Imported from first-team.rtf');
+    expect(updated.players.length).toBe(3);
+    // Matched players are FM's from now on, with FM's figures.
+    expect(updated.players[0]).toMatchObject({ id: 'm-1', ability: 2.5 });
+    expect(updated.players[0].added).toBeUndefined();
+  });
+
+  it('fills an empty one, keeping its id and shortlist', () => {
+    const save = { ...emptySave(details), shortlist: mine.shortlist };
+    const preview = planImport([row()], save);
+    expect(preview.firstImport).toBe(true);
+    const updated = buildSave(preview, file, save);
+    expect(updated.id).toBe(save.id);
+    expect(updated.shortlist).toBe(mine.shortlist);
+    expect(updated.players.length).toBe(1);
   });
 });
 

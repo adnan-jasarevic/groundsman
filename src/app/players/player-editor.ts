@@ -131,7 +131,12 @@ export class PlayerEditor {
   protected readonly current = signal<PositionCode | null>(null);
   /** Problems show once Save has been tried. */
   protected readonly tried = signal(false);
-  /** Confirms the last target added while the sheet stays open for the next one. */
+  /** Adding someone new, so the sheet can stay open for the next one. */
+  protected readonly adding = computed(() => {
+    const id = this.store.editing();
+    return id === 'new' || id === 'new-target';
+  });
+  /** Confirms the last player or target added while the sheet stays open for the next one. */
   protected readonly added = signal('');
 
   /** The form as a player, for saving and for comparing with FM. */
@@ -221,7 +226,10 @@ export class PlayerEditor {
         this.tried.set(false);
         afterNextRender(
           () => {
-            if (!dialog.open) dialog.showModal();
+            if (dialog.open) return;
+            dialog.showModal();
+            // Straight to typing when adding someone; an edit starts at the top of the sheet.
+            if (editing === 'new' || editing === 'new-target') this.focusName();
           },
           { injector: this.injector },
         );
@@ -312,27 +320,33 @@ export class PlayerEditor {
     if (this.check()) this.store.savePlayer(this.draft());
   }
 
-  /** Saves a new target and clears the form for the next one. */
+  /** Saves a new player or target and clears the form for the next one. */
   protected submitAndAddAnother(): void {
     this.added.set('');
     if (!this.check()) return;
-    const target = this.draft();
-    this.store.savePlayer(target, true);
+    const player = this.draft();
+    this.store.savePlayer(player, true);
     this.fill(null);
     this.tried.set(false);
-    this.added.set(`${target.name} added.`);
+    this.added.set(`${player.name} added.`);
     afterNextRender(
       () => {
         const dialog = this.dialog().nativeElement;
         // A half-typed date reads as empty, so the form doesn't know to clear it.
         const contract = dialog.querySelector<HTMLInputElement>('#ef-contract');
         if (contract) contract.value = '';
-        dialog.querySelector<HTMLElement>('#ef-name')?.focus({ preventScroll: true });
+        this.focusName();
         const body = dialog.querySelector('.editor-body');
         if (body) body.scrollTop = 0;
       },
       { injector: this.injector },
     );
+  }
+
+  private focusName(): void {
+    this.dialog()
+      .nativeElement.querySelector<HTMLElement>('#ef-name')
+      ?.focus({ preventScroll: true });
   }
 
   /** Whether the form can be saved. When it can't, shows why and focuses the first problem. */

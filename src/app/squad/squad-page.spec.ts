@@ -154,6 +154,29 @@ describe('Squad and the edit sheet', () => {
     expect(store.notice()).toBe('J. Hart added to the squad, on the bench');
   });
 
+  it('invites a first player instead of an empty table', async () => {
+    store.startByHand({ ...mine, id: 'hand', name: 'By hand', players: [], shortlist: [] });
+    const { fixture, el } = await open('/squad');
+    expect(el.querySelector('.squad-empty h2')?.textContent).toBe('No players yet');
+    expect(el.querySelector('table, .sq-sum, .squad-tools')).toBeNull();
+    expect(el.textContent).not.toMatch(/NaN|undefined/);
+
+    el.querySelector<HTMLButtonElement>('.squad-empty .btn')!.click();
+    await fixture.whenStable();
+    expect(el.querySelector<HTMLDialogElement>('dialog.editor')!.open).toBe(true);
+
+    store.savePlayer({ ...mine.players[0], id: 'm-1' });
+    await fixture.whenStable();
+    expect(el.querySelector('.squad-empty')).toBeNull();
+    expect(el.querySelectorAll('.sq tbody tr:not(.group)').length).toBe(1);
+
+    // Removing the last player keeps the undo in reach.
+    store.removePlayer('m-1');
+    await fixture.whenStable();
+    expect(el.querySelector('.squad-empty')).not.toBeNull();
+    expect(el.querySelector('.squad-notice .text-btn')?.textContent).toBe('Undo');
+  });
+
   it('opens the same sheet from the player panel on the pitch', async () => {
     const { fixture, el } = await open('/depth-chart');
     store.selectedId.set('p06');

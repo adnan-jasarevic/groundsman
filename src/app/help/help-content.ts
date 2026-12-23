@@ -91,6 +91,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
           'Pick a season along the top to see the plan as it stands then. Players whose contracts have ended drop off, and so do transfer-listed players and those agreed to leave once this season is over.',
           'Players out on loan stay on their cards but don’t count as cover this season. They are back the season after.',
           'A small mark beside a name shows the transfer status this season: an arrow out for transfer listed or leaving, two arrows for loan listed or out on loan, a plus for a new signing. Select the player for the full status.',
+          'Until you change a formation’s plan yourself, it follows the squad: players you add take the places they fit. After that, new players start on the bench.',
           'Rebuild starts this formation’s plan again from the squad: the most familiar players first, then the best.',
           'Drag a shortlist target onto a position to see where they would fit. A placed target counts as cover, so the flags show what signing them would fix.',
           'Undo appears after each change.',
@@ -130,7 +131,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
         points: [
           '“3 deep · 2 in 28/29” on a position counts its players now and two seasons later.',
           'Cover by season counts the players under contract in each position, season by season. Earth marks one or none.',
-          'The bench lists everyone not in this formation’s plan. Add player adds someone the import missed.',
+          'The bench lists everyone not in this formation’s plan. Add player adds someone who isn’t in the squad yet.',
         ],
       },
     ],
@@ -146,7 +147,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
           'Pick a season along the top. Ages, contracts and the summary follow it.',
           'Find a player by name, or show one group of positions at a time.',
           'Sort by player, age, ability, potential or contract with the column headings.',
-          'Edit a player with the pencil, or add one with Add player. Your edits are marked Edited and stay when you import again.',
+          'Edit a player with the pencil, or add one with Add player. Save and add another keeps the sheet open, so you can type in a whole squad in a row. Your edits are marked Edited and stay when you import again.',
         ],
       },
       {
@@ -245,7 +246,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
   import: {
     id: 'import',
     title: 'Import from FM',
-    lead: 'Bring your squad in from Football Manager 27, or update a save with a newer export.',
+    lead: 'Bring your squad in from Football Manager 27, update a save with a newer export, or start without one.',
     sections: [
       {
         heading: 'Export the squad from FM27',
@@ -261,6 +262,14 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
           'Give the save a name and check the club, how seasons run and the current season. The season is taken from the earliest contract end.',
           'The preview splits players into Arriving, Staying and Leaving, with what changed for each.',
           'Rows that could not be read are listed with the problem. Nothing is saved until you import.',
+        ],
+      },
+      {
+        heading: 'Start without an export',
+        points: [
+          'Start without an export makes a new, empty save: give it your club, the game, how seasons run and the current season. It works for FM24 and FM26 too.',
+          'Then add your players one at a time. Save and add another keeps the sheet open for the next one.',
+          'If you get an export later, open the save, choose Update and import it. Players with the same name are matched and take FM’s values, and the others you added stay.',
         ],
       },
       {

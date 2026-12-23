@@ -173,7 +173,7 @@ export function seasonFlags(
     const active = activeIds(ids, byId, baseSeason, season, style);
     const label = labelOf(slot);
     if (active.length === 0) {
-      flags.push({ kind: 'empty', severity: 'critical', text: `${label} has nobody left to play there`, slotId: slot.id });
+      flags.push({ kind: 'empty', severity: 'critical', text: `${label} has nobody ${ids.length ? 'left ' : ''}to play there`, slotId: slot.id });
     } else if (active.length === 1) {
       // Name the leaver only in the season they go; later seasons just say the cover is missing.
       const leaver = ids.map((id) => byId.get(id)).find((p) => p && goneFrom(p, season, style, baseSeason));
