@@ -8,6 +8,7 @@ import { SaveFile } from '../domain/models';
 import { makeBackup } from '../state/backup';
 import { PlanStore, SAVE } from '../state/plan-store';
 import { SaveLibrary } from '../state/save-library';
+import { COMING_SOON } from '../ui/coming-soon';
 
 const mine: SaveFile = { ...FICTIONAL_SAVE, sample: undefined };
 const other: SaveFile = { ...mine, id: 'other', name: 'Harrowgate 2nd go' };
@@ -130,5 +131,15 @@ describe('Saves & backup', () => {
       ['Harrowgate 2nd go', mine.players.length],
       ['Harju long game', 8],
     ]);
+  });
+
+  it('lists the planned features for phones, with nothing to press', async () => {
+    const { el } = await open('/saves');
+    const panel = el.querySelector('.soon-panel')!;
+    expect(panel.querySelector('h2')?.textContent).toBe('Coming soon');
+    expect([...panel.querySelectorAll('li strong')].map((n) => n.textContent)).toEqual(
+      COMING_SOON.map((f) => f.name),
+    );
+    expect(panel.querySelectorAll('a, button').length).toBe(0);
   });
 });

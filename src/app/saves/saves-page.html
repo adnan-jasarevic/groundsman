@@ -155,6 +155,19 @@
           backup.</span
         >
       </p>
+
+      <!-- Phones only: wider windows list these in the side rail. -->
+      <section class="side-panel soon-panel" aria-labelledby="soon-heading">
+        <h2 id="soon-heading">Coming soon</h2>
+        <ul>
+          @for (f of comingSoon; track f.name) {
+            <li>
+              <strong>{{ f.name }}</strong>
+              <small>{{ f.detail }}</small>
+            </li>
+          }
+        </ul>
+      </section>
     </div>
   </div>
 
