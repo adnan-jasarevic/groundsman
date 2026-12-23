@@ -424,10 +424,12 @@ export class PlanStore {
   /**
    * Stores a player from the edit sheet. A new id adds them to the bench as
    * added by hand; an existing one keeps FM's values for what was changed.
+   * With `another`, a target's sheet stays open to add the next one.
    */
-  savePlayer(player: Player): void {
+  savePlayer(player: Player, another = false): void {
     if (player.target) {
       this.saveTarget(player);
+      if (another) this.editing.set('new-target');
       return;
     }
     const save = this.save();
@@ -517,6 +519,10 @@ export class PlanStore {
     delete player.target;
     delete player.club;
     delete player.clubContract;
+    delete player.priority;
+    delete player.askingPrice;
+    delete player.wage;
+    delete player.note;
     if (contractExpires) player.contractExpires = contractExpires;
     else delete player.contractExpires;
     this.commitSave({

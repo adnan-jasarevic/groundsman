@@ -83,6 +83,14 @@ export interface Player {
    * contractExpires, which is a contract with the user's club and drops players off the plan.
    */
   clubContract?: string;
+  /** How much the user wants a target. Absent when not set. */
+  priority?: Priority;
+  /** What a target would cost, as FM shows it, e.g. "€4.5M" or "€3M - €4.2M". */
+  askingPrice?: string;
+  /** What a target earns or asks for, as FM shows it, e.g. "€25K p/w". */
+  wage?: string;
+  /** The user's own note about a target. */
+  note?: string;
   /** Added by hand, not from an FM export. */
   added?: boolean;
   /**
@@ -91,6 +99,18 @@ export interface Player {
    */
   fm?: FmValues;
 }
+
+/** How much the user wants a shortlist target. */
+export type Priority = 'high' | 'medium' | 'low';
+
+export const PRIORITY_LABEL: Record<Priority, string> = {
+  high: 'High',
+  medium: 'Medium',
+  low: 'Low',
+};
+
+/** Highest first. */
+export const PRIORITIES = Object.keys(PRIORITY_LABEL) as Priority[];
 
 /** Player fields that come from FM and can be changed by hand. */
 export type FmField =

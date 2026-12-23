@@ -3521,6 +3521,21 @@ dialog.editor::backdrop {
   gap: 10px;
 }
 
+/* Priority, asking price and wage: side by side, or priority on its own row on a phone. */
+.ef-row.deal > :first-child {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 761px) {
+  .ef-row.deal {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .ef-row.deal > :first-child {
+    grid-column: auto;
+  }
+}
+
 .ef-field {
   display: grid;
   gap: 5px;
@@ -3560,22 +3575,40 @@ dialog.editor::backdrop {
   cursor: pointer;
 }
 
+.ef-field textarea {
+  width: 100%;
+  min-height: 78px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--raise);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--chalk);
+  resize: vertical;
+}
+
 .ef-field input[type='date'] {
   color-scheme: dark;
 }
 
-.ef-field input::placeholder {
+.ef-field input::placeholder,
+.ef-field textarea::placeholder {
   color: var(--chalk-3);
   font-weight: 400;
 }
 
 .ef-field input:hover,
-.ef-field select:hover {
+.ef-field select:hover,
+.ef-field textarea:hover {
   border-color: var(--chalk-3);
 }
 
 .ef-field input:focus-visible,
-.ef-field select:focus-visible {
+.ef-field select:focus-visible,
+.ef-field textarea:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
@@ -3718,10 +3751,23 @@ dialog.editor::backdrop {
 
 .editor-foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 14px 24px;
   border-top: 1px solid var(--line);
+}
+
+/* Its own row above the buttons. Empty, it stays in the page for screen readers and takes no room. */
+.editor-added {
+  flex-basis: 100%;
+  font-size: 13px;
+  color: var(--chalk-2);
+  overflow-wrap: anywhere;
+}
+
+.editor-added:empty {
+  margin-bottom: -8px;
 }
 
 .editor-foot .btn {
@@ -3932,7 +3978,8 @@ dialog.editor::backdrop {
   text-decoration: none;
 }
 
-.sq .sort {
+.sq .sort,
+.sl-t .sort {
   padding: 2px 0;
   border: 0;
   background: none;
@@ -3944,15 +3991,19 @@ dialog.editor::backdrop {
 }
 
 .sq .sort:hover,
-.sq [aria-sort] .sort {
+.sq [aria-sort] .sort,
+.sl-t .sort:hover,
+.sl-t [aria-sort] .sort {
   color: var(--chalk);
 }
 
-.sq [aria-sort='ascending'] .sort::after {
+.sq [aria-sort='ascending'] .sort::after,
+.sl-t [aria-sort='ascending'] .sort::after {
   content: ' ↑';
 }
 
-.sq [aria-sort='descending'] .sort::after {
+.sq [aria-sort='descending'] .sort::after,
+.sl-t [aria-sort='descending'] .sort::after {
   content: ' ↓';
 }
 
@@ -4832,17 +4883,85 @@ dialog.editor::backdrop {
   padding: 6px 24px 0;
 }
 
+.sl-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 6px 24px 8px;
+}
+
+.sl-filters .group-filter {
+  margin-right: 6px;
+}
+
+.sl-filters .field {
+  font-size: 13px;
+  color: var(--chalk-2);
+}
+
+/* The phone's stand-in for the table headers. */
+.sl-filters .sl-sortby {
+  display: none;
+}
+
+.sl-nomatch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 20px 24px 32px;
+  color: var(--chalk-2);
+}
+
 .sl-main {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(400px, 470px);
+  grid-template-columns: minmax(0, 1fr) clamp(380px, 31vw, 470px);
   gap: 20px;
   align-items: start;
   padding: 4px 24px 32px;
 }
 
+/* Fixed columns: the name takes what is left, and long text wraps inside its column. */
 .sl-t {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
+  overflow-wrap: anywhere;
+}
+
+.sl-t thead .c-pos {
+  width: 96px;
+}
+
+.sl-t thead .c-num {
+  width: 52px;
+}
+
+.sl-t thead .c-pot {
+  width: 60px;
+}
+
+.sl-t thead .c-prio {
+  width: 84px;
+}
+
+.sl-t thead .c-year {
+  width: 74px;
+}
+
+.sl-t thead .c-fit {
+  width: 120px;
+}
+
+@media (min-width: 1500px) {
+  .sl-t thead .c-pos {
+    width: 17%;
+  }
+
+  .sl-t thead .c-fit {
+    width: 22%;
+  }
 }
 
 .sl-t th,
@@ -4931,6 +5050,16 @@ dialog.editor::backdrop {
   color: var(--chalk-3);
 }
 
+.sl-prio {
+  font: 500 15px var(--cond);
+  color: var(--chalk-2);
+}
+
+.sl-prio[data-priority='high'] {
+  font-weight: 700;
+  color: var(--chalk);
+}
+
 .sl-fitcell {
   font: 600 15px var(--cond);
   color: var(--chalk-2);
@@ -4985,6 +5114,39 @@ dialog.editor::backdrop {
 .sl-figs dd {
   margin: 0;
   font: 600 20px var(--cond);
+}
+
+/* What the user knows about a target: priority, price, wage and a note. */
+.sl-terms {
+  display: grid;
+  gap: 5px;
+  margin: 12px 0 0;
+  font-size: 14px;
+}
+
+.sl-terms div {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 2px 10px;
+}
+
+.sl-terms .note {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sl-terms dt {
+  font-size: 13px;
+  color: var(--chalk-3);
+}
+
+.sl-terms dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.sl-terms .note dd {
+  white-space: pre-line;
+  color: var(--chalk-2);
 }
 
 .sl-act {
@@ -5176,13 +5338,28 @@ dialog.editor::backdrop {
   display: none;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1180px) {
   .sl-main {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .sl-panel {
     position: static;
+  }
+}
+
+/* Where the table is tight, contract goes first; the details show it. */
+@media (min-width: 1181px) and (max-width: 1366px), (max-width: 940px) {
+  .sl-t .c-year {
+    display: none;
+  }
+
+  .sl-t thead .c-pos {
+    width: 88px;
+  }
+
+  .sl-t thead .c-fit {
+    width: 104px;
   }
 }
 
@@ -5193,6 +5370,59 @@ dialog.editor::backdrop {
 
   .sl-notice {
     padding: 6px 16px 0;
+  }
+
+  .sl-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 8px 16px;
+  }
+
+  .sl-filters .group-filter {
+    grid-column: 1 / -1;
+    margin-right: 0;
+  }
+
+  .sl-filters .group-filter label {
+    display: grid;
+    flex: 1 0 auto;
+    place-items: center;
+    min-height: 40px;
+    padding: 0 9px;
+  }
+
+  .sl-filters .field.inline,
+  .sl-filters .sl-sortby {
+    display: grid;
+    gap: 0;
+    padding: 6px 0 0 10px;
+  }
+
+  .sl-filters .field select {
+    width: 100%;
+    min-width: 0;
+    height: 40px;
+    padding-left: 0;
+    font-size: 16px;
+    text-overflow: ellipsis;
+  }
+
+  .sl-filters .text-btn,
+  .sl-nomatch .text-btn {
+    justify-self: start;
+    min-height: 40px;
+  }
+
+  .sl-nomatch {
+    padding: 12px 16px 24px;
+  }
+
+  .sl-tools .btn,
+  .sl-act .btn,
+  .sl-act .text-btn,
+  .sl-sign input {
+    min-height: 40px;
   }
 
   .sl-main {
@@ -5228,6 +5458,14 @@ dialog.editor::backdrop {
 
   .sl-card .nm {
     font-size: 20px;
+  }
+
+  .sl-card-btn {
+    overflow-wrap: anywhere;
+  }
+
+  .sl-card .sl-prio {
+    font-size: 15px;
   }
 
   .sl-card-figs {

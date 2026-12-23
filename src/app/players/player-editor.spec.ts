@@ -1,0 +1,172 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { FICTIONAL_SAVE } from '../../testing/fictional-save';
+import { App } from '../app';
+import { routes } from '../app.routes';
+import { PlanStore, SAVE } from '../state/plan-store';
+
+const DEAL_FIELDS = ['#ef-priority', '#ef-price', '#ef-wage', '#ef-note'];
+
+describe('Player editor', () => {
+  let store: PlanStore;
+  let fixture: ComponentFixture<App>;
+
+  const sheet = () =>
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLDialogElement>(
+      'app-player-editor dialog.editor',
+    )!;
+  const field = (sel: string) => sheet().querySelector<HTMLInputElement>(sel)!;
+  const button = (label: string) =>
+    [...sheet().querySelectorAll<HTMLButtonElement>('.editor-foot button')].find(
+      (b) => b.textContent!.trim() === label,
+    );
+  const status = () => sheet().querySelector('.editor-foot [aria-live="polite"]');
+
+  function type(sel: string, value: string) {
+    field(sel).value = value;
+    field(sel).dispatchEvent(new Event(sel === '#ef-priority' ? 'change' : 'input'));
+  }
+
+  function pickStriker() {
+    [...sheet().querySelectorAll<HTMLButtonElement>('.pos-spots button')]
+      .find((b) => b.textContent!.includes('ST'))!
+      .click();
+  }
+
+  async function edit(id: string) {
+    store.edit(id);
+    await fixture.whenStable();
+  }
+
+  async function press(label: string) {
+    button(label)!.click();
+    await fixture.whenStable();
+  }
+
+  async function save() {
+    sheet().querySelector('form')!.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+  }
+
+  beforeEach(async () => {
+    localStorage.clear();
+    HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+      this.open = false;
+      this.dispatchEvent(new Event('close'));
+    };
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideRouter(routes), { provide: SAVE, useValue: null }],
+    });
+    store = TestBed.inject(PlanStore);
+    store.applyImport({ ...FICTIONAL_SAVE, sample: undefined }, [], true);
+    fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/shortlist');
+    await fixture.whenStable();
+  });
+
+  it('adds one target after another without closing the sheet', async () => {
+    const before = store.shortlist().length;
+    await edit('new-target');
+    expect(status()!.textContent).toBe('');
+
+    type('#ef-name', 'Noel Ferris');
+    type('#ef-age', '26');
+    type('#ef-club', 'Harbour City');
+    type('#ef-priority', 'high');
+    type('#ef-price', '€4.5M');
+    type('#ef-wage', '€25K p/w');
+    type('#ef-note', 'Watch again in the cup.');
+    pickStriker();
+    await fixture.whenStable();
+    await press('Save and add another');
+
+    expect(store.shortlist().length).toBe(before + 1);
+    expect(sheet().open).toBe(true);
+    expect(status()!.textContent).toBe('Noel Ferris added.');
+    for (const sel of ['#ef-name', '#ef-age', '#ef-club', ...DEAL_FIELDS])
+      expect(field(sel).value, sel).toBe('');
+    expect(sheet().querySelector('.spot.on')).toBeNull();
+    expect(sheet().querySelector('.ef-error')).toBeNull();
+    expect(document.activeElement?.id).toBe('ef-name');
+
+    type('#ef-name', 'Ivo Brandt');
+    type('#ef-age', '19');
+    pickStriker();
+    await fixture.whenStable();
+    await press('Save and add another');
+
+    const [first, second] = store.shortlist().slice(before);
+    expect(store.shortlist().length).toBe(before + 2);
+    expect(first.name).toBe('Noel Ferris');
+    expect(second.name).toBe('Ivo Brandt');
+    expect(second.id).not.toBe(first.id);
+    for (const key of ['club', 'priority', 'askingPrice', 'wage', 'note'])
+      expect(second).not.toHaveProperty(key);
+    expect(status()!.textContent).toBe('Ivo Brandt added.');
+
+    await press('Cancel');
+    expect(sheet().open).toBe(false);
+    await edit('new-target');
+    expect(status()!.textContent).toBe('');
+  });
+
+  it('shows what is missing instead of saving an incomplete target', async () => {
+    const before = store.shortlist().length;
+    await edit('new-target');
+    type('#ef-name', 'Noel Ferris');
+    await fixture.whenStable();
+    await press('Save and add another');
+
+    expect(store.shortlist().length).toBe(before);
+    expect(sheet().open).toBe(true);
+    expect(field('#ef-name').value).toBe('Noel Ferris');
+    expect(field('#ef-age').getAttribute('aria-invalid')).toBe('true');
+    expect(sheet().querySelectorAll('.ef-error').length).toBe(2);
+    expect(status()!.textContent).toBe('');
+  });
+
+  it('saves the scouting fields, loads them again and drops the ones cleared', async () => {
+    const id = store.shortlist()[0].id;
+    const stored = () => store.shortlist().find((t) => t.id === id)!;
+    await edit(id);
+    expect(button('Save and add another')).toBeUndefined();
+    type('#ef-priority', 'medium');
+    type('#ef-price', '  €3M - €4.2M ');
+    type('#ef-wage', '£18K p/w');
+    type('#ef-note', ' Left-footed.\nAgent is keen. ');
+    await save();
+    expect(stored()).toMatchObject({
+      priority: 'medium',
+      askingPrice: '€3M - €4.2M',
+      wage: '£18K p/w',
+      note: 'Left-footed.\nAgent is keen.',
+    });
+
+    await edit(id);
+    expect(DEAL_FIELDS.map((sel) => field(sel).value)).toEqual([
+      'medium',
+      '€3M - €4.2M',
+      '£18K p/w',
+      'Left-footed.\nAgent is keen.',
+    ]);
+    for (const sel of DEAL_FIELDS) type(sel, '');
+    await save();
+    for (const key of ['priority', 'askingPrice', 'wage', 'note'])
+      expect(stored()).not.toHaveProperty(key);
+  });
+
+  it('keeps the scouting fields and the extra button off the squad sheet', async () => {
+    for (const id of [store.save().players[0].id, 'new']) {
+      await edit(id);
+      expect(field('#ef-name')).not.toBeNull();
+      for (const sel of DEAL_FIELDS) expect(field(sel), sel).toBeNull();
+      expect(button('Save and add another')).toBeUndefined();
+      expect(status()).toBeNull();
+      await press('Cancel');
+    }
+  });
+});
