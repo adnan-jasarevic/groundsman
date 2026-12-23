@@ -6,6 +6,7 @@ dist/
 coverage/
 out-tsc/
 .angular/
+.wrangler/
 
 # environment
 .env

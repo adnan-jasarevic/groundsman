@@ -1,0 +1,48 @@
+# Changelog
+
+Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0 were numbered afterwards from the project's history.
+
+## 0.7.0
+
+First hosted beta.
+
+- Planned features are listed as coming soon.
+- The Guide shows the app's version, and says that this is an unofficial fan project.
+- A tab left open during an update loads the new version when a screen's file is gone.
+
+## 0.6.0 - 2026-12-23
+
+- Shortlist targets can have a priority, asking price, wage and note.
+- The shortlist can be sorted, and filtered by position, age, ability and potential.
+- Several targets can be added in a row.
+- Player names stay readable on narrow pitch cards.
+- Screens load on demand, so the app opens faster.
+
+## 0.5.0 - 2026-12-08
+
+- Shortlist screen that shows where each target would fit.
+- Squad registration rules and homegrown status.
+- Transfer status for players.
+- List view for the depth chart, more formations and custom formations.
+- Drag to add a player as extra cover.
+- Help panel and guide.
+
+## 0.4.0 - 2026-11-27
+
+- Season timeline screen.
+- Squad table and depth chart cards that put the figures first.
+- Tab bar and season flags on phones.
+
+## 0.3.0 - 2026-11-26
+
+- Several saves, with backup to a file and restore.
+- Players can be added and edited by hand.
+
+## 0.2.0 - 2026-11-24
+
+- Squad import from Football Manager 27 exports.
+- Contract dates, potential ranges and calendar-year seasons.
+
+## 0.1.0 - 2026-11-23
+
+- Depth chart on a pitch, with formations, tiers and a season picker.

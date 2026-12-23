@@ -43,7 +43,7 @@ export const STATUS_ICON: Record<TransferStatus, IconName> = {
       </span>
       <span class="age" [class.old]="ageing()">{{ age() }}</span>
       <span class="abl">{{ ability() }}</span>
-      <span class="pot">{{ potential() }}</span>
+      <span class="pot" [class.range]="player().potentialMax">{{ potential() }}</span>
       @if (player().target) {
         <span class="contract">Target</span>
       } @else {

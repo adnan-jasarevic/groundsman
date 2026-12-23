@@ -239,12 +239,52 @@
             }
           </p>
         </fieldset>
+
+        @if (isTarget()) {
+          <fieldset class="ef-group span">
+            <legend>Scouting</legend>
+
+            <div class="ef-row deal">
+              <div class="ef-field">
+                <label for="ef-priority">Priority</label>
+                <select id="ef-priority" (change)="setPriority(val($event))">
+                  <option value="" [selected]="priority() === ''">Not set</option>
+                  @for (o of priorityOptions; track o[0]) {
+                    <option [value]="o[0]" [selected]="priority() === o[0]">{{ o[1] }}</option>
+                  }
+                </select>
+              </div>
+              <div class="ef-field">
+                <label for="ef-price">Asking price</label>
+                <input id="ef-price" type="text" autocomplete="off" maxlength="40" [value]="askingPrice()"
+                  (input)="askingPrice.set(val($event))" placeholder="e.g. €4.5M" />
+              </div>
+              <div class="ef-field">
+                <label for="ef-wage">Wage</label>
+                <input id="ef-wage" type="text" autocomplete="off" maxlength="40" [value]="wage()"
+                  (input)="wage.set(val($event))" placeholder="e.g. €25K p/w" />
+              </div>
+            </div>
+
+            <div class="ef-field">
+              <label for="ef-note">Note</label>
+              <textarea id="ef-note" rows="3" maxlength="500" [value]="note()" (input)="note.set(val($event))"
+                placeholder="Anything worth remembering"></textarea>
+            </div>
+          </fieldset>
+        }
       </div>
 
       <footer class="editor-foot">
+        @if (store.editing() === 'new-target') {
+          <p class="editor-added" aria-live="polite">{{ added() }}</p>
+        }
         <button type="submit" class="btn primary">
           {{ base() ? 'Save changes' : isTarget() ? 'Add to shortlist' : 'Add to squad' }}
         </button>
+        @if (store.editing() === 'new-target') {
+          <button type="button" class="btn" (click)="submitAndAddAnother()">Save and add another</button>
+        }
         <button type="button" class="btn" (click)="cancel()">Cancel</button>
         @if (base()) {
           <button type="button" class="text-btn danger" (click)="remove()">

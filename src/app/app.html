@@ -5,17 +5,27 @@
       <app-save-switcher />
       <a class="btn rail-import" routerLink="/import" routerLinkActive="on" ariaCurrentWhenActive="page">Import</a>
     }
-    <ul class="nav">
-      @if (store.hasSave()) {
-        <li><a routerLink="/depth-chart" routerLinkActive="on" ariaCurrentWhenActive="page">Depth chart</a></li>
-        <li><a routerLink="/squad" routerLinkActive="on" ariaCurrentWhenActive="page">Squad</a></li>
-        <li><a routerLink="/season-timeline" routerLinkActive="on" ariaCurrentWhenActive="page">Season timeline</a></li>
-        <li><a routerLink="/shortlist" routerLinkActive="on" ariaCurrentWhenActive="page">Shortlist</a></li>
-      }
-      <li><a routerLink="/import" routerLinkActive="on" ariaCurrentWhenActive="page">Import from FM</a></li>
-      <li><a routerLink="/saves" routerLinkActive="on" ariaCurrentWhenActive="page">Saves &amp; backup</a></li>
-      <li><a routerLink="/guide" routerLinkActive="on" ariaCurrentWhenActive="page">Guide</a></li>
-    </ul>
+    <div class="rail-nav">
+      <ul class="nav">
+        @if (store.hasSave()) {
+          <li><a routerLink="/depth-chart" routerLinkActive="on" ariaCurrentWhenActive="page">Depth chart</a></li>
+          <li><a routerLink="/squad" routerLinkActive="on" ariaCurrentWhenActive="page">Squad</a></li>
+          <li><a routerLink="/season-timeline" routerLinkActive="on" ariaCurrentWhenActive="page">Season timeline</a></li>
+          <li><a routerLink="/shortlist" routerLinkActive="on" ariaCurrentWhenActive="page">Shortlist</a></li>
+        }
+        <li><a routerLink="/import" routerLinkActive="on" ariaCurrentWhenActive="page">Import from FM</a></li>
+        <li><a routerLink="/saves" routerLinkActive="on" ariaCurrentWhenActive="page">Saves &amp; backup</a></li>
+        <li><a routerLink="/guide" routerLinkActive="on" ariaCurrentWhenActive="page">Guide</a></li>
+      </ul>
+      <div class="soon">
+        <p class="soon-title" id="soon-title">Coming soon</p>
+        <ul aria-labelledby="soon-title">
+          @for (f of comingSoon; track f.name) {
+            <li>{{ f.name }}</li>
+          }
+        </ul>
+      </div>
+    </div>
     @if (library.problem(); as problem) {
       <a class="rail-foot warn" routerLink="/saves">
         <app-icon name="alert" />

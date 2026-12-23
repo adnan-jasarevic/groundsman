@@ -22,6 +22,9 @@ import {
   Player,
   POSITION_LABEL,
   PositionCode,
+  PRIORITIES,
+  Priority,
+  PRIORITY_LABEL,
   TRANSFER_STATUS_LABEL,
   TRANSFER_STATUSES,
   TransferStatus,
@@ -86,6 +89,7 @@ export class PlayerEditor {
   protected readonly transferOptions = TRANSFER_STATUSES.map(
     (s) => [s, TRANSFER_STATUS_LABEL[s]] as const,
   );
+  protected readonly priorityOptions = PRIORITIES.map((p) => [p, PRIORITY_LABEL[p]] as const);
   protected readonly label = POSITION_LABEL;
   protected readonly levels = [4, 3, 2, 1] as Familiarity[];
   protected readonly levelName = FAMILIARITY_LABEL;
@@ -112,6 +116,10 @@ export class PlayerEditor {
   protected readonly nationality = signal('');
   protected readonly squadStatus = signal('');
   protected readonly club = signal('');
+  protected readonly priority = signal<Priority | ''>('');
+  protected readonly askingPrice = signal('');
+  protected readonly wage = signal('');
+  protected readonly note = signal('');
   protected readonly homegrown = signal<Homegrown | ''>('');
   protected readonly transferStatus = signal<TransferStatus | ''>('');
   protected readonly ability = signal(2);
@@ -123,6 +131,8 @@ export class PlayerEditor {
   protected readonly current = signal<PositionCode | null>(null);
   /** Problems show once Save has been tried. */
   protected readonly tried = signal(false);
+  /** Confirms the last target added while the sheet stays open for the next one. */
+  protected readonly added = signal('');
 
   /** The form as a player, for saving and for comparing with FM. */
   protected readonly draft = computed<Player>(() => {
@@ -149,6 +159,18 @@ export class PlayerEditor {
       else delete player.club;
       if (this.contract()) player.clubContract = this.contract();
       else delete player.clubContract;
+      const priority = this.priority();
+      if (priority) player.priority = priority;
+      else delete player.priority;
+      const askingPrice = this.askingPrice().trim();
+      if (askingPrice) player.askingPrice = askingPrice;
+      else delete player.askingPrice;
+      const wage = this.wage().trim();
+      if (wage) player.wage = wage;
+      else delete player.wage;
+      const note = this.note().trim();
+      if (note) player.note = note;
+      else delete player.note;
       return player;
     }
     if (this.contract()) player.contractExpires = this.contract();
@@ -191,6 +213,7 @@ export class PlayerEditor {
       untracked(() => {
         const dialog = this.dialog().nativeElement;
         if (editing === null) {
+          this.added.set('');
           if (dialog.open) dialog.close();
           return;
         }
@@ -277,25 +300,55 @@ export class PlayerEditor {
     );
   }
 
+  protected setPriority(value: string): void {
+    this.priority.set((PRIORITIES as string[]).includes(value) ? (value as Priority) : '');
+  }
+
   protected val(event: Event): string {
-    return (event.target as HTMLInputElement | HTMLSelectElement).value;
+    return (event.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement).value;
   }
 
   protected submit(): void {
+    if (this.check()) this.store.savePlayer(this.draft());
+  }
+
+  /** Saves a new target and clears the form for the next one. */
+  protected submitAndAddAnother(): void {
+    this.added.set('');
+    if (!this.check()) return;
+    const target = this.draft();
+    this.store.savePlayer(target, true);
+    this.fill(null);
+    this.tried.set(false);
+    this.added.set(`${target.name} added.`);
+    afterNextRender(
+      () => {
+        const dialog = this.dialog().nativeElement;
+        // A half-typed date reads as empty, so the form doesn't know to clear it.
+        const contract = dialog.querySelector<HTMLInputElement>('#ef-contract');
+        if (contract) contract.value = '';
+        dialog.querySelector<HTMLElement>('#ef-name')?.focus({ preventScroll: true });
+        const body = dialog.querySelector('.editor-body');
+        if (body) body.scrollTop = 0;
+      },
+      { injector: this.injector },
+    );
+  }
+
+  /** Whether the form can be saved. When it can't, shows why and focuses the first problem. */
+  private check(): boolean {
     this.tried.set(true);
-    if (this.problems().size) {
-      afterNextRender(
-        () =>
-          this.dialog()
-            .nativeElement.querySelector<HTMLElement>(
-              '[aria-invalid="true"], .pos-spots.invalid button',
-            )
-            ?.focus(),
-        { injector: this.injector },
-      );
-      return;
-    }
-    this.store.savePlayer(this.draft());
+    if (!this.problems().size) return true;
+    afterNextRender(
+      () =>
+        this.dialog()
+          .nativeElement.querySelector<HTMLElement>(
+            '[aria-invalid="true"], .pos-spots.invalid button',
+          )
+          ?.focus(),
+      { injector: this.injector },
+    );
+    return false;
   }
 
   protected remove(): void {
@@ -332,7 +385,13 @@ export class PlayerEditor {
     }
     if (want('contractExpires'))
       this.contract.set((p?.target ? p.clubContract : p?.contractExpires) ?? '');
-    if (!only) this.club.set(p?.club ?? '');
+    if (!only) {
+      this.club.set(p?.club ?? '');
+      this.priority.set(p?.priority ?? '');
+      this.askingPrice.set(p?.askingPrice ?? '');
+      this.wage.set(p?.wage ?? '');
+      this.note.set(p?.note ?? '');
+    }
     if (want('positions')) {
       this.positions.set({ ...(p?.positions ?? {}) });
       const best = (Object.entries(p?.positions ?? {}) as [PositionCode, number][]).sort(

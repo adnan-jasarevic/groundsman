@@ -1,3 +1,4 @@
+import { version } from '../../../package.json';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { FICTIONAL_SAVE } from '../../testing/fictional-save';
@@ -83,6 +84,10 @@ describe('Help', () => {
     for (const t of GUIDE) {
       expect(el.querySelector(`#${t.id} h2`)?.textContent).toBe(t.title);
     }
+    expect(el.querySelector('.guide-text > :last-child')?.textContent).toContain(
+      'not affiliated with or endorsed by',
+    );
+    expect(el.querySelector('.guide-note span')?.textContent).toBe(`Version ${version}`);
     expect(el.querySelector('.rail a[href="/guide"]')?.getAttribute('aria-current')).toBe('page');
   });
 });

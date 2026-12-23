@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { version } from '../../../package.json';
 import { GUIDE } from './help-content';
 import { HelpTopicBody } from './help-topic';
 
@@ -35,12 +36,18 @@ import { HelpTopicBody } from './help-topic';
             <app-help-topic [topic]="t" />
           </article>
         }
+        <p class="guide-note">
+          Groundsman is an unofficial fan project. It is not affiliated with or endorsed by Sports
+          Interactive or SEGA.
+          <span>Version {{ version }}</span>
+        </p>
       </div>
     </div>
   </div>`,
 })
 export class GuidePage {
   protected readonly topics = GUIDE;
+  protected readonly version = version;
 
   /** Jump within the page and move focus there, without leaving the route. */
   protected jump(event: Event, id: string): void {
