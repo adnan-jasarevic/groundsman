@@ -7,7 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { DEV_SAVE } from '../data/dev-save';
-import { fmName, recordEdit } from '../domain/manual-edits';
+import { BY_HAND, fmName, recordEdit } from '../domain/manual-edits';
 import { buildFormation, FORMATIONS } from '../domain/formations';
 import {
   CustomFormation,
@@ -26,6 +26,7 @@ import {
   seasonFlags,
   shortName,
 } from '../domain/projection';
+import { localDate } from './backup';
 import { SaveLibrary } from './save-library';
 import { readPlans, StoredPlans } from './save-storage';
 
@@ -64,7 +65,7 @@ export class PlanStore {
   private readonly library = inject(SaveLibrary);
   private readonly initial = inject(SAVE);
   readonly save = signal<SaveFile>(this.initial ?? NO_SAVE);
-  /** False until a squad is imported (or a sample squad is loaded). */
+  /** False until a save is imported or started by hand (or a sample squad is loaded). */
   readonly hasSave = signal(this.initial !== null);
   readonly baseSeason = computed(() => this.save().currentSeason);
   readonly seasonStyle = computed(() => this.save().seasonStyle);
@@ -112,6 +113,12 @@ export class PlanStore {
     if (existing) return existing;
     return autoAssign(this.formation(), this.save().players, this.tiers());
   });
+
+  /**
+   * True once the user has arranged this formation by hand. Until then the plan
+   * is worked out from the squad, so players added one by one find their own places.
+   */
+  readonly arranged = computed(() => this.formationId() in this.plans());
 
   readonly placedIds = computed(() => new Set(Object.values(this.plan().slots).flat()));
 
@@ -253,14 +260,20 @@ export class PlanStore {
 
   setTiers(tiers: number): void {
     const next = Math.min(MAX_TIERS, Math.max(MIN_TIERS, tiers));
+    const placed = this.placedIds().size;
     this.tiers.set(next);
     let dropped = 0;
-    this.update((slots) => {
-      for (const id of Object.keys(slots)) {
-        dropped += Math.max(0, slots[id].length - next);
-        slots[id] = slots[id].slice(0, next);
-      }
-    }, next);
+    if (this.arranged()) {
+      this.update((slots) => {
+        for (const id of Object.keys(slots)) {
+          dropped += Math.max(0, slots[id].length - next);
+          slots[id] = slots[id].slice(0, next);
+        }
+      }, next);
+    } else {
+      // Still worked out from the squad: storing it now would bench everyone added later.
+      dropped = Math.max(0, placed - this.placedIds().size);
+    }
     this.say(
       dropped
         ? `Depth set to ${next} tiers, ${dropped} ${dropped === 1 ? 'player' : 'players'} moved to the bench`
@@ -356,9 +369,7 @@ export class PlanStore {
   applyImport(save: SaveFile, leavingIds: string[], asNew: boolean): boolean {
     const n = `${save.players.length} ${save.players.length === 1 ? 'player' : 'players'}`;
     if (asNew) {
-      const stored = this.library.add([{ save, plans: null }]);
-      this.library.setActive(save.id);
-      this.open(save, null);
+      const stored = this.addNew(save);
       this.say(
         stored
           ? `Imported ${n} into ${save.name}`
@@ -382,6 +393,20 @@ export class PlanStore {
       stored
         ? `Imported ${n} from FM`
         : `Imported ${n}. This browser wouldn't store them, so they're gone when you close the tab`,
+    );
+    return stored;
+  }
+
+  /**
+   * Starts a new save without an export, to type the squad in by hand. Every
+   * other save stays as it is. Returns false if the browser refused to store it.
+   */
+  startByHand(save: SaveFile): boolean {
+    const stored = this.addNew(save);
+    this.say(
+      stored
+        ? `${save.name} is ready. Add your first player`
+        : `${save.name} is ready, but this browser wouldn't store it, so it's gone when you close the tab`,
     );
     return stored;
   }
@@ -425,9 +450,10 @@ export class PlanStore {
   }
 
   /**
-   * Stores a player from the edit sheet. A new id adds them to the bench as
-   * added by hand; an existing one keeps FM's values for what was changed.
-   * With `another`, a target's sheet stays open to add the next one.
+   * Stores a player from the edit sheet. A new id adds them as added by hand:
+   * to the bench once the user has arranged the formation, else where they fit.
+   * An existing one keeps FM's values for what was changed.
+   * With `another`, the sheet stays open to add the next one.
    */
   savePlayer(player: Player, another = false): void {
     if (player.target) {
@@ -441,11 +467,17 @@ export class PlanStore {
     const players = before
       ? save.players.map((p) => (p.id === player.id ? next : p))
       : [...save.players, next];
-    this.commitSave({ ...save, players });
-    this.editing.set(null);
-    this.say(
-      before ? `${shortName(next)} saved` : `${shortName(next)} added to the squad, on the bench`,
-    );
+    // A squad kept by hand is as fresh as its last entry; an imported one as its export.
+    const dataAsOf = save.dataNote === BY_HAND ? localDate() : save.dataAsOf;
+    this.commitSave({ ...save, dataAsOf, players });
+    this.editing.set(another && !before ? 'new' : null);
+    if (before) {
+      this.say(`${shortName(next)} saved`);
+      return;
+    }
+    const place = this.slotsOf(next.id)[0];
+    const where = place ? ` at ${this.slotLabel(place.slotId)}, ${tierName(place.tier)}` : ', on the bench';
+    this.say(`${shortName(next)} added to the squad${where}`);
   }
 
   setRules(rules: RuleSet[]): void {
@@ -551,6 +583,14 @@ export class PlanStore {
   /** "2026/27" or "2048", depending on the save's league. */
   seasonText(season: number): string {
     return seasonLabel(season, this.seasonStyle());
+  }
+
+  /** Stores a new save next to the others and opens it. Returns false if storage refused. */
+  private addNew(save: SaveFile): boolean {
+    const stored = this.library.add([{ save, plans: null }]);
+    this.library.setActive(save.id);
+    this.open(save, null);
+    return stored;
   }
 
   private open(save: SaveFile | null, stored: StoredPlans | null): void {

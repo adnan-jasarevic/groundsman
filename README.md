@@ -9,7 +9,7 @@ Groundsman is an unofficial fan project. It is not affiliated with or endorsed b
 - **Depth chart.** Pick a formation and line up first choice and cover for every position, with each player's familiarity there.
 - **Squad.** The whole squad as one ledger: positions, age, contract, ability and potential as FM records them. Add, edit or remove players by hand.
 - **Season timeline.** The current season and the three after it, position by position. Players drop off when their contracts end, and positions that thin out are flagged.
-- **Import from FM27.** Save a squad view from FM as a web page, text file or CSV and drop it in. Any custom view works as long as it has Player, Position and Age. Re-import later to update the save; your own edits are kept.
+- **Import from FM27.** Save a squad view from FM as a web page, text file or CSV and drop it in. Any custom view works as long as it has Player, Position and Age. Re-import later to update the save; your own edits are kept. No export? Start an empty save and type your players in by hand.
 - **Saves and backup.** Keep several saves side by side, switch between them, and back them up to a file.
 
 Groundsman shows FM's numbers as recorded. It doesn't guess how players will develop.

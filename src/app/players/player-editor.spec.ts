@@ -159,14 +159,59 @@ describe('Player editor', () => {
       expect(stored()).not.toHaveProperty(key);
   });
 
-  it('keeps the scouting fields and the extra button off the squad sheet', async () => {
+  it('keeps the scouting fields off the squad sheet, and the extra button off an edit', async () => {
     for (const id of [store.save().players[0].id, 'new']) {
       await edit(id);
       expect(field('#ef-name')).not.toBeNull();
       for (const sel of DEAL_FIELDS) expect(field(sel), sel).toBeNull();
-      expect(button('Save and add another')).toBeUndefined();
-      expect(status()).toBeNull();
+      expect(!!button('Save and add another')).toBe(id === 'new');
+      expect(!!status()).toBe(id === 'new');
       await press('Cancel');
     }
+  });
+
+  it('adds one squad player after another without closing the sheet', async () => {
+    const before = store.save().players.length;
+    await edit('new');
+    expect(document.activeElement?.id).toBe('ef-name');
+    await press('Save and add another');
+    expect(store.save().players.length).toBe(before);
+    expect(field('#ef-name').getAttribute('aria-invalid')).toBe('true');
+
+    for (const [name, age] of [
+      ['Noel Ferris', '26'],
+      ['Ivo Brandt', '19'],
+    ]) {
+      type('#ef-name', name);
+      type('#ef-age', age);
+      type('#ef-status', 'Squad Player');
+      type('#ef-contract', '2029-06-30');
+      pickStriker();
+      await fixture.whenStable();
+      await press('Save and add another');
+      expect(sheet().open).toBe(true);
+      expect(status()!.textContent).toBe(`${name} added.`);
+      for (const sel of ['#ef-name', '#ef-age', '#ef-status', '#ef-contract'])
+        expect(field(sel).value, sel).toBe('');
+      expect(sheet().querySelector('.spot.on')).toBeNull();
+      expect(sheet().querySelector('.ef-error')).toBeNull();
+      expect(document.activeElement?.id).toBe('ef-name');
+    }
+
+    const added = store.save().players.slice(before);
+    expect(added.map((p) => p.name)).toEqual(['Noel Ferris', 'Ivo Brandt']);
+    expect(new Set(added.map((p) => p.id)).size).toBe(2);
+    expect(added.every((p) => p.added && !p.target)).toBe(true);
+    expect(store.shortlist().length).toBe(3);
+  });
+
+  it('says where a new player goes before and after the formation is arranged', async () => {
+    const intro = () => sheet().querySelector('.editor-head p')!.textContent;
+    await edit('new');
+    expect(intro()).toContain('go where they fit');
+    await press('Cancel');
+    store.move('p24', null, 'st', 0);
+    await edit('new');
+    expect(intro()).toContain('They join the bench.');
   });
 });

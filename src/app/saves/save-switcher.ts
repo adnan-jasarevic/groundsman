@@ -63,9 +63,7 @@ import { Icon } from '../ui/icon';
         } @else {
           <p class="switch-empty">
             {{
-              store.save().sample
-                ? 'Sample squad. Import from FM to add your own save.'
-                : 'No saves yet.'
+              store.save().sample ? 'Sample squad. Add a save to plan your own.' : 'No saves yet.'
             }}
           </p>
         }

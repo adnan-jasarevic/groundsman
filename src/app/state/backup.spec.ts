@@ -1,5 +1,6 @@
 import { FICTIONAL_SAVE } from '../../testing/fictional-save';
 import { PRESETS } from '../domain/registration';
+import { emptySave } from '../import/manual-save';
 import {
   backupFileName,
   BackupError,
@@ -16,6 +17,22 @@ describe('backup files', () => {
   it('round-trips saves and their plans', () => {
     const text = JSON.stringify(makeBackup([{ save: mine, plans }]));
     expect(parseBackup(text)).toEqual([{ save: mine, plans }]);
+  });
+
+  it('round-trips a save started by hand, with or without players', () => {
+    const empty = emptySave({
+      name: 'Harju',
+      club: 'Harju Athletic',
+      game: 'FM24',
+      seasonStyle: 'calendar',
+      currentSeason: 2048,
+    });
+    const typed = { ...empty, id: 's-2', players: [{ ...mine.players[0], added: true }] };
+    const entries = [
+      { save: empty, plans: null },
+      { save: typed, plans },
+    ];
+    expect(parseBackup(JSON.stringify(makeBackup(entries)))).toEqual(entries);
   });
 
   it('turns away files that are not Groundsman backups', () => {

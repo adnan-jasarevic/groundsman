@@ -1,8 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { FICTIONAL_SAVE } from '../../testing/fictional-save';
 import { contractState } from '../domain/projection';
+import { BY_HAND } from '../domain/manual-edits';
+import { Player, PositionCode, SaveFile } from '../domain/models';
+import { localDate } from './backup';
 import { PlanStore, SAVE } from './plan-store';
-import { readSave } from './save-storage';
+import { SaveLibrary } from './save-library';
+import { readPlans, readSave } from './save-storage';
 
 describe('PlanStore', () => {
   let store: PlanStore;
@@ -174,5 +178,120 @@ describe('PlanStore', () => {
     expect(store.byId().has(id)).toBe(true);
     expect(store.plan().slots['st'][0]).toBe(id);
     expect(store.save().removed).toBeUndefined();
+  });
+});
+
+describe('A save started by hand', () => {
+  const empty: SaveFile = {
+    ...FICTIONAL_SAVE,
+    id: 'hand',
+    name: 'Harju by hand',
+    club: 'Harju Athletic',
+    dataAsOf: '2026-01-05',
+    dataNote: BY_HAND,
+    players: [],
+    shortlist: [],
+    sample: undefined,
+  };
+  let store: PlanStore;
+
+  const player = (id: string, name: string, position: PositionCode, ability = 3): Player => ({
+    id,
+    name,
+    age: 24,
+    nationality: 'EST',
+    positions: { [position]: 3 },
+    ability,
+    potential: ability,
+  });
+
+  beforeEach(() => {
+    localStorage.clear();
+    TestBed.configureTestingModule({ providers: [{ provide: SAVE, useValue: null }] });
+    store = TestBed.inject(PlanStore);
+  });
+
+  it('is stored and opened next to the saves already there', () => {
+    const mine = { ...FICTIONAL_SAVE, sample: undefined };
+    store.applyImport(mine, [], true);
+    store.move('p24', null, 'st', 0);
+    TestBed.tick();
+    const saveBefore = JSON.stringify(readSave(mine.id));
+    const plansBefore = JSON.stringify(readPlans(mine.id));
+
+    expect(store.startByHand(empty)).toBe(true);
+    TestBed.tick();
+    expect(store.save().id).toBe('hand');
+    expect(store.notice()).toBe('Harju by hand is ready. Add your first player');
+    expect(TestBed.inject(SaveLibrary).activeId()).toBe('hand');
+    expect(readSave('hand')?.players).toEqual([]);
+    expect(JSON.stringify(readSave(mine.id))).toBe(saveBefore);
+    expect(JSON.stringify(readPlans(mine.id))).toBe(plansBefore);
+  });
+
+  it('says so when the browser would not store it', () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    try {
+      expect(store.startByHand(empty)).toBe(false);
+      expect(store.notice()).toContain("this browser wouldn't store it");
+      expect(store.save().id).toBe('hand');
+    } finally {
+      setItem.mockRestore();
+    }
+  });
+
+  it('places players as they are added, without storing a plan first', () => {
+    store.startByHand(empty);
+    expect(Object.values(store.plan().slots).flat()).toEqual([]);
+    store.setTiers(4);
+    TestBed.tick();
+    expect(readPlans('hand')?.plans).toEqual({});
+
+    store.savePlayer(player('a', 'Juhan Tamm', 'GK'), true);
+    expect(store.editing()).toBe('new');
+    expect(store.notice()).toBe('J. Tamm added to the squad at GK, starter');
+    store.savePlayer(player('b', 'Marek Sild', 'ST'));
+    expect(store.editing()).toBeNull();
+    store.savePlayer(player('c', 'Priit Kask', 'ST', 4));
+    expect(store.plan().slots['gk']).toEqual(['a']);
+    expect(store.plan().slots['st']).toEqual(['c', 'b']);
+    expect(store.bench()).toEqual([]);
+    expect(store.arranged()).toBe(false);
+  });
+
+  it('benches added players once the formation is arranged by hand', () => {
+    store.startByHand(empty);
+    store.savePlayer(player('a', 'Juhan Tamm', 'ST'));
+    store.move('a', 'st', 'gk', 0);
+    expect(store.arranged()).toBe(true);
+    store.savePlayer(player('b', 'Marek Sild', 'ST'));
+    expect(store.bench().map((p) => p.id)).toEqual(['b']);
+    expect(store.notice()).toBe('M. Sild added to the squad, on the bench');
+
+    // Another formation hasn't been touched, so it still follows the squad.
+    store.setFormation(store.formations().find((f) => f.id !== store.formationId())!.id);
+    expect(store.arranged()).toBe(false);
+    expect(store.placedIds()).toContain('b');
+  });
+
+  it('keeps an arranged plan when the depth changes', () => {
+    store.startByHand(empty);
+    store.savePlayer(player('a', 'Juhan Tamm', 'ST'));
+    store.move('a', 'st', 'gk', 0);
+    store.setTiers(2);
+    expect(store.plan().slots['gk']).toEqual(['a']);
+    expect(store.plan().slots['st']).toEqual([]);
+  });
+
+  it('dates the data by the last entry until an import takes over', () => {
+    store.startByHand(empty);
+    store.savePlayer(player('a', 'Juhan Tamm', 'GK'));
+    expect(store.save().dataAsOf).toBe(localDate());
+    const imported = { ...store.save(), dataAsOf: '2026-02-01', dataNote: 'Imported from a.html' };
+    store.applyImport(imported, [], false);
+    store.savePlayer(player('b', 'Marek Sild', 'ST'));
+    expect(store.save().dataAsOf).toBe('2026-02-01');
   });
 });

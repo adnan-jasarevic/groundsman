@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  Injector,
+  signal,
+} from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   formatStars,
@@ -21,6 +29,7 @@ import {
   planImport,
   StayingPlayer,
 } from './import-plan';
+import { ManualStart } from './manual-start';
 import { COLUMNS, ImportError, parseSquad, SquadImport } from './parse-squad';
 
 const MAX_BYTES = 5_000_000;
@@ -34,7 +43,7 @@ interface Loaded {
 @Component({
   selector: 'app-import-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, RouterLink, HelpButton],
+  imports: [Icon, RouterLink, HelpButton, ManualStart],
   templateUrl: './import-page.html',
   host: { class: 'page' },
 })
@@ -42,7 +51,10 @@ export class ImportPage {
   protected readonly store = inject(PlanStore);
   private readonly router = inject(Router);
   private readonly library = inject(SaveLibrary);
+  private readonly injector = inject(Injector);
 
+  /** The form for starting a save without an export, in place of the file drop. */
+  protected readonly manual = signal(false);
   protected readonly loaded = signal<Loaded | null>(null);
   protected readonly error = signal('');
   protected readonly dragOver = signal(false);
@@ -200,6 +212,19 @@ export class ImportPage {
       if (next.has(name)) next.delete(name);
       else next.add(name);
       return next;
+    });
+  }
+
+  protected startManual(): void {
+    this.error.set('');
+    this.manual.set(true);
+  }
+
+  /** Back to the file drop, with focus on the button that opened the form. */
+  protected cancelManual(): void {
+    this.manual.set(false);
+    afterNextRender(() => document.querySelector<HTMLElement>('#start-by-hand')?.focus(), {
+      injector: this.injector,
     });
   }
 

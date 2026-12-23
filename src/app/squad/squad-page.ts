@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { editedFields, positionsText } from '../domain/manual-edits';
 import {
   POSITION_LABEL,
@@ -74,7 +75,7 @@ function fold(text: string): string {
 @Component({
   selector: 'app-squad-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, AbilityBar, HelpButton],
+  imports: [Icon, AbilityBar, HelpButton, RouterLink],
   templateUrl: './squad-page.html',
   host: { class: 'page' },
 })

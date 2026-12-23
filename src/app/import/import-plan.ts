@@ -195,6 +195,7 @@ export function buildSave(preview: ImportPreview, details: ImportDetails, existi
     shortlist: existing && !existing.sample ? existing.shortlist : [],
     ...(preview.removed.length ? { removed: preview.removed } : {}),
     ...(existing && !existing.sample && existing.rules ? { rules: existing.rules } : {}),
+    ...(existing && !existing.sample && existing.formations ? { formations: existing.formations } : {}),
   };
 }
 

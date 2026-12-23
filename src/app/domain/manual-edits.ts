@@ -12,6 +12,9 @@ import {
   TransferStatus,
 } from './models';
 
+/** The data note of a save started by hand, until an import replaces it. */
+export const BY_HAND = 'Entered by hand';
+
 /** In the order the edit form and the import preview list them. */
 export const FM_FIELDS: FmField[] = [
   'name',
