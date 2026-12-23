@@ -323,4 +323,6 @@
 
 @defer (when store.editingFormation() !== null; prefetch on idle) {
   <app-formation-editor />
+} @error {
+  @if (store.editingFormation() !== null) { <app-reload-notice (dismissed)="store.editingFormation.set(null)" /> }
 }

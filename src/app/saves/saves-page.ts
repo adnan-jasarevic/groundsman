@@ -189,6 +189,8 @@ export class SavesPage {
   }
 
   private entryOf(id: string): BackupEntry[] {
+    // The open save comes from memory: storage may have refused its latest changes.
+    if (this.store.hasSave() && id === this.store.save().id) return [this.store.entry()];
     const entry = this.library.entry(id);
     return entry ? [entry] : [];
   }

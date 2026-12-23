@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0 were numbered afterwards from the project's history.
 
+## 0.8.1 - 2026-12-23
+
+- When part of the app can't load, usually because of an update, a message says so and offers to reload.
+- Backups of the open save include changes that the browser wouldn't store.
+
 ## 0.8.0 - 2026-12-23
 
 - Start without an export: create an empty save and type your players in by hand.

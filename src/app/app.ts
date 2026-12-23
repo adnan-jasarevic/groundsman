@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { MissingScreen } from './chunk-recovery';
 import { HelpPanel } from './help/help-panel';
 import { HelpStore } from './help/help-store';
 import { PlayerEditor } from './players/player-editor';
@@ -9,17 +10,19 @@ import { PlanStore } from './state/plan-store';
 import { SaveLibrary } from './state/save-library';
 import { COMING_SOON } from './ui/coming-soon';
 import { Icon } from './ui/icon';
+import { ReloadNotice } from './ui/reload-notice';
 
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, SaveSwitcher, PlayerEditor, HelpPanel],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, SaveSwitcher, PlayerEditor, HelpPanel, ReloadNotice],
   templateUrl: './app.html',
 })
 export class App {
   protected readonly store = inject(PlanStore);
   protected readonly library = inject(SaveLibrary);
   protected readonly help = inject(HelpStore);
+  protected readonly missing = inject(MissingScreen);
   protected readonly comingSoon = COMING_SOON;
 
   protected backupText(): string {

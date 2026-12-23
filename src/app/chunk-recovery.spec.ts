@@ -3,6 +3,7 @@ import { provideRouter, Router, withNavigationErrorHandler } from '@angular/rout
 import {
   claimReload,
   isChunkError,
+  MissingScreen,
   recoverFromMissingChunk,
   RELOAD_GAP_MS,
 } from './chunk-recovery';
@@ -75,26 +76,31 @@ describe('Chunk recovery', () => {
     it('loads the target address in full, once', async () => {
       await visit('/squad?season=2027#top');
       expect(load.mock.calls).toEqual([['/squad?season=2027#top']]);
+      expect(TestBed.inject(MissingScreen).url()).toBeNull();
       await visit('/squad');
       expect(load).toHaveBeenCalledTimes(1);
+      expect(TestBed.inject(MissingScreen).url()).toBe('/squad');
     });
 
     it('does nothing for other errors', async () => {
       failure = new Error('Something else');
       await visit('/squad');
       expect(load).not.toHaveBeenCalled();
+      expect(TestBed.inject(MissingScreen).url()).toBeNull();
     });
 
-    it('does nothing offline', async () => {
+    it('asks instead of reloading offline', async () => {
       vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
       await visit('/squad');
       expect(load).not.toHaveBeenCalled();
+      expect(TestBed.inject(MissingScreen).url()).toBe('/squad');
     });
 
-    it('does nothing while changes are not being stored', async () => {
+    it('asks instead of reloading while changes are not being stored', async () => {
       TestBed.inject(SaveLibrary).problem.set('full');
       await visit('/squad');
       expect(load).not.toHaveBeenCalled();
+      expect(TestBed.inject(MissingScreen).url()).toBe('/squad');
     });
   });
 });

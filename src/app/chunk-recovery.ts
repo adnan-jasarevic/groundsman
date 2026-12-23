@@ -1,4 +1,4 @@
-import { inject } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 import { NavigationError } from '@angular/router';
 import { SaveLibrary } from './state/save-library';
 
@@ -32,17 +32,31 @@ export function claimReload(storage: () => Storage, now: number): boolean {
   }
 }
 
-/** Router error handler: opens the screen with a full page load when its file couldn't be loaded. */
+/** The address of a screen that couldn't be loaded and wasn't reloaded for the user, if any. */
+@Injectable({ providedIn: 'root' })
+export class MissingScreen {
+  readonly url = signal<string | null>(null);
+}
+
+/**
+ * Router error handler: opens the screen with a full page load when its file couldn't be loaded.
+ * Where that could cost something or didn't help before, the user is asked instead.
+ */
 export function recoverFromMissingChunk(
   error: NavigationError,
   load: (url: string) => void = (url) => location.assign(url),
 ): void {
   if (!isChunkError(error.error)) return;
-  // Offline, a full load would swap a working page for the browser's error page.
-  if (!navigator.onLine) return;
-  // Changes this browser couldn't store exist only in this tab.
-  if (inject(SaveLibrary).problem()) return;
-  if (!claimReload(() => sessionStorage, Date.now())) return;
+  if (
+    // Offline, a full load would swap a working page for the browser's error page.
+    !navigator.onLine ||
+    // Changes this browser couldn't store exist only in this tab.
+    inject(SaveLibrary).problem() ||
+    !claimReload(() => sessionStorage, Date.now())
+  ) {
+    inject(MissingScreen).url.set(error.url);
+    return;
+  }
   // The router puts the old address back right after this, so load the new one once it has.
   setTimeout(() => load(error.url));
 }
