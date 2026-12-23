@@ -182,7 +182,7 @@
                 @if (store.wornSlots().get(slot.id); as worn) {
                   <span class="tag earth">{{ worn === 'empty' ? 'Empty' : 'No cover' }}</span>
                 } @else if (depth().get(slot.id); as d) {
-                  <span class="depth" [class.thin]="d.later <= 1">{{ d.now }} deep · {{ d.later }} in {{ d.laterText }}</span>
+                  <span class="depth" [class.thin]="d.later <= 1">{{ d.now }} deep<span class="later"> · {{ d.later }} in {{ d.laterText }}</span></span>
                 }
               </h2>
               <div class="tiers" cdkDropList [cdkDropListData]="slot.id" (cdkDropListDropped)="drop($event)">

@@ -47,7 +47,7 @@ export const STATUS_ICON: Record<TransferStatus, IconName> = {
       @if (player().target) {
         <span class="contract">Target</span>
       } @else {
-        <span class="contract" [attr.data-state]="state()">{{ contractText() }}</span>
+        <span class="contract" [attr.data-state]="state()">@if (contractYear(); as y) {<span class="century">{{ y.slice(0, 2) }}</span>{{ y.slice(2) }}} @else {{{ state() === 'left' ? 'Left' : '–' }}}</span>
       }
     </button>
   `,
@@ -88,11 +88,10 @@ export class PlayerChip {
     return level > 0 ? FAMILIARITY_LABEL[level as Familiarity].slice(0, 3) : 'Awk';
   });
 
-  protected readonly contractText = computed(() => {
-    const expires = this.player().contractExpires;
-    if (!expires) return '–';
-    return this.state() === 'left' ? 'Left' : expires.slice(0, 4);
-  });
+  /** The year the contract ends; empty once it has ended, or when there is no date. */
+  protected readonly contractYear = computed(() =>
+    this.state() === 'left' ? '' : (this.player().contractExpires?.slice(0, 4) ?? ''),
+  );
 
   protected readonly aria = computed(() => {
     const p = this.player();
