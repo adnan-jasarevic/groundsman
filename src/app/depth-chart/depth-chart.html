@@ -1,4 +1,4 @@
-<div class="board" cdkDropListGroup>
+<div class="board" appPlanDrag [(drag)]="drag" (dropped)="drop($event)">
   <header class="topbar">
     <div class="title">
       <h1>Depth chart</h1>
@@ -86,26 +86,29 @@
   <div class="work">
     <div class="pitch-wrap">
       @if (view() === 'list') {
-        <div class="depth-list" [class.dragging]="store.dragging()">
+        <div class="depth-list" [class.dragging]="drag()">
           <div class="dl-cols" aria-hidden="true">
             <span></span><span>Player</span><span class="dl-pos">Positions</span><span class="c-num">Age</span>
             <span class="c-num">Abl</span><span class="c-num">Pot</span><span>Contract</span><span></span>
           </div>
           @for (slot of orderedSlots(); track slot.id) {
-            <section class="dl-group" [class.worn]="store.wornSlots().has(slot.id)" [attr.aria-label]="store.slotLabel(slot.id)">
+            <section class="dl-group" [class.worn]="store.wornSlots().has(slot.id)" [attr.aria-label]="store.slotLabel(slot.id)"
+              [attr.data-drop]="slot.id" [attr.data-fit]="fit(slot)?.level" [class.over]="landing()?.slotId === slot.id">
               <h2 class="dl-head">
                 <span>{{ label[slot.position] }}@if (twin(slot); as t) { <span class="twin"> {{ t }}</span> }</span>
-                @if (store.wornSlots().get(slot.id); as worn) {
+                @if (fit(slot); as f) {
+                  <span class="fit">{{ f.text }}</span>
+                } @else if (store.wornSlots().get(slot.id); as worn) {
                   <span class="tag earth">{{ worn === 'empty' ? 'Empty' : 'No cover' }}</span>
                 } @else if (depth().get(slot.id); as d) {
                   <span class="depth" [class.thin]="d.later <= 1">{{ d.now }} deep · {{ d.later }} in {{ d.laterText }}</span>
                 }
               </h2>
-              <div class="dl-rows" cdkDropList [cdkDropListData]="slot.id" (cdkDropListDropped)="drop($event)">
-                @for (p of players(slot); track p.id; let i = $index, last = $last) {
-                  <div class="dl-row" cdkDrag [cdkDragData]="p.id" [attr.data-row]="slot.id + ':' + p.id"
+              <div class="dl-rows" data-places>
+                @for (p of rows(slot); track p.id; let i = $index, last = $last) {
+                  <div class="dl-row" [attr.data-drag]="p.id" [attr.data-from]="slot.id" [attr.data-row]="slot.id + ':' + p.id"
                     [class.left]="store.isLeft(p)" [class.away]="isAway(p)" [class.target]="p.target" [class.selected]="store.selectedId() === p.id"
-                    (cdkDragStarted)="store.dragging.set(true)" (cdkDragEnded)="store.dragging.set(false)">
+                    [class.lifted]="lifted(slot.id, p.id)" [class.landing]="landsHere(slot.id, p.id)">
                     <span class="t">{{ i + 1 }}</span>
                     <button type="button" class="dl-name" [attr.aria-pressed]="store.selectedId() === p.id"
                       (click)="store.selectedId.set(store.selectedId() === p.id ? null : p.id)">
@@ -130,7 +133,7 @@
                         <span class="dl-state">{{ contractNote(p) }}</span>
                       }
                     </span>
-                    <span class="dl-actions">
+                    <span class="dl-actions" data-no-drag>
                       <button type="button" class="icon-btn up" [disabled]="i === 0" (click)="shift(p, slot.id, i, -1)"
                         [attr.aria-label]="'Move ' + p.name + ' up'"><app-icon name="chevron" [size]="16" /></button>
                       <button type="button" class="icon-btn" [disabled]="last" (click)="shift(p, slot.id, i, 1)"
@@ -149,26 +152,23 @@
                   </div>
                 }
               </div>
+              @if (landing(); as l) {
+                @if (l.slotId === slot.id) { <p class="fate" aria-hidden="true">{{ l.text }}</p> }
+              }
             </section>
           }
         </div>
       } @else {
-        <div class="pitch" [style.--pitch-min.px]="pitchMin()" [class.dragging]="store.dragging()" [attr.data-formation]="store.formationId()">
-          <div class="markings" aria-hidden="true">
-            <!-- Hand-painted chalk: the lines wobble a little and lose the odd speck. -->
-            <svg class="chalk-defs" width="0" height="0">
-              <filter id="chalk-rough" x="-2%" y="-2%" width="104%" height="104%">
-                <feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="2" seed="7" result="wobble" />
-                <feDisplacementMap in="SourceGraphic" in2="wobble" scale="1.4" xChannelSelector="R" yChannelSelector="G" result="line" />
-                <feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="1" seed="3" result="specks" />
-                <feColorMatrix in="specks" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.9" result="mask" />
-                <feComposite in="line" in2="mask" operator="in" />
-              </filter>
+        <div class="pitch" [style.--pitch-min.px]="pitchMin()" [class.dragging]="drag()" [attr.data-formation]="store.formationId()">
+          <!-- The turf never changes during a drag, so it has a layer to itself and is painted once. -->
+          <div class="turf" aria-hidden="true">
+            <svg class="markings">
+              <rect width="100%" height="100%" />
+              <line x1="0" y1="50%" x2="100%" y2="50%" /><circle cx="50%" cy="50%" r="64" /><circle class="spot" cx="50%" cy="50%" r="4" />
+              <rect x="22%" width="56%" height="13%" /><rect x="22%" y="87%" width="56%" height="13%" />
+              <rect x="42%" width="16%" height="2.6%" /><rect x="42%" y="97.4%" width="16%" height="2.6%" />
             </svg>
-            <i class="half"></i><i class="circle"></i><i class="spot"></i>
-            <i class="box top"></i><i class="box bottom"></i><i class="six top"></i><i class="six bottom"></i>
           </div>
-          <div class="grid" aria-hidden="true"></div>
           @if (mowKey() > 0) {
             @for (k of [mowKey()]; track k) { <div class="mow" aria-hidden="true"></div> }
           }
@@ -176,19 +176,22 @@
           @for (slot of orderedSlots(); track slot.id) {
             <section class="slot" [style.--x]="slot.x" [style.--y]="slot.y" [style.--span]="slot.span ?? 25"
               [class.tight]="(slot.span ?? 25) < 22" [class.custom]="store.formation().custom" [attr.data-line]="slot.line"
-              [class.worn]="store.wornSlots().has(slot.id)" [attr.aria-label]="store.slotLabel(slot.id)">
+              [class.worn]="store.wornSlots().has(slot.id)" [attr.aria-label]="store.slotLabel(slot.id)"
+              [attr.data-drop]="slot.id" [attr.data-fit]="fit(slot)?.level" [class.over]="landing()?.slotId === slot.id">
               <h2 class="slot-head">
                 <span>{{ label[slot.position] }}@if (twin(slot); as t) { <span class="twin"> {{ t }}</span> }</span>
-                @if (store.wornSlots().get(slot.id); as worn) {
+                @if (fit(slot); as f) {
+                  <span class="fit">{{ f.text }}</span>
+                } @else if (store.wornSlots().get(slot.id); as worn) {
                   <span class="tag earth">{{ worn === 'empty' ? 'Empty' : 'No cover' }}</span>
                 } @else if (depth().get(slot.id); as d) {
                   <span class="depth" [class.thin]="d.later <= 1">{{ d.now }} deep<span class="later"> · {{ d.later }} in {{ d.laterText }}</span></span>
                 }
               </h2>
-              <div class="tiers" cdkDropList [cdkDropListData]="slot.id" (cdkDropListDropped)="drop($event)">
-                @for (p of players(slot); track p.id; let i = $index) {
-                  <div class="tier" cdkDrag [cdkDragData]="p.id" (cdkDragStarted)="store.dragging.set(true)"
-                    (cdkDragEnded)="store.dragging.set(false)">
+              <div class="tiers" data-places>
+                @for (p of rows(slot); track p.id; let i = $index) {
+                  <div class="tier" [attr.data-drag]="p.id" [attr.data-from]="slot.id"
+                    [class.lifted]="lifted(slot.id, p.id)" [class.landing]="landsHere(slot.id, p.id)">
                     <app-player-chip [player]="p" [tier]="i" [position]="slot.position" [slotLabel]="store.slotLabel(slot.id)" />
                   </div>
                 }
@@ -200,11 +203,17 @@
                   </div>
                 }
               </div>
+              @if (landing(); as l) {
+                @if (l.slotId === slot.id) { <p class="fate" aria-hidden="true">{{ l.text }}</p> }
+              }
             </section>
           }
         </div>
       }
-      @if (store.dragging()) {
+      @if (drag()?.from) {
+        <p class="bench-dock" data-drop="bench" data-pinned [class.over]="drag()?.over?.zone === BENCH">
+          <app-icon name="bench" [size]="16" />{{ dragged()?.target ? 'Drop here to take off the plan' : 'Drop here for the bench' }}
+        </p>
         <p class="drag-hint" [class.on]="copying()">
           @if (copying()) {
             <app-icon name="plus" [size]="14" />Adding as cover: the player keeps their current place.
@@ -221,7 +230,12 @@
       </p>
     </div>
 
-    <aside class="side">
+    <aside class="side" [attr.data-drop]="drag()?.from ? BENCH : null">
+      @if (drag()?.from && dragged(); as p) {
+        <div class="bench-drop" [class.over]="drag()?.over?.zone === BENCH" aria-hidden="true">
+          <p><app-icon name="bench" [size]="16" />{{ p.target ? 'Take ' + short(p) + ' off the plan' : 'Bench ' + short(p) }}</p>
+        </div>
+      }
       @if (store.selected()) {
         <app-player-detail />
       } @else {
@@ -271,11 +285,9 @@
       <section class="panel">
         <h2 class="panel-title">Shortlist</h2>
         <p class="hint">Drag a target onto a position to see where they fit.</p>
-        <div class="list" cdkDropList [cdkDropListData]="SHORTLIST" [cdkDropListEnterPredicate]="acceptTargetsOnly"
-          [cdkDropListSortingDisabled]="true" (cdkDropListDropped)="drop($event)">
+        <div class="list">
           @for (t of store.shortlist(); track t.id) {
-            <div class="target-row" cdkDrag [cdkDragData]="t.id" [cdkDragDisabled]="placedTargets().has(t.id)"
-              (cdkDragStarted)="store.dragging.set(true)" (cdkDragEnded)="store.dragging.set(false)">
+            <div class="target-row" [attr.data-drag]="placedTargets().has(t.id) ? null : t.id" [class.lifted]="drag()?.id === t.id">
               <button type="button" class="row-btn" (click)="store.selectedId.set(t.id)" [class.placed]="placedTargets().has(t.id)">
                 <app-icon name="target" />
                 <span class="row-name">{{ short(t) }}<small>{{ bestPositions(t) }} · {{ t.age }}</small></span>
@@ -291,11 +303,9 @@
         <h2 class="panel-title">Bench <span class="count">{{ store.bench().length }}</span>
           <button type="button" class="text-btn panel-add" (click)="store.edit('new')"><app-icon name="plus" [size]="14" />Add player</button>
         </h2>
-        <div class="list bench" cdkDropList [cdkDropListData]="BENCH" [cdkDropListEnterPredicate]="acceptSquadOnly"
-          [cdkDropListSortingDisabled]="true" (cdkDropListDropped)="drop($event)">
+        <div class="list bench">
           @for (p of store.bench(); track p.id) {
-            <div class="bench-row" cdkDrag [cdkDragData]="p.id" (cdkDragStarted)="store.dragging.set(true)"
-              (cdkDragEnded)="store.dragging.set(false)">
+            <div class="bench-row" [attr.data-drag]="p.id" [class.lifted]="drag()?.id === p.id">
               <button type="button" class="row-btn" (click)="store.selectedId.set(p.id)" [class.left]="contractStateOf(p) === 'left'">
                 <span class="row-name">{{ short(p) }}<small>{{ bestPositions(p) }} · {{ ageOf(p) }}</small></span>
                 <span class="row-fig">{{ rating(p.ability) }}</span>
