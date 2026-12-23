@@ -1545,13 +1545,109 @@ input {
 }
 
 /* Cards in a crowded row of a custom formation drop potential, like narrow screens do. */
-.slot.tight .chip,
-.slot.tight .empty {
+:where(.slot.tight) .chip,
+:where(.slot.tight) .empty {
   grid-template-columns: 9px minmax(0, 1fr) 17px 21px 35px;
 }
 
 .slot.tight .chip .pot {
   display: none;
+}
+
+/* Narrow cards make room for the name. A row is its own container so it looks the same while dragged. */
+.slot,
+.tier {
+  container: card / inline-size;
+}
+
+/* The status or target icon takes the tier number's place: the row order already shows the tier. */
+@container card (max-width: 215px) {
+  .chip {
+    position: relative;
+  }
+
+  .chip .ts,
+  .chip .name > .icon {
+    position: absolute;
+    left: 4px;
+    top: 50%;
+    margin: 0;
+    translate: 0 -50%;
+  }
+
+  .chip:has(.ts, .name > .icon) .t {
+    visibility: hidden;
+  }
+
+  .chip,
+  .empty {
+    column-gap: 3px;
+    padding-left: 7px;
+  }
+
+  .chip .name {
+    padding-left: 1px;
+  }
+
+  .chip .fam {
+    margin-left: 3px;
+  }
+}
+
+/* Contract years shorten to ’28, and a target is told by its icon alone. */
+@container card (max-width: 170px) {
+  .chip,
+  .empty {
+    grid-template-columns: 9px minmax(0, 1fr) 17px 21px 22px;
+    padding-right: 3px;
+  }
+
+  .chip .contract {
+    padding: 0 2px;
+  }
+
+  .chip .pot,
+  .chip .century,
+  .chip.target .contract {
+    display: none;
+  }
+
+  .chip .contract:has(.century)::before {
+    content: '’';
+  }
+
+  .chip.left .contract {
+    padding: 0;
+  }
+
+  .slot.custom .slot-head .later {
+    display: none;
+  }
+}
+
+/* Narrower still, age goes as well; it stays in the details and the squad. */
+@container card (max-width: 155px) {
+  .chip,
+  .empty {
+    grid-template-columns: 9px minmax(0, 1fr) 21px 22px;
+  }
+
+  .chip .age {
+    display: none;
+  }
+}
+
+/* The narrowest cards mark a player out of position with a dotted line under the name. */
+@container card (max-width: 135px) {
+  .chip .fam,
+  .slot-head .later {
+    display: none;
+  }
+
+  .chip .name:has(.fam) .nm {
+    text-decoration: underline dotted;
+    text-underline-offset: 2px;
+  }
 }
 
 .empty .open {

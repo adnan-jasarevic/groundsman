@@ -37,7 +37,7 @@ describe('Depth chart position cards', () => {
   it('shows each tier as figures: tier, name, age, ability, potential and contract', async () => {
     const { el } = await open();
     const rows = [...card(el, 'D (C) right').querySelectorAll('.chip')].map((c) =>
-      [...c.querySelectorAll('span:not(.icon)')].map((s) => s.textContent!.trim()),
+      [...c.querySelectorAll('span:not(.icon, .century)')].map((s) => s.textContent!.trim()),
     );
     expect(rows[0]).toEqual(['1', 'Hallström', '33', '3.0', '3.0', '2027']);
     expect(card(el, 'D (C) right').querySelector('.chip .age.old')).not.toBeNull();
