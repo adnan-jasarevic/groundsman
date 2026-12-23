@@ -35,6 +35,10 @@ import { HelpTopicBody } from './help-topic';
             <app-help-topic [topic]="t" />
           </article>
         }
+        <p class="guide-note">
+          Groundsman is an unofficial fan project. It is not affiliated with or endorsed by Sports
+          Interactive or SEGA.
+        </p>
       </div>
     </div>
   </div>`,

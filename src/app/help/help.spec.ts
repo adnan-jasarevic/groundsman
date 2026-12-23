@@ -83,6 +83,9 @@ describe('Help', () => {
     for (const t of GUIDE) {
       expect(el.querySelector(`#${t.id} h2`)?.textContent).toBe(t.title);
     }
+    expect(el.querySelector('.guide-text > :last-child')?.textContent).toContain(
+      'not affiliated with or endorsed by',
+    );
     expect(el.querySelector('.rail a[href="/guide"]')?.getAttribute('aria-current')).toBe('page');
   });
 });

@@ -42,6 +42,10 @@ npm test -- --watch=false  # unit tests (Vitest)
 npm run lint               # ESLint with Angular rules
 ```
 
+### Beta hosting
+
+The beta is hosted on Cloudflare Pages, which builds and deploys it each time `main` is updated. The site is the static output in `dist/groundsman/browser`, with response headers from `public/_headers`.
+
 ### Development data
 
 In development builds, the app opens on a sample squad based on Manchester United's 2026/27 first team when no save exists yet. The data is illustrative only. Names, ages, nationalities and main positions follow public squad listings, but contract years, secondary positions, familiarity and ability ratings are made-up estimates. They are not assessments of real players and do not come from Football Manager.
