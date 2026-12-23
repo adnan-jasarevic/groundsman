@@ -79,7 +79,6 @@ export class PlanStore {
   private readonly plans = signal<Record<string, DepthPlan>>(this.stored?.plans ?? {});
 
   readonly selectedId = signal<string | null>(null);
-  readonly dragging = signal(false);
   /** When on, dragging a player to another position adds them as cover instead of moving them. */
   readonly coverMode = signal(false);
   /** Polite announcement for screen readers and the inline notice line. */
@@ -280,23 +279,9 @@ export class PlanStore {
     this.update((slots) => {
       if (from && !copy) slots[from] = slots[from].filter((id) => id !== playerId);
       if (!to) return;
-      const list = slots[to].filter((id) => id !== playerId);
-      list.splice(Math.min(index, list.length), 0, playerId);
-      if (list.length > this.tiers()) {
-        // Push out someone who has already left before anyone still at the club.
-        const season = this.season();
-        let at = -1;
-        for (let i = list.length - 1; i >= 0; i--) {
-          const p = this.byId().get(list[i]);
-          if (list[i] !== playerId && p && contractState(p, season, this.seasonStyle(), this.baseSeason()) === 'left') {
-            at = i;
-            break;
-          }
-        }
-        if (at < 0) at = list.length - 1;
-        pushed = list.splice(at, 1)[0];
-      }
-      slots[to] = list;
+      const placed = this.placeIn(slots[to], playerId, index);
+      pushed = placed.pushed;
+      slots[to] = placed.ids;
     });
     const name = shortName(player);
     if (!to) {
@@ -312,6 +297,24 @@ export class PlanStore {
       text += `. ${shortName(out)} ${this.placedIds().has(pushed) ? 'dropped out of that position' : out.target ? 'taken off the plan' : 'moved to the bench'}`;
     }
     this.say(text);
+  }
+
+  /** A position's players with one put in at a tier, and who that pushes out once the card is full. */
+  placeIn(current: string[], playerId: string, index: number): { ids: string[]; pushed?: string } {
+    const ids = current.filter((id) => id !== playerId);
+    ids.splice(Math.min(index, ids.length), 0, playerId);
+    if (ids.length <= this.tiers()) return { ids };
+    // Push out someone who has already left before anyone still at the club.
+    let at = -1;
+    for (let i = ids.length - 1; i >= 0; i--) {
+      const p = this.byId().get(ids[i]);
+      if (ids[i] !== playerId && p && this.isLeft(p)) {
+        at = i;
+        break;
+      }
+    }
+    const [pushed] = ids.splice(at < 0 ? ids.length - 1 : at, 1);
+    return { ids, pushed };
   }
 
   /** Add a player as extra cover in another slot, keeping their current places. */

@@ -101,6 +101,53 @@ describe('Depth chart position cards', () => {
     });
   });
 
+  describe('while dragging', () => {
+    async function dragging(id: string, from: string | null, zone: string, index: number) {
+      const { fixture, el } = await open();
+      const chart = fixture.debugElement.query(By.directive(DepthChart))
+        .componentInstance as unknown as { drag: { set(d: unknown): void } };
+      chart.drag.set({ id, from, over: { zone, index } });
+      await fixture.whenStable();
+      const names = (label: string) =>
+        [...card(el, label).querySelectorAll('.nm')].map((n) => n.textContent!.trim());
+      return { el, names };
+    }
+
+    it('shows the card as it would look after the drop, without changing the plan or its size', async () => {
+      const [first] = store.plan().slots['st'];
+      const before = { ...store.plan().slots };
+      const { el, names } = await dragging(first, 'st', 'amc', 1);
+      const target = card(el, 'AM (C)');
+      expect(names('AM (C)')).toEqual(['Ferreira', 'Castellano', 'Novak']);
+      expect(target.querySelector('.landing .nm')!.textContent).toBe('Castellano');
+      expect(target.querySelector('.fate')!.textContent).toBe('Backup · T. Rahman to the bench');
+      expect(target.querySelectorAll('[data-places] > *').length).toBe(store.tiers());
+      expect(card(el, 'ST (C)').querySelector('.lifted .nm')!.textContent).toBe('Castellano');
+      expect(store.plan().slots).toEqual(before);
+    });
+
+    it('says when a drop would change nothing', async () => {
+      const { el } = await dragging(store.plan().slots['st'][1], 'st', 'st', 1);
+      expect(card(el, 'ST (C)').querySelector('.fate')!.textContent).toBe('Stays as backup');
+    });
+
+    it('says so when the drop adds cover, and leaves the player where they were', async () => {
+      store.coverMode.set(true);
+      const { el } = await dragging(store.plan().slots['st'][0], 'st', 'aml', 2);
+      expect(card(el, 'AM (L)').querySelector('.fate')!.textContent).toBe(
+        'Also covers as 3rd choice',
+      );
+      expect(el.querySelector('.lifted')).toBeNull();
+    });
+
+    it('marks the positions the player knows', async () => {
+      const { el } = await dragging(store.plan().slots['st'][0], 'st', 'st', 0);
+      expect(card(el, 'ST (C)').getAttribute('data-fit')).toBe('good');
+      expect(card(el, 'ST (C)').querySelector('.fit')!.textContent).toBe('Natural');
+      expect(card(el, 'GK').getAttribute('data-fit')).toBe('none');
+    });
+  });
+
   describe('dragging to add cover', () => {
     async function dropper() {
       const { fixture } = await open();
@@ -109,14 +156,7 @@ describe('Depth chart position cards', () => {
         drop(e: unknown): void;
       };
       return (id: string, from: string, to: string, altKey: boolean) =>
-        chart.drop({
-          item: { data: id },
-          previousContainer: { data: from },
-          container: { data: to },
-          previousIndex: 0,
-          currentIndex: 1,
-          event: { altKey },
-        });
+        chart.drop({ id, from, to, index: 1, altKey });
     }
 
     it('moves a player on a plain drop', async () => {
