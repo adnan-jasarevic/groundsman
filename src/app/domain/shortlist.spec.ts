@@ -1,6 +1,15 @@
 import { formationById } from './formations';
 import { DepthPlan, Player } from './models';
-import { bestFit, fitsFor, ordinal, otherPositions, tierText } from './shortlist';
+import {
+  bestFit,
+  compareTargets,
+  fitsFor,
+  matchesFilter,
+  NO_FILTER,
+  ordinal,
+  otherPositions,
+  tierText,
+} from './shortlist';
 
 const player = (id: string, ability: number, over: Partial<Player> = {}): Player => ({
   id,
@@ -99,5 +108,25 @@ describe('tier names', () => {
       '13th',
       '22nd',
     ]);
+  });
+});
+
+describe('sorting and filtering targets', () => {
+  it('ties when the sorted value is the same, so the order added holds', () => {
+    const [a, b] = [player('a', 3, { age: 20 }), player('b', 3, { age: 30 })];
+    expect(compareTargets(a, b, { key: 'ability', dir: -1 })).toBeCloseTo(0);
+    expect(compareTargets(a, b, { key: 'priority', dir: 1 })).toBe(0);
+  });
+
+  it('orders potential by the top of the range when the bottom is the same', () => {
+    const range = player('r', 3, { potential: 3.5, potentialMax: 4.5 });
+    const exact = player('e', 3, { potential: 3.5 });
+    expect(compareTargets(range, exact, { key: 'potential', dir: -1 })).toBeLessThan(0);
+  });
+
+  it('counts the best position in a group even below Accomplished', () => {
+    const raw = player('w', 2, { positions: { ST: 2, DC: 1 } });
+    expect(matchesFilter(raw, 25, { ...NO_FILTER, group: 'fwd' })).toBe(true);
+    expect(matchesFilter(raw, 25, { ...NO_FILTER, group: 'def' })).toBe(false);
   });
 });

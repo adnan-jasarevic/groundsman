@@ -5,14 +5,32 @@ import {
   computed,
   inject,
   Injector,
+  linkedSignal,
   signal,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { positionsText } from '../domain/manual-edits';
-import { formatDate, Player, POSITION_LABEL, PositionCode } from '../domain/models';
+import { formatDate, Player, POSITION_LABEL, Priority, PRIORITY_LABEL } from '../domain/models';
 import { ageAt, ContractState, contractState, isAgeing, shortName } from '../domain/projection';
-import { bestFit, Fit, fitsFor, ordinal, otherPositions, tierText } from '../domain/shortlist';
+import {
+  bestFit,
+  bestPosition,
+  compareTargets,
+  firstDirection,
+  Fit,
+  fitsFor,
+  isFiltering,
+  matchesFilter,
+  NO_FILTER,
+  ordinal,
+  otherPositions,
+  POSITION_GROUPS,
+  TargetFilter,
+  TargetSort,
+  TargetSortKey,
+  tierText,
+} from '../domain/shortlist';
 import { HelpButton } from '../help/help-button';
 import { PlanStore } from '../state/plan-store';
 import { potentialText, rating } from '../ui/figures';
@@ -59,7 +77,32 @@ interface TargetView {
   /** Positions that don't count here, said plainly. */
   notCounted: string;
   onPlan: boolean;
+  priority: Priority | null;
+  /** Priority, asking price and wage, only those that are set. */
+  terms: { label: string; value: string }[];
+  note: string;
 }
+
+/** Every order the phone's "Sort by" offers; the table headers reach the same ones. */
+const SORT_OPTIONS: { value: string; label: string; sort: TargetSort | null }[] = [
+  { value: '', label: 'Order added', sort: null },
+  ...(
+    [
+      ['name', 1, 'Name, A to Z'],
+      ['name', -1, 'Name, Z to A'],
+      ['position', 1, 'Position, goalkeepers first'],
+      ['position', -1, 'Position, forwards first'],
+      ['age', -1, 'Age, oldest first'],
+      ['age', 1, 'Age, youngest first'],
+      ['ability', -1, 'Ability, highest first'],
+      ['ability', 1, 'Ability, lowest first'],
+      ['potential', -1, 'Potential, highest first'],
+      ['potential', 1, 'Potential, lowest first'],
+      ['priority', -1, 'Priority, high first'],
+      ['priority', 1, 'Priority, low first'],
+    ] as [TargetSortKey, 1 | -1, string][]
+  ).map(([key, dir, label]) => ({ value: `${key}:${dir}`, label, sort: { key, dir } })),
+];
 
 @Component({
   selector: 'app-shortlist-page',
@@ -72,12 +115,15 @@ export class ShortlistPage {
   protected readonly store = inject(PlanStore);
   private readonly injector = inject(Injector);
 
-  /** The target open in the detail panel; the first one when none was picked. */
-  private readonly picked = signal<string | null>(null);
-  /** The target opened on a phone. */
-  protected readonly phoneOpen = signal<string | null>(null);
-  /** The target being signed, with the contract date being entered. */
-  protected readonly signing = signal<{ id: string; date: string } | null>(null);
+  protected readonly groups = POSITION_GROUPS;
+  protected readonly maxAges = [18, 19, 20, 21, 22, 23, 24, 25, 27, 30, 33];
+  protected readonly minStars = [1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
+  protected readonly sortOptions = SORT_OPTIONS;
+  protected readonly priorityLabel = PRIORITY_LABEL;
+  protected readonly rating = rating;
+
+  protected readonly filter = signal<TargetFilter>(NO_FILTER);
+  protected readonly sort = signal<TargetSort | null>(null);
 
   protected readonly targets = computed<TargetView[]>(() => {
     const store = this.store;
@@ -96,7 +142,8 @@ export class ShortlistPage {
         name: t.name,
         club: [t.nationality, t.club].filter(Boolean).join(' · '),
         best: POSITION_LABEL[best],
-        others: positionsText(rest),
+        // Keeps "D (L)" in one piece where the list wraps.
+        others: positionsText(rest).replace(/ \(/g, '\u00a0('),
         age: ageAt(t, store.baseSeason(), season),
         ability: rating(t.ability),
         potential: potentialText(t),
@@ -105,18 +152,86 @@ export class ShortlistPage {
         fits: fits.map((f) => this.fitView(f)),
         notCounted: this.notCounted(t),
         onPlan: placed.has(t.id),
+        priority: t.priority ?? null,
+        terms: termsOf(t),
+        note: t.note?.trim() ?? '',
       };
     });
   });
 
+  protected readonly filtering = computed(() => isFiltering(this.filter()));
+
+  /** The targets that pass the filters, sorted; ties keep the order they were added. */
+  protected readonly shown = computed(() => {
+    const filter = this.filter();
+    const sort = this.sort();
+    const shown = this.targets().filter((t) => matchesFilter(t.player, t.age, filter));
+    return sort ? shown.sort((a, b) => compareTargets(a.player, b.player, sort)) : shown;
+  });
+
+  private readonly shownIds = computed(() => new Set(this.shown().map((t) => t.player.id)));
+
+  /** The target open in the detail panel; the first one shown when none was picked. */
+  private readonly picked = this.whileShown<string>((id) => id);
+  /** The target opened on a phone. */
+  protected readonly phoneOpen = this.whileShown<string>((id) => id);
+  /** The target being signed, with the contract date being entered. */
+  protected readonly signing = this.whileShown<{ id: string; date: string }>((s) => s.id);
+
   protected readonly selected = computed(() => {
-    const all = this.targets();
-    return all.find((t) => t.player.id === this.picked()) ?? all[0] ?? null;
+    const shown = this.shown();
+    return shown.find((t) => t.player.id === this.picked()) ?? shown[0] ?? null;
+  });
+
+  protected readonly countText = computed(() => {
+    const all = this.targets().length;
+    const count = this.filtering() ? `${this.shown().length} of ${all}` : `${all}`;
+    return `${count} ${all === 1 ? 'target' : 'targets'}`;
   });
 
   protected readonly seasonLabel = computed(() => this.store.seasonText(this.store.season()));
 
   protected readonly isAgeing = isAgeing;
+
+  protected setSort(key: TargetSortKey): void {
+    const now = this.sort();
+    const first = firstDirection(key);
+    if (now?.key !== key) this.sort.set({ key, dir: first });
+    else if (now.dir === first) this.sort.set({ key, dir: -first as 1 | -1 });
+    else this.sort.set(null);
+  }
+
+  protected ariaSort(key: TargetSortKey): string | null {
+    const s = this.sort();
+    if (s?.key !== key) return null;
+    return s.dir === 1 ? 'ascending' : 'descending';
+  }
+
+  protected sortValue(): string {
+    const s = this.sort();
+    return s ? `${s.key}:${s.dir}` : '';
+  }
+
+  protected setSortValue(value: string): void {
+    this.sort.set(SORT_OPTIONS.find((o) => o.value === value)?.sort ?? null);
+  }
+
+  protected setGroup(group: TargetFilter['group']): void {
+    this.filter.update((f) => ({ ...f, group }));
+  }
+
+  protected setLimit(limit: 'maxAge' | 'minAbility' | 'minPotential', value: string): void {
+    this.filter.update((f) => ({ ...f, [limit]: value ? Number(value) : null }));
+  }
+
+  /** The button that was pressed goes away, so focus moves to the filters. */
+  protected clearFilters(): void {
+    this.filter.set(NO_FILTER);
+    afterNextRender(
+      () => document.querySelector<HTMLInputElement>('.sl-filters input:checked')?.focus(),
+      { injector: this.injector },
+    );
+  }
 
   protected pick(id: string): void {
     this.picked.set(id);
@@ -129,9 +244,14 @@ export class ShortlistPage {
   }
 
   protected startSigning(id: string): void {
+    this.picked.set(id);
     this.signing.set({ id, date: this.defaultContract() });
     afterNextRender(
-      () => document.querySelector<HTMLInputElement>('.sl-sign:not([hidden]) input')?.focus(),
+      () =>
+        // The form is in both the side panel and the phone card; only one of them is on screen.
+        [...document.querySelectorAll<HTMLInputElement>('.sl-sign input')]
+          .find((input) => input.offsetParent)
+          ?.focus(),
       { injector: this.injector },
     );
   }
@@ -154,6 +274,17 @@ export class ShortlistPage {
 
   protected clubContractText(t: Player): string {
     return t.clubContract ? `Contract with his club ends ${formatDate(t.clubContract)}` : '';
+  }
+
+  /** State about one target, dropped once that target is no longer shown. */
+  private whileShown<T>(idOf: (value: T) => string) {
+    return linkedSignal<Set<string>, T | null>({
+      source: () => this.shownIds(),
+      computation: (ids, previous) => {
+        const value = previous?.value ?? null;
+        return value !== null && ids.has(idOf(value)) ? value : null;
+      },
+    });
   }
 
   /** Four seasons from the one shown, ending as the league's contracts do. */
@@ -224,27 +355,10 @@ function fitText(fit: Fit, slot: string): string {
   return fit.tier === 0 ? `Starts at ${slot}` : `${ordinal(fit.tier + 1)} at ${slot}`;
 }
 
-const POSITION_ORDER: PositionCode[] = [
-  'GK',
-  'DR',
-  'DC',
-  'DL',
-  'WBR',
-  'WBL',
-  'DM',
-  'MR',
-  'MC',
-  'ML',
-  'AMR',
-  'AMC',
-  'AML',
-  'ST',
-];
-
-function bestPosition(p: Player): PositionCode {
-  const entries = Object.entries(p.positions) as [PositionCode, number][];
-  entries.sort(
-    (a, b) => b[1] - a[1] || POSITION_ORDER.indexOf(a[0]) - POSITION_ORDER.indexOf(b[0]),
-  );
-  return entries[0]?.[0] ?? 'ST';
+function termsOf(t: Player): TargetView['terms'] {
+  return [
+    { label: 'Priority', value: t.priority ? PRIORITY_LABEL[t.priority] : '' },
+    { label: 'Asking price', value: t.askingPrice?.trim() ?? '' },
+    { label: 'Wage', value: t.wage?.trim() ?? '' },
+  ].filter((term) => term.value);
 }

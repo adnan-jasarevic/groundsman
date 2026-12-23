@@ -3,7 +3,7 @@ import { provideRouter, Router } from '@angular/router';
 import { FICTIONAL_SAVE } from '../../testing/fictional-save';
 import { App } from '../app';
 import { routes } from '../app.routes';
-import { SaveFile } from '../domain/models';
+import { Player, SaveFile } from '../domain/models';
 import { PlanStore, SAVE } from '../state/plan-store';
 
 const mine: SaveFile = {
@@ -140,5 +140,211 @@ describe('Shortlist', () => {
     store.applyImport({ ...mine, id: 'empty', shortlist: [] }, [], true);
     const { el } = await open();
     expect(text(el.querySelector('.sl-empty h2'))).toBe('No targets yet');
+  });
+
+  describe('sorting, filters and details', () => {
+    const base = mine.shortlist[0];
+    const target = (id: string, name: string, over: Partial<Player>): Player => ({
+      ...base,
+      id,
+      name,
+      ...over,
+    });
+    const targets = [
+      target('a', 'Milo Brandt', {
+        age: 24,
+        positions: { ST: 4, DC: 2 },
+        ability: 3,
+        potential: 3.5,
+        potentialMax: 4.5,
+        priority: 'low',
+      }),
+      target('b', 'Aron Vask', {
+        age: 19,
+        positions: { DC: 4, DM: 3 },
+        ability: 2.5,
+        potential: 4,
+      }),
+      target('c', 'Zeno Carlin', {
+        age: 30,
+        positions: { GK: 4 },
+        ability: 4,
+        potential: 4,
+        priority: 'high',
+        askingPrice: '€3M - €4.2M',
+        wage: '€25K p/w',
+        note: 'Free in June.\nAsk about the clause.',
+      }),
+      target('d', 'Pim Oster', {
+        age: 24,
+        positions: { MC: 4 },
+        ability: 3,
+        potential: 3.5,
+        priority: 'medium',
+      }),
+    ];
+
+    const names = (el: HTMLElement) =>
+      [...el.querySelectorAll('.sl-t tbody .nm')].map((n) => text(n).split(' ')[0]);
+    const header = (el: HTMLElement, label: string) =>
+      [...el.querySelectorAll<HTMLElement>('.sl-t thead th')].find((h) => text(h) === label)!;
+
+    async function openTargets() {
+      store.applyImport({ ...mine, id: 'tools', shortlist: targets }, [], true);
+      const page = await open();
+      const { fixture, el } = page;
+      return {
+        ...page,
+        sortBy: async (label: string) => {
+          header(el, label).querySelector('button')!.click();
+          await fixture.whenStable();
+          return names(el);
+        },
+        choose: async (selector: string, value: string) => {
+          const select = el.querySelector<HTMLSelectElement>(selector)!;
+          select.value = value;
+          select.dispatchEvent(new Event('change'));
+          await fixture.whenStable();
+          return names(el);
+        },
+        group: async (label: string) => {
+          [...el.querySelectorAll('.sl-filters .group-filter label')]
+            .find((l) => text(l) === label)!
+            .querySelector('input')!
+            .click();
+          await fixture.whenStable();
+          return names(el);
+        },
+        press: async (selector: string) => {
+          el.querySelector<HTMLButtonElement>(selector)!.click();
+          await fixture.whenStable();
+        },
+      };
+    }
+
+    it('sorts by a header, reverses it, then goes back to the order added', async () => {
+      const { el, sortBy } = await openTargets();
+      expect(names(el)).toEqual(['Milo', 'Aron', 'Zeno', 'Pim']);
+      expect(el.querySelector('.sl-t [aria-sort]')).toBeNull();
+      expect(await sortBy('Target')).toEqual(['Aron', 'Milo', 'Pim', 'Zeno']);
+      expect(header(el, 'Target').getAttribute('aria-sort')).toBe('ascending');
+      expect(await sortBy('Target')).toEqual(['Zeno', 'Pim', 'Milo', 'Aron']);
+      expect(header(el, 'Target').getAttribute('aria-sort')).toBe('descending');
+      expect(await sortBy('Target')).toEqual(['Milo', 'Aron', 'Zeno', 'Pim']);
+      expect(el.querySelector('.sl-t [aria-sort]')).toBeNull();
+    });
+
+    it('sorts positions down the pitch and numbers highest first', async () => {
+      const { el, sortBy } = await openTargets();
+      expect(await sortBy('Position')).toEqual(['Zeno', 'Aron', 'Pim', 'Milo']);
+      expect(await sortBy('Age')).toEqual(['Zeno', 'Milo', 'Pim', 'Aron']);
+      expect(header(el, 'Age').getAttribute('aria-sort')).toBe('descending');
+      expect(await sortBy('Age')).toEqual(['Aron', 'Milo', 'Pim', 'Zeno']);
+      expect(await sortBy('Abl')).toEqual(['Zeno', 'Milo', 'Pim', 'Aron']);
+      expect(await sortBy('Pot')).toEqual(['Aron', 'Zeno', 'Milo', 'Pim']);
+      expect(await sortBy('Pot')).toEqual(['Pim', 'Milo', 'Aron', 'Zeno']);
+    });
+
+    it('keeps targets without a priority last in both directions', async () => {
+      const { sortBy } = await openTargets();
+      expect(await sortBy('Priority')).toEqual(['Zeno', 'Pim', 'Milo', 'Aron']);
+      expect(await sortBy('Priority')).toEqual(['Milo', 'Pim', 'Zeno', 'Aron']);
+    });
+
+    it('shares its order with the phone select', async () => {
+      const { el, sortBy, choose } = await openTargets();
+      expect(await choose('#sl-sort', 'age:1')).toEqual(['Aron', 'Milo', 'Pim', 'Zeno']);
+      expect(header(el, 'Age').getAttribute('aria-sort')).toBe('ascending');
+      expect(text(el.querySelector('.sl-card .nm'))).toBe('Aron Vask');
+      await sortBy('Target');
+      expect(el.querySelector<HTMLSelectElement>('#sl-sort')!.value).toBe('name:1');
+      expect(await choose('#sl-sort', '')).toEqual(['Milo', 'Aron', 'Zeno', 'Pim']);
+    });
+
+    it('filters by any position played well enough', async () => {
+      const { el, group } = await openTargets();
+      expect(await group('Defenders')).toEqual(['Aron']);
+      expect(await group('Midfielders')).toEqual(['Aron', 'Pim']);
+      expect(text(el.querySelector('.sl-hint'))).toContain('2 of 4 targets');
+      expect(await group('GK')).toEqual(['Zeno']);
+      expect(await group('Forwards')).toEqual(['Milo']);
+      expect(await group('All')).toHaveLength(4);
+      expect(text(el.querySelector('.sl-hint'))).toMatch(/^4 targets/);
+    });
+
+    it('filters by age in the season shown', async () => {
+      const { fixture, el, choose } = await openTargets();
+      expect(await choose('#sl-max-age', '24')).toEqual(['Milo', 'Aron', 'Pim']);
+      store.setSeason(store.baseSeason() + 1);
+      await fixture.whenStable();
+      expect(names(el)).toEqual(['Aron']);
+    });
+
+    it('filters by ability and by the top of the potential range', async () => {
+      const { choose } = await openTargets();
+      expect(await choose('#sl-min-ability', '3')).toEqual(['Milo', 'Zeno', 'Pim']);
+      expect(await choose('#sl-min-potential', '4')).toEqual(['Milo', 'Zeno']);
+      expect(await choose('#sl-min-ability', '')).toEqual(['Milo', 'Aron', 'Zeno']);
+    });
+
+    it('says when nothing matches and clears the filters', async () => {
+      const { el, choose, group, press } = await openTargets();
+      await group('GK');
+      expect(await choose('#sl-max-age', '18')).toEqual([]);
+      expect(text(el.querySelector('.sl-nomatch'))).toContain('No targets match these filters.');
+      expect(el.querySelector('.sl-t, .sl-cards, .sl-panel, .sl-empty')).toBeNull();
+      await press('.sl-nomatch .text-btn');
+      expect(names(el)).toHaveLength(4);
+      expect(el.querySelector<HTMLSelectElement>('#sl-max-age')!.value).toBe('');
+      expect(el.querySelector('.sl-filters .text-btn')).toBeNull();
+    });
+
+    it('moves off a target that is filtered out, dropping its card and signing form', async () => {
+      const { fixture, el, group } = await openTargets();
+      el.querySelectorAll<HTMLButtonElement>('.sl-card-btn')[2].click();
+      await fixture.whenStable();
+      el.querySelector<HTMLButtonElement>('.sl-panel .btn.primary')!.click();
+      await fixture.whenStable();
+      expect(text(el.querySelector('.sl-panel h2'))).toBe('Zeno Carlin');
+      expect(el.querySelectorAll('.sl-sign')).toHaveLength(2);
+
+      await group('Midfielders');
+      expect(text(el.querySelector('.sl-panel h2'))).toBe('Aron Vask');
+      expect(el.querySelector('.sl-sign, .sl-card-body')).toBeNull();
+      await group('All');
+      expect(el.querySelector('.sl-sign, .sl-card-body')).toBeNull();
+    });
+
+    it('keeps the target being signed selected when the order changes', async () => {
+      const { el, press, sortBy } = await openTargets();
+      await press('.sl-panel .btn.primary');
+      await sortBy('Target');
+      expect(text(el.querySelector('.sl-panel h2'))).toBe('Milo Brandt');
+      expect(el.querySelector('.sl-panel .sl-sign')).not.toBeNull();
+    });
+
+    it('shows priority, price, wage and note, and leaves out what is not set', async () => {
+      const { fixture, el } = await openTargets();
+      const priorities = [...el.querySelectorAll('.sl-t tbody .sl-prio')].map(text);
+      expect(priorities).toEqual(['Low', '–', 'High', 'Medium']);
+      expect([...el.querySelectorAll('.sl-card .sl-prio')].map(text)).toEqual([
+        'Low priority',
+        'High priority',
+        'Medium priority',
+      ]);
+
+      const terms = () => [...el.querySelectorAll('.sl-panel .sl-terms dt')].map(text);
+      expect(terms()).toEqual(['Priority']);
+      el.querySelectorAll<HTMLButtonElement>('.sl-card-btn')[2].click();
+      await fixture.whenStable();
+      expect(terms()).toEqual(['Priority', 'Asking price', 'Wage', 'Note']);
+      expect(el.querySelector('.sl-panel .note dd')!.textContent).toBe(
+        'Free in June.\nAsk about the clause.',
+      );
+      expect(text(el.querySelector('.sl-card-body .sl-terms'))).toContain('€25K p/w');
+      el.querySelectorAll<HTMLButtonElement>('.sl-pick')[1].click();
+      await fixture.whenStable();
+      expect(el.querySelector('.sl-panel .sl-terms')).toBeNull();
+    });
   });
 });
