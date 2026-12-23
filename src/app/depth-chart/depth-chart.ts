@@ -1,4 +1,3 @@
-import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { DOCUMENT } from '@angular/common';
 import {
   afterNextRender,
@@ -35,6 +34,7 @@ import { MAX_TIERS, MIN_TIERS, PlanStore, tierName } from '../state/plan-store';
 import { Icon, IconName } from '../ui/icon';
 import { potentialText, rating } from '../ui/figures';
 import { FormationEditor } from '../formations/formation-editor';
+import { PlanDrag, PlanDragState, PlanDrop } from './plan-drag';
 import { PlayerChip, STATUS_ICON } from './player-chip';
 import { PlayerDetail } from './player-detail';
 
@@ -50,15 +50,12 @@ const SIDE_SHORT: Record<string, string> = {
 };
 
 const BENCH = 'bench';
-const SHORTLIST = 'shortlist';
 
 @Component({
   selector: 'app-depth-chart',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CdkDropListGroup,
-    CdkDropList,
-    CdkDrag,
+    PlanDrag,
     PlayerChip,
     PlayerDetail,
     Icon,
@@ -78,7 +75,6 @@ export class DepthChart {
   protected readonly customs = computed(() => this.store.formations().filter((f) => f.custom));
   protected readonly tierChoices = Array.from({ length: MAX_TIERS - MIN_TIERS + 1 }, (_, i) => MIN_TIERS + i);
   protected readonly BENCH = BENCH;
-  protected readonly SHORTLIST = SHORTLIST;
   protected readonly label = POSITION_LABEL;
   protected readonly short = shortName;
   protected readonly rating = rating;
@@ -150,15 +146,63 @@ export class DepthChart {
 
   /** Alt (Option) is down: a drop adds cover instead of moving. */
   protected readonly altHeld = signal(false);
-  /** A drag in progress will add cover when dropped on another position. */
+  /** The drag in progress, kept up to date by the drag directive. */
+  protected readonly drag = signal<PlanDragState | null>(null);
+  protected readonly dragged = computed(() => this.store.byId().get(this.drag()?.id ?? '') ?? null);
+  /** The drag will add cover when dropped on another position: only for a player who has a place. */
   protected readonly copying = computed(
-    () => this.store.dragging() && (this.store.coverMode() || this.altHeld()),
+    () => !!this.drag()?.from && (this.store.coverMode() || this.altHeld()),
   );
 
   constructor() {
-    // The drag preview lives outside this component, so mark the page for its copy badge.
+    // The dragged copy lives outside this component, so mark the page for its plus badge.
     const root = inject(DOCUMENT).documentElement;
     effect(() => root.classList.toggle('drag-copy', this.copying()));
+  }
+
+  /** What letting go now would do to the position under the pointer. */
+  protected readonly landing = computed(() => {
+    const drag = this.drag();
+    if (!drag?.over || drag.over.zone === BENCH) return null;
+    const { zone, index } = drag.over;
+    const current = this.store.plan().slots[zone] ?? [];
+    const { ids, pushed } = this.store.placeIn(current, drag.id, index);
+    const tier = ids.indexOf(drag.id);
+    const stays = drag.from === zone && current.indexOf(drag.id) === tier;
+    return { slotId: zone, ids, tier, stays, text: this.landingText(drag, tier, stays, pushed) };
+  });
+
+  /** "Backup · T. Rahman to the bench", hung under the card. */
+  private landingText(drag: PlanDragState, tier: number, stays: boolean, pushedId?: string): string {
+    if (stays) return `Stays as ${tierName(tier)}`;
+    const zone = drag.over!.zone;
+    const role = tierName(tier);
+    const start = this.copying() && drag.from !== zone ? `Also covers as ${role}` : role[0].toUpperCase() + role.slice(1);
+    const pushed = pushedId ? this.store.byId().get(pushedId) : undefined;
+    if (!pushed) return start;
+    const elsewhere = Object.entries(this.store.plan().slots).some(([id, ids]) => id !== zone && ids.includes(pushed.id));
+    return `${start} · ${shortName(pushed)} ${elsewhere ? 'out of this position' : pushed.target ? 'off the plan' : 'to the bench'}`;
+  }
+
+  /** How well the dragged player knows a position: a hint on its card, never a limit. */
+  protected fit(slot: FormationSlot): { level: 'good' | 'some' | 'none'; text: string } | null {
+    const player = this.dragged();
+    if (!player) return null;
+    const known = familiarityFor(player, slot.position);
+    return {
+      level: known >= 3 ? 'good' : known > 0 ? 'some' : 'none',
+      text: known > 0 ? FAMILIARITY_LABEL[known as Familiarity] : 'Awkward',
+    };
+  }
+
+  /** The row a player was picked up from, unless they'll keep that place. */
+  protected lifted(slotId: string, playerId: string): boolean {
+    const drag = this.drag();
+    return drag?.id === playerId && drag.from === slotId && !this.copying() && this.landing()?.slotId !== slotId;
+  }
+
+  protected landsHere(slotId: string, playerId: string): boolean {
+    return this.drag()?.id === playerId && this.landing()?.slotId === slotId;
   }
 
   /** Bumped on every season change so the mow sweep replays; 0 means never run. */
@@ -225,13 +269,23 @@ export class DepthChart {
   }
 
   protected players(slot: FormationSlot): Player[] {
-    return (this.store.plan().slots[slot.id] ?? [])
+    return this.toPlayers(this.store.plan().slots[slot.id] ?? []);
+  }
+
+  /** A card's rows: its players, or while a drag is over it, how it would look after the drop. */
+  protected rows(slot: FormationSlot): Player[] {
+    const landing = this.landing();
+    return landing?.slotId === slot.id ? this.toPlayers(landing.ids) : this.players(slot);
+  }
+
+  private toPlayers(ids: string[]): Player[] {
+    return ids
       .map((id) => this.store.byId().get(id))
       .filter((p): p is Player => !!p);
   }
 
   protected empties(slot: FormationSlot): number[] {
-    const used = (this.store.plan().slots[slot.id] ?? []).length;
+    const used = this.rows(slot).length;
     return Array.from({ length: Math.max(0, this.store.tiers() - used) }, (_, i) => used + i);
   }
 
@@ -282,22 +336,16 @@ export class DepthChart {
     else this.store.setTiers(Number(value));
   }
 
-  protected acceptTargetsOnly = (drag: CdkDrag<string>) => !!this.store.byId().get(drag.data)?.target;
-  protected acceptSquadOnly = (drag: CdkDrag<string>) => !this.store.byId().get(drag.data)?.target;
-
-  protected drop(event: CdkDragDrop<string, string, string>): void {
-    const id = event.item.data;
-    const from = event.previousContainer.data;
-    const to = event.container.data;
-    const source = from === BENCH || from === SHORTLIST ? null : from;
-    if (to === BENCH || to === SHORTLIST) {
-      if (source) this.store.move(id, source, null, 0);
+  protected drop({ id, from, to, index, altKey }: PlanDrop): void {
+    if (to === BENCH) {
+      if (from) this.store.move(id, from, null, 0);
       return;
     }
-    if (source === to && event.previousIndex === event.currentIndex) return;
+    const current = this.store.plan().slots[to] ?? [];
+    if (from === to && this.store.placeIn(current, id, index).ids.indexOf(id) === current.indexOf(id)) return;
     // Alt (Option on a Mac) or the cover switch copies a placed player instead of moving them.
-    const copy = this.store.coverMode() || event.event?.altKey === true;
-    this.store.move(id, source, to, event.currentIndex, copy && !!source && source !== to);
+    const copy = this.store.coverMode() || altKey;
+    this.store.move(id, from, to, index, copy && !!from && from !== to);
   }
 }
 

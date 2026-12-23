@@ -657,23 +657,30 @@ input {
 /* ---------- Pitch ---------- */
 
 .pitch {
-  --chalk-line: rgba(239, 236, 226, 0.28);
   position: relative;
   min-height: var(--pitch-min, 680px);
   height: calc(100vh - 116px);
   border-radius: 6px;
+  isolation: isolate;
+}
+
+/* Stripes, grain and chalk on a layer of their own, so nothing that changes above them repaints them. */
+.turf {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
   background: repeating-linear-gradient(180deg, var(--pitch-a) 0 10%, var(--pitch-b) 10% 20%);
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 12px 32px -18px rgba(0, 0, 0, 0.7);
-  isolation: isolate;
+  will-change: transform;
 }
 
 /* Grain over the stripes: fine noise plus faint streaks along the mowing lines.
    Soft-light only shifts lightness, and the cards sit above it. */
-.pitch::before {
+.turf::before {
   content: '';
   position: absolute;
   inset: 0;
-  z-index: 0;
   border-radius: inherit;
   pointer-events: none;
   background-image:
@@ -683,86 +690,28 @@ input {
   opacity: 0.35;
 }
 
+/* Chalk: solid strokes at one strength, with specks missing where the brush skipped. A filter
+   would look rougher, but browsers run those on the processor at every repaint. */
 .markings {
   position: absolute;
   inset: 14px;
-  border: 2px solid var(--chalk-line);
-  pointer-events: none;
-  z-index: 0;
-  filter: url(#chalk-rough);
+  width: calc(100% - 28px);
+  height: calc(100% - 28px);
+  overflow: visible;
+  fill: none;
+  stroke: var(--chalk);
+  stroke-width: 2;
+  stroke-dasharray: 61 0.8 23 0.5 97 1.2 41 0.6 12 0.9 74 0.5;
+  opacity: 0.28;
 }
 
-.chalk-defs {
-  position: absolute;
-}
-
-.markings i {
-  position: absolute;
-  border: 2px solid var(--chalk-line);
-}
-
-.markings .half {
-  left: 0;
-  right: 0;
-  top: 50%;
-  border-width: 3px 0 0;
-}
-
-.markings .circle {
-  left: 50%;
-  top: 50%;
-  width: 128px;
-  height: 128px;
-  border-radius: 50%;
-  translate: -50% -50%;
+.markings line {
+  stroke-width: 3;
 }
 
 .markings .spot {
-  left: 50%;
-  top: 50%;
-  width: 8px;
-  height: 8px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--chalk-line);
-  translate: -50% -50%;
-}
-
-.markings .box {
-  left: 22%;
-  right: 22%;
-  height: 13%;
-}
-
-.markings .six {
-  left: 42%;
-  right: 42%;
-  height: 2.6%;
-}
-
-.markings .top {
-  top: -3px;
-}
-
-.markings .bottom {
-  bottom: -3px;
-}
-
-/* Positional grid: only visible while dragging. */
-.pitch .grid {
-  position: absolute;
-  inset: 14px;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0;
-  background:
-    repeating-linear-gradient(90deg, rgba(239, 236, 226, 0.32) 0 1px, transparent 1px 20%),
-    repeating-linear-gradient(180deg, rgba(239, 236, 226, 0.32) 0 1px, transparent 1px 10%);
-  transition: opacity 0.2s var(--ease-out);
-}
-
-.pitch.dragging .grid {
-  opacity: 1;
+  fill: var(--chalk);
+  stroke: none;
 }
 
 /* Season change re-mows the pitch: the stripe phase flips in one pass. */
@@ -1408,16 +1357,6 @@ input {
   color: var(--chalk);
 }
 
-.dl-rows.cdk-drop-list-dragging .dl-row:not(.cdk-drag-placeholder) {
-  transition: transform 0.2s var(--ease-out);
-}
-
-.cdk-drag-preview.dl-row {
-  box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--line);
-  border-radius: 6px;
-  background: var(--raise);
-}
-
 /* Narrower screens: positions go first, then the contract words. */
 @media (max-width: 1360px) {
   .depth-list {
@@ -1545,12 +1484,12 @@ input {
 }
 
 /* Cards in a crowded row of a custom formation drop potential, like narrow screens do. */
-:where(.slot.tight) .chip,
-:where(.slot.tight) .empty {
+:where(.tight) .chip,
+:where(.tight) .empty {
   grid-template-columns: 9px minmax(0, 1fr) 17px 21px 35px;
 }
 
-.slot.tight .chip .pot {
+.tight .chip .pot {
   display: none;
 }
 
@@ -1721,53 +1660,218 @@ input {
   color: var(--chalk-3);
 }
 
-/* ---------- Drag states (Angular CDK) ---------- */
+/* ---------- Dragging a player ---------- */
 
-.cdk-drag-preview {
-  box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.6);
-  border-radius: 5px;
-  rotate: -1.5deg;
+[data-drag] {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
-.cdk-drag-preview .chip,
-.cdk-drag-preview .row-btn {
+/* Covers the window during a drag: one cursor everywhere, and nothing underneath reacts to hover. */
+.drag-shield {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: hidden;
   cursor: grabbing;
 }
 
-.cdk-drag-preview .chip {
-  border-radius: 5px;
+.drag-copy .drag-shield {
+  cursor: copy;
+}
+
+.drag-shield.settling {
+  pointer-events: none;
+}
+
+.drag-ghost {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 6px;
   background: var(--raise);
-  box-shadow: 0 0 0 1px var(--line);
+  box-shadow: 0 0 0 1px var(--chalk-3), 0 10px 20px -8px rgba(0, 0, 0, 0.7);
+  will-change: transform;
 }
 
-.cdk-drag-preview .row-btn {
-  background: var(--raise);
-  box-shadow: 0 0 0 1px var(--line);
+.drag-ghost .chip,
+.drag-ghost[class] .row-btn {
+  height: 100%;
+  margin: 0;
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
 }
 
-.cdk-drag-placeholder {
-  opacity: 0.35;
+/* The tier number would be the old one. */
+.drag-ghost .t {
+  visibility: hidden;
 }
 
-/* Copying a player as cover: the preview carries a plus so the drop reads as an add. */
-.drag-copy .cdk-drag-preview::after {
+/* From the list: just the name, ability and contract. */
+.drag-ghost.dl-row {
+  grid-template-columns: 22px minmax(0, 1fr) 36px auto;
+}
+
+.drag-ghost.dl-row :is(.dl-pos, .dl-state, .dl-actions, .c-num:not(.abl)) {
+  display: none;
+}
+
+/* Copying a player as cover: the dragged copy carries a plus so the drop reads as an add. */
+.drag-copy .drag-shield:not(.settling) .drag-ghost::after {
   content: '+';
   position: absolute;
-  top: -8px;
-  right: -8px;
+  top: -9px;
+  right: -9px;
   display: grid;
   place-items: center;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   background: var(--chalk);
   color: var(--ink);
-  font: 700 14px/1 var(--ui);
+  font: 700 15px/1 var(--ui);
 }
 
-.drag-copy .cdk-drag-preview,
-.drag-copy .cdk-drag-preview .chip {
-  cursor: copy;
+/* Where the player came from. */
+.lifted {
+  opacity: 0.35;
+}
+
+/* How well the player knows each position, in place of its depth. */
+.fit {
+  margin-left: auto;
+  font: 500 12.5px var(--ui);
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: var(--chalk-3);
+}
+
+[data-fit='good'] .fit {
+  color: var(--chalk);
+}
+
+.slot[data-fit='good'] {
+  border-color: rgb(239 236 226 / 45%);
+}
+
+.dl-group[data-fit='good'] {
+  box-shadow: 0 0 0 1px rgb(239 236 226 / 45%);
+}
+
+:is(.slot, .dl-group)[data-fit='none']:not(.over) > :is(h2, [data-places]) {
+  opacity: 0.68;
+}
+
+/* The position the player would drop on, already showing how it would look. */
+:is(.slot, .dl-group).over {
+  z-index: 2;
+  outline: 2px solid var(--chalk);
+  outline-offset: 1px;
+}
+
+.dl-group {
+  position: relative;
+}
+
+.landing,
+.landing.dl-row {
+  background: var(--turf-a);
+}
+
+.landing .chip:hover,
+.landing .chip {
+  background: none;
+  color: var(--chalk);
+}
+
+.landing :is(.t, .age, .pot, .fam, .dl-state, .dl-pos) {
+  color: var(--chalk);
+}
+
+/* What the drop does, hung under the card so nothing moves. */
+.fate {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 50%;
+  z-index: 3;
+  width: max-content;
+  padding: 4px 9px 5px;
+  border-radius: 5px;
+  background: var(--chalk);
+  color: var(--ink);
+  font: 600 13px/1.25 var(--ui);
+  white-space: nowrap;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.dl-group .fate {
+  left: 34px;
+  translate: none;
+}
+
+/* While a placed player is dragged the whole side panel stands in for the bench, which can be off screen. */
+.side {
+  position: relative;
+}
+
+.bench-drop {
+  position: absolute;
+  inset: 6px;
+  z-index: 4;
+  border: 1.5px dashed rgb(239 236 226 / 45%);
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+.bench-drop p {
+  position: sticky;
+  top: calc(100vh - 68px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  margin: 40px auto;
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: var(--shell);
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--chalk);
+  font: 600 14px/1.25 var(--ui);
+}
+
+.bench-drop.over {
+  border: 2px solid var(--chalk);
+  background: rgb(16 26 20 / 60%);
+}
+
+.bench-drop.over p,
+.bench-dock.over {
+  background: var(--chalk);
+  color: var(--ink);
+}
+
+/* Under the pitch instead of beside it, the bench comes to the foot of the screen. */
+.bench-dock {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 12px;
+  z-index: 20;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  border-radius: 8px;
+  background: var(--shell);
+  box-shadow: 0 0 0 1.5px var(--chalk-3);
+  color: var(--chalk);
+  font: 600 14px/1.25 var(--ui);
 }
 
 /* Pinned to the foot of the screen while dragging, so nothing shifts and it is always in view. */
@@ -1801,17 +1905,6 @@ input {
   background: var(--chalk);
   border-color: var(--chalk);
   color: var(--ink);
-}
-
-.cdk-drag-animating,
-.tiers.cdk-drop-list-dragging .tier:not(.cdk-drag-placeholder) {
-  transition: transform 0.25s var(--ease-out);
-}
-
-.tiers.cdk-drop-list-dragging {
-  outline: 2px dashed rgba(239, 236, 226, 0.4);
-  outline-offset: 2px;
-  border-radius: 0 0 7px 7px;
 }
 
 .notice {
@@ -3163,6 +3256,14 @@ dialog.confirm::backdrop {
 }
 
 @media (max-width: 1100px) {
+  .bench-dock {
+    display: flex;
+  }
+
+  .drag-hint {
+    bottom: 76px;
+  }
+
   .work {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -3329,10 +3430,13 @@ dialog.confirm::backdrop {
     display: none;
   }
 
+  .bench-dock {
+    bottom: calc(68px + env(safe-area-inset-bottom));
+  }
+
+  /* No Alt key on a phone. */
   .drag-hint {
-    bottom: 84px;
-    max-width: calc(100vw - 32px);
-    white-space: normal;
+    display: none;
   }
 
   .scrubber {
@@ -3364,8 +3468,7 @@ dialog.confirm::backdrop {
     padding: 16px 12px;
   }
 
-  .markings,
-  .pitch .grid {
+  .markings {
     display: none;
   }
 
