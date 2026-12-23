@@ -222,10 +222,13 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
       {
         heading: 'How to use it',
         points: [
-          'Add target opens the edit sheet for a player you are watching: name, age, club, positions, ability and potential, and when his contract with his club ends.',
+          'Add target opens the edit sheet for a player you are watching: name, age, club, positions, ability and potential, and when his contract with his club ends. Priority, asking price, wage and a note are optional.',
+          'Save and add another keeps the sheet open, so you can enter several targets in a row.',
+          'Asking price and wage are kept as you type them, so any currency or a range works.',
+          'Select a column heading to sort, and again to reverse it. The filters narrow the list by position, age, ability and potential.',
           'Select a target to see every position in your formation he plays at Accomplished or better, and where he would rank there.',
           'Pick a season to check a signing for later on. Players whose contracts have run out by then are left out, and everyone is a year older each season.',
-          'When you sign him, press Signed and enter his new contract. He joins the squad, keeps any places you gave him on the depth chart, and stays when you import again.',
+          'When you sign him, press Signed and enter his new contract. He joins the squad, keeps any places you gave him on the depth chart, and stays when you import again. His priority, asking price, wage and note are dropped.',
         ],
       },
       {
