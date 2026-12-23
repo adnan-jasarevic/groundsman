@@ -30,6 +30,37 @@ describe('PlanStore', () => {
     for (const id of activeBefore) expect(stillHere).toContain(id);
   });
 
+  it('keeps the sheet open for the next target when asked to', () => {
+    const target = { ...store.shortlist()[0], id: 'new-1', name: 'Noel Ferris' };
+    store.edit('new-target');
+    store.savePlayer(target, true);
+    expect(store.editing()).toBe('new-target');
+    store.savePlayer({ ...target, id: 'new-2' });
+    expect(store.editing()).toBeNull();
+    expect(
+      store
+        .shortlist()
+        .slice(-2)
+        .map((t) => t.id),
+    ).toEqual(['new-1', 'new-2']);
+  });
+
+  it('drops what only matters for a target once they sign, and undo brings it back', () => {
+    const details = {
+      priority: 'high',
+      askingPrice: '€4.5M',
+      wage: '€25K p/w',
+      note: 'Quick',
+    } as const;
+    store.savePlayer({ ...store.shortlist()[0], ...details });
+    const id = store.shortlist()[0].id;
+    store.signTarget(id, '2030-06-30');
+    const signed = store.byId().get(id)!;
+    for (const key of Object.keys(details)) expect(signed).not.toHaveProperty(key);
+    store.undo()!();
+    expect(store.shortlist()[0]).toMatchObject(details);
+  });
+
   it('adds a custom formation, switches to it and benches players in places it drops', () => {
     store.saveFormation({
       id: 'mine',

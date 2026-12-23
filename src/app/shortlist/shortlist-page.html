@@ -26,8 +26,8 @@
 
   <div class="sl-tools">
     <p class="sl-hint">
-      {{ targets().length }} {{ targets().length === 1 ? 'target' : 'targets' }} · placed by ability
-      in your <a routerLink="/depth-chart">depth chart</a>: <b>{{ store.formation().name }}</b>,
+      <span aria-live="polite">{{ countText() }}</span> · placed by ability in your
+      <a routerLink="/depth-chart">depth chart</a>: <b>{{ store.formation().name }}</b>,
       {{ store.tiers() }} tiers
     </p>
     <button type="button" class="btn primary" (click)="store.edit('new-target')">
@@ -43,6 +43,73 @@
   </p>
 
   @if (targets().length) {
+    <div class="sl-filters">
+      <fieldset class="group-filter">
+        <legend class="sr-only">Position</legend>
+        <label [class.on]="filter().group === 'all'">
+          <input
+            type="radio"
+            name="shortlist-group"
+            [checked]="filter().group === 'all'"
+            (change)="setGroup('all')"
+          />
+          <span>All</span>
+        </label>
+        @for (g of groups; track g.id) {
+          <label [class.on]="filter().group === g.id">
+            <input
+              type="radio"
+              name="shortlist-group"
+              [checked]="filter().group === g.id"
+              (change)="setGroup(g.id)"
+            />
+            <span>{{ g.label }}</span>
+          </label>
+        }
+      </fieldset>
+      <label class="field inline">
+        <span>Age at most</span>
+        <select id="sl-max-age" (change)="setLimit('maxAge', val($event))">
+          <option value="" [selected]="filter().maxAge === null">Any</option>
+          @for (a of maxAges; track a) {
+            <option [value]="a" [selected]="filter().maxAge === a">{{ a }}</option>
+          }
+        </select>
+      </label>
+      <label class="field inline">
+        <span>Ability at least</span>
+        <select id="sl-min-ability" (change)="setLimit('minAbility', val($event))">
+          <option value="" [selected]="filter().minAbility === null">Any</option>
+          @for (s of minStars; track s) {
+            <option [value]="s" [selected]="filter().minAbility === s">{{ rating(s) }}</option>
+          }
+        </select>
+      </label>
+      <label class="field inline">
+        <span>Potential at least</span>
+        <select id="sl-min-potential" (change)="setLimit('minPotential', val($event))">
+          <option value="" [selected]="filter().minPotential === null">Any</option>
+          @for (s of minStars; track s) {
+            <option [value]="s" [selected]="filter().minPotential === s">{{ rating(s) }}</option>
+          }
+        </select>
+      </label>
+      <!-- Phones have no table headers to sort by. -->
+      <label class="field inline sl-sortby">
+        <span>Sort by</span>
+        <select id="sl-sort" (change)="setSortValue(val($event))">
+          @for (o of sortOptions; track o.value) {
+            <option [value]="o.value" [selected]="sortValue() === o.value">{{ o.label }}</option>
+          }
+        </select>
+      </label>
+      @if (filtering() && shown().length) {
+        <button type="button" class="text-btn" (click)="clearFilters()">Clear filters</button>
+      }
+    </div>
+  }
+
+  @if (shown().length) {
     <div class="sl-main">
       <table class="sl-t">
         <caption class="sr-only">
@@ -53,17 +120,34 @@
         </caption>
         <thead>
           <tr>
-            <th scope="col">Target</th>
-            <th scope="col">Position</th>
-            <th scope="col" class="c-num">Age</th>
-            <th scope="col" class="c-num"><abbr title="Ability">Abl</abbr></th>
-            <th scope="col" class="c-num"><abbr title="Potential">Pot</abbr></th>
-            <th scope="col">Contract</th>
-            <th scope="col">Best fit</th>
+            <th scope="col" [attr.aria-sort]="ariaSort('name')">
+              <button type="button" class="sort" (click)="setSort('name')">Target</button>
+            </th>
+            <th scope="col" class="c-pos" [attr.aria-sort]="ariaSort('position')">
+              <button type="button" class="sort" (click)="setSort('position')">Position</button>
+            </th>
+            <th scope="col" class="c-num" [attr.aria-sort]="ariaSort('age')">
+              <button type="button" class="sort" (click)="setSort('age')">Age</button>
+            </th>
+            <th scope="col" class="c-num" [attr.aria-sort]="ariaSort('ability')">
+              <button type="button" class="sort" (click)="setSort('ability')">
+                <abbr title="Ability">Abl</abbr>
+              </button>
+            </th>
+            <th scope="col" class="c-num c-pot" [attr.aria-sort]="ariaSort('potential')">
+              <button type="button" class="sort" (click)="setSort('potential')">
+                <abbr title="Potential">Pot</abbr>
+              </button>
+            </th>
+            <th scope="col" class="c-prio" [attr.aria-sort]="ariaSort('priority')">
+              <button type="button" class="sort" (click)="setSort('priority')">Priority</button>
+            </th>
+            <th scope="col" class="c-year">Contract</th>
+            <th scope="col" class="c-fit">Best fit</th>
           </tr>
         </thead>
         <tbody>
-          @for (t of targets(); track t.player.id) {
+          @for (t of shown(); track t.player.id) {
             <tr [class.on]="selected()?.player?.id === t.player.id" (click)="pick(t.player.id)">
               <th scope="row">
                 <button
@@ -82,7 +166,10 @@
               <td class="c-num num">{{ t.age }}</td>
               <td class="c-num num">{{ t.ability }}</td>
               <td class="c-num num dim">{{ t.potential }}</td>
-              <td class="num">{{ t.year }}</td>
+              <td class="sl-prio" [attr.data-priority]="t.priority">
+                {{ t.priority ? priorityLabel[t.priority] : '–' }}
+              </td>
+              <td class="num c-year">{{ t.year }}</td>
               <td class="sl-fitcell">
                 {{ t.fit }}
                 @if (t.onPlan) {
@@ -108,7 +195,7 @@
 
     <!-- Phones: a card per target; tap one for where he fits. -->
     <ul class="sl-cards" aria-label="Targets">
-      @for (t of targets(); track t.player.id) {
+      @for (t of shown(); track t.player.id) {
         <li class="sl-card">
           <button
             type="button"
@@ -119,6 +206,11 @@
           >
             <span class="nm">{{ t.name }}</span>
             <small>{{ t.club || '–' }} · {{ t.best }}</small>
+            @if (t.priority) {
+              <span class="sl-prio" [attr.data-priority]="t.priority"
+                >{{ priorityLabel[t.priority] }} priority</span
+              >
+            }
             <span class="sl-card-figs"
               >{{ t.age }} · {{ t.ability }} → {{ t.potential }} · <b>{{ t.fit }}</b></span
             >
@@ -136,6 +228,11 @@
         </li>
       }
     </ul>
+  } @else if (targets().length) {
+    <div class="sl-nomatch">
+      <p>No targets match these filters.</p>
+      <button type="button" class="text-btn" (click)="clearFilters()">Clear filters</button>
+    </div>
   } @else {
     <div class="sl-empty">
       <h2>No targets yet</h2>
@@ -177,6 +274,22 @@
           <dt>Contract</dt>
           <dd>{{ t.year }}</dd>
         </div>
+      </dl>
+    }
+    @if (t.terms.length || t.note) {
+      <dl class="sl-terms">
+        @for (term of t.terms; track term.label) {
+          <div>
+            <dt>{{ term.label }}</dt>
+            <dd>{{ term.value }}</dd>
+          </div>
+        }
+        @if (t.note) {
+          <div class="note">
+            <dt>Note</dt>
+            <dd>{{ t.note }}</dd>
+          </div>
+        }
       </dl>
     }
     @if (signing()?.id === t.player.id) {
