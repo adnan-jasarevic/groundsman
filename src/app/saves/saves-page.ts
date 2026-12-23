@@ -22,6 +22,7 @@ import {
 } from '../state/backup';
 import { PlanStore } from '../state/plan-store';
 import { SaveLibrary, SaveSummary } from '../state/save-library';
+import { COMING_SOON } from '../ui/coming-soon';
 import { Icon } from '../ui/icon';
 
 const MAX_BACKUP_BYTES = 20_000_000;
@@ -36,6 +37,7 @@ const MAX_BACKUP_BYTES = 20_000_000;
 export class SavesPage {
   protected readonly store = inject(PlanStore);
   protected readonly library = inject(SaveLibrary);
+  protected readonly comingSoon = COMING_SOON;
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
 

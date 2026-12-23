@@ -7,6 +7,7 @@ import { SaveSwitcher } from './saves/save-switcher';
 import { lastBackupText } from './state/backup';
 import { PlanStore } from './state/plan-store';
 import { SaveLibrary } from './state/save-library';
+import { COMING_SOON } from './ui/coming-soon';
 import { Icon } from './ui/icon';
 
 @Component({
@@ -19,6 +20,7 @@ export class App {
   protected readonly store = inject(PlanStore);
   protected readonly library = inject(SaveLibrary);
   protected readonly help = inject(HelpStore);
+  protected readonly comingSoon = COMING_SOON;
 
   protected backupText(): string {
     return lastBackupText(this.library.lastBackup());
