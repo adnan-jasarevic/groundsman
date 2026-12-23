@@ -954,7 +954,7 @@ input {
 .chip,
 .empty {
   display: grid;
-  grid-template-columns: 9px minmax(0, 1fr) 17px 21px 21px 35px;
+  grid-template-columns: 9px minmax(0, 1fr) 17px 21px var(--pot-w, 21px) var(--year-w, 35px);
   align-items: center;
   gap: 4px;
   width: 100%;
@@ -1641,6 +1641,36 @@ input {
 
   .chip .fam {
     margin-left: 3px;
+  }
+}
+
+/* A potential range such as 3.5–4.5 stays on one line: its column widens for the whole card. */
+.chip .pot {
+  white-space: nowrap;
+}
+
+.chip .pot.range {
+  font-size: 13px;
+}
+
+:is(.slot, .tier):has(.pot.range) :is(.chip, .empty) {
+  --pot-w: 37px;
+}
+
+/* On narrow cards that still show potential, shorter contract years pay for it. */
+@media (min-width: 1361px) {
+  @container card (min-width: 170.1px) and (max-width: 240px) {
+    :is(.slot, .tier):has(.pot.range) :is(.chip, .empty) {
+      --year-w: 22px;
+    }
+
+    :is(.slot, .tier):has(.pot.range) .century {
+      display: none;
+    }
+
+    :is(.slot, .tier):has(.pot.range) .contract:has(.century)::before {
+      content: '’';
+    }
   }
 }
 
