@@ -2,7 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0 were numbered afterwards from the project's history.
 
-## 0.7.0
+## 0.8.0
+
+- Dragging players is smooth in Safari, and drops land where the pointer is.
+- While dragging, the card under the pointer shows how it will look after the drop, and every card says how well the player knows that position.
+- Escape, or letting go outside the cards, puts the player back.
+- Potential ranges stay on one line on pitch cards.
+
+## 0.7.0 - 2026-12-23
 
 First hosted beta.
 
