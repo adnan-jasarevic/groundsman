@@ -313,7 +313,7 @@
               </button>
             </div>
           } @empty {
-            <p class="muted">Everyone in the squad has a place in this formation.</p>
+            <p class="muted">{{ store.save().players.length ? 'Everyone in the squad has a place in this formation.' : 'No players yet. Add your first with Add player.' }}</p>
           }
         </div>
       </section>

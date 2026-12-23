@@ -4,6 +4,10 @@ Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0
 
 ## 0.8.0
 
+- Start without an export: create an empty save and type your players in by hand.
+- Save and add another works for squad players too.
+- Players added to a formation you haven't changed go straight to the positions they fit.
+- Updating a save from FM keeps its custom formations.
 - Dragging players is smooth in Safari, and drops land where the pointer is.
 - While dragging, the card under the pointer shows how it will look after the drop, and every card says how well the player knows that position.
 - Escape, or letting go outside the cards, puts the player back.

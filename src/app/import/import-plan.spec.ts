@@ -1,5 +1,5 @@
 import { FICTIONAL_SAVE } from '../../testing/fictional-save';
-import { SaveFile } from '../domain/models';
+import { CustomFormation, SaveFile } from '../domain/models';
 import {
   buildSave,
   guessCurrentSeason,
@@ -358,6 +358,21 @@ describe('buildSave', () => {
     };
     expect(buildSave(planImport([row()], withRules), details, withRules).rules).toBe(rules);
     expect(buildSave(planImport([row()], null), details, null).rules).toBeUndefined();
+  });
+
+  it('keeps custom formations on a re-import', () => {
+    const formations = [{ id: 'own-1', name: 'Lopsided' }] as unknown as CustomFormation[];
+    const withFormations = { ...mine, formations };
+    const details = {
+      name: 'x',
+      club: 'Harju Athletic',
+      seasonStyle: 'calendar' as const,
+      currentSeason: 2048,
+      fileName: 'a.csv',
+    };
+    const plan = planImport([row()], withFormations);
+    expect(buildSave(plan, details, withFormations).formations).toBe(formations);
+    expect(buildSave(planImport([row()], null), details, null).formations).toBeUndefined();
   });
 
   it('remembers players removed by hand', () => {
