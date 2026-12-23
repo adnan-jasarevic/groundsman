@@ -269,7 +269,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
         points: [
           'Start without an export makes a new, empty save: give it your club, the game, how seasons run and the current season. It works for FM24 and FM26 too.',
           'Then add your players one at a time. Save and add another keeps the sheet open for the next one.',
-          'If you get an export later, open the save, choose Update and import it. Players with the same name are matched and take FM’s values, and the others you added stay.',
+          'If you get an export later, open the save, choose Update and import it. Players with the same name are matched and take the values the export has, and the others you added stay.',
         ],
       },
       {

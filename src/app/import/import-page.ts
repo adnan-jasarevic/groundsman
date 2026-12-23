@@ -150,7 +150,11 @@ export class ImportPage {
     );
     if (missing.length) {
       lines.push(
-        `This view has no ${missing.map((k) => COLUMNS[k].label).join(', ')} column. Those fields stay blank.`,
+        `This view has no ${missing.map((k) => COLUMNS[k].label).join(', ')} column. ${
+          preview.staying.length
+            ? 'Players already in your save keep theirs, and new players start without.'
+            : 'Those fields stay blank.'
+        }`,
       );
     }
     return lines;

@@ -89,6 +89,46 @@ describe('planImport', () => {
     expect(stay.changes).toEqual([]);
   });
 
+  it('keeps stored values for columns the export does not have', () => {
+    const typed = {
+      ...ashworth,
+      nationality: 'ENG',
+      squadStatus: 'Star Player',
+      potential: 4,
+      potentialMax: 5,
+      added: true,
+    };
+    const save = { ...mine, players: [typed] };
+    const bare = {
+      name: typed.name,
+      ability: undefined,
+      potential: undefined,
+      contractExpires: undefined,
+      squadStatus: undefined,
+      nationality: undefined,
+    };
+    const { staying, arriving } = planImport([row(bare), row({ ...bare, name: 'Ari Uus' })], save);
+    for (const key of [
+      'ability',
+      'potential',
+      'potentialMax',
+      'contractExpires',
+      'squadStatus',
+      'nationality',
+    ] as const)
+      expect(staying[0].player[key], key).toBe(typed[key]);
+    expect(arriving[0]).toMatchObject({ name: 'Ari Uus', ability: 0, potential: 0 });
+
+    // A column that is there still wins, and potential never ends up below ability.
+    const better = row({ ...bare, ability: { min: 4.5, max: 4.5 } });
+    const { player } = planImport([better], save).staying[0];
+    expect(player).toMatchObject({ ability: 4.5, potential: 4.5, potentialMax: 5 });
+
+    // Blank for one player only: the column exists, so FM's blank counts.
+    const other = row({ ...bare, name: 'Ari Uus', contractExpires: '2050-06-30' });
+    expect(planImport([row(bare), other], save).staying[0].player.contractExpires).toBeUndefined();
+  });
+
   it('gives new players readable ids that never clash', () => {
     const preview = planImport([row({ name: 'Joël Müller' }), row({ name: 'Joël Müller' })], null);
     expect(preview.players.map((p) => p.id)).toEqual(['joel-muller', 'joel-muller-2']);
