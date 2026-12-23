@@ -46,6 +46,16 @@ npm run lint               # ESLint with Angular rules
 
 The beta is hosted on Cloudflare Pages, which builds and deploys it each time `main` is updated. The site is the static output in `dist/groundsman/browser`, with response headers from `public/_headers`.
 
+### Versions
+
+Versions follow [Semantic Versioning](https://semver.org), and [CHANGELOG.md](CHANGELOG.md) lists what changed. For this app:
+
+- **Major:** saves or backups from the version before no longer open.
+- **Minor:** new features.
+- **Patch:** fixes and small improvements.
+
+While the version starts with 0, the app is in beta. The number in `package.json` is the one the app shows at the end of the Guide.
+
 ### Development data
 
 In development builds, the app opens on a sample squad based on Manchester United's 2026/27 first team when no save exists yet. The data is illustrative only. Names, ages, nationalities and main positions follow public squad listings, but contract years, secondary positions, familiarity and ability ratings are made-up estimates. They are not assessments of real players and do not come from Football Manager.
