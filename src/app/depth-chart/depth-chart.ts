@@ -33,6 +33,7 @@ import { HelpButton } from '../help/help-button';
 import { MAX_TIERS, MIN_TIERS, PlanStore, tierName } from '../state/plan-store';
 import { Icon, IconName } from '../ui/icon';
 import { potentialText, rating } from '../ui/figures';
+import { ReloadNotice } from '../ui/reload-notice';
 import { FormationEditor } from '../formations/formation-editor';
 import { PlanDrag, PlanDragState, PlanDrop } from './plan-drag';
 import { PlayerChip, STATUS_ICON } from './player-chip';
@@ -61,6 +62,7 @@ const BENCH = 'bench';
     Icon,
     HelpButton,
     FormationEditor,
+    ReloadNotice,
   ],
   templateUrl: './depth-chart.html',
   host: {

@@ -174,12 +174,17 @@ export class PlanStore {
   constructor() {
     effect(() => {
       if (!this.hasSave()) return;
-      this.library.putPlans(this.save().id, {
-        formationId: this.formationId(),
-        tiers: this.tiers(),
-        plans: this.plans(),
-      });
+      this.library.putPlans(this.save().id, this.storedPlans());
     });
+  }
+
+  /** The open save as it is now, including changes the browser wouldn't store. */
+  entry(): { save: SaveFile; plans: StoredPlans } {
+    return { save: this.save(), plans: this.storedPlans() };
+  }
+
+  private storedPlans(): StoredPlans {
+    return { formationId: this.formationId(), tiers: this.tiers(), plans: this.plans() };
   }
 
   slotsOf(playerId: string): { slotId: string; tier: number }[] {

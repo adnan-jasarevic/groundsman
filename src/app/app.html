@@ -57,7 +57,12 @@
 <!-- The sheets load the first time they're opened, fetched early once the page is idle. -->
 @defer (when store.editing() !== null; prefetch on idle) {
   <app-player-editor />
+} @error {
+  @if (store.editing() !== null) { <app-reload-notice (dismissed)="store.editing.set(null)" /> }
 }
 @defer (when help.topic() !== null; prefetch on idle) {
   <app-help-panel />
+} @error {
+  @if (help.topic() !== null) { <app-reload-notice (dismissed)="help.close()" /> }
 }
+@if (missing.url(); as url) { <app-reload-notice [url]="url" (dismissed)="missing.url.set(null)" /> }

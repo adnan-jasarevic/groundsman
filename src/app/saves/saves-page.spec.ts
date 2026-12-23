@@ -51,6 +51,8 @@ describe('Saves & backup', () => {
     store.applyImport(other, [], true);
   });
 
+  afterEach(() => vi.restoreAllMocks());
+
   it('lists the saves and only deletes one once its name is typed', async () => {
     const { fixture, el } = await open('/saves');
     const rows = el.querySelectorAll('.save-row');
@@ -78,6 +80,25 @@ describe('Saves & backup', () => {
     expect(library.saves().map((s) => s.name)).toEqual(['Harrowgate Town']);
     expect(store.save().id).toBe(mine.id);
     expect(el.querySelector('.saves-notice')?.textContent).toContain('Deleted Harrowgate 2nd go');
+  });
+
+  it('backs up the open save with changes the browser would not store', async () => {
+    const { el } = await open('/saves');
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Full', 'QuotaExceededError');
+    });
+    store.savePlayer({ ...FICTIONAL_SAVE.players[0], id: 'm-1', name: 'Marek Sild' });
+    let file: Blob | undefined;
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
+      file = blob as Blob;
+      return 'blob:x';
+    });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    const all = [...el.querySelectorAll('button')].find((b) =>
+      b.textContent!.includes('Back up everything'),
+    )!;
+    all.click();
+    expect(await file!.text()).toContain('Marek Sild');
   });
 
   it('restores a backup next to the saves already here', async () => {
