@@ -21,7 +21,7 @@ Everything stays in your browser. There are no accounts and nothing is uploaded.
 ## Importing a squad
 
 1. In FM27, open the squad view you want to use.
-2. Press Ctrl+P and save it as a web page, text file or CSV.
+2. Export it with a fan-made FM27 export plugin, such as FM27 Exporter or FM View Exporter, as a web page, text file or CSV. FM27 has no export of its own.
 3. In Groundsman, open Import and drop the file in, or paste its contents.
 
 FM24 and FM26 exports are planned.

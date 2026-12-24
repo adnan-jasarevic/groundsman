@@ -20,6 +20,7 @@ import {
   GRID_ROWS,
   GridRow,
   OUTFIELD,
+  parseCell,
 } from '../domain/formations';
 import { POSITION_LABEL } from '../domain/models';
 import { PlanStore } from '../state/plan-store';
@@ -37,7 +38,7 @@ import { Icon } from '../ui/icon';
           <header class="editor-head">
             <div>
               <h2 id="fe-title">{{ editingId() ? 'Edit formation' : 'New formation' }}</h2>
-              <p>Pick ten outfield places on the tactics grid. The goalkeeper is always there.</p>
+              <p>Pick ten places on the pitch. The goalkeeper is always there.</p>
             </div>
             <button
               type="button"
@@ -72,7 +73,14 @@ import { Icon } from '../ui/icon';
             </div>
 
             <fieldset class="fe-grid" aria-describedby="fe-count">
-              <legend>Places</legend>
+              <legend class="sr-only">Places</legend>
+              <svg class="markings" aria-hidden="true">
+                <rect width="100%" height="100%" />
+                <line x1="0" y1="50%" x2="100%" y2="50%" />
+                <circle cx="50%" cy="50%" r="12.4%" />
+                <rect x="24%" width="52%" height="13%" />
+                <rect x="24%" y="87%" width="52%" height="13%" />
+              </svg>
               @for (row of rows; track row) {
                 <div class="fe-row" role="group" [attr.aria-label]="rowLabel[row]">
                   @for (col of cols; track col) {
@@ -84,13 +92,13 @@ import { Icon } from '../ui/icon';
                       (click)="toggle(row, col)"
                       [attr.aria-label]="cellLabel(row, col)"
                     >
-                      {{ label[position(row, col)] }}
+                      <span>{{ label[position(row, col)] }}</span>
                     </button>
                   }
                 </div>
               }
               <div class="fe-row" role="group" aria-label="Goalkeeper">
-                <span class="fe-cell fe-gk" aria-pressed="true">GK</span>
+                <span class="fe-cell fe-gk"><span>GK</span></span>
               </div>
             </fieldset>
             <p
@@ -99,10 +107,17 @@ import { Icon } from '../ui/icon';
               [class.ef-error]="tried() && cells().length !== outfield"
               aria-live="polite"
             >
-              {{ cells().length }} of {{ outfield }} outfield places
-              @if (cells().length < outfield) {
-                · pick {{ outfield - cells().length }} more
+              @if (shape(); as text) {
+                <span class="fe-shape">{{ text }}</span>
               }
+              <span>
+                {{ cells().length }} of {{ outfield }} places picked.
+                {{
+                  full()
+                    ? 'To move someone, take a place off first.'
+                    : 'Pick ' + (outfield - cells().length) + ' more.'
+                }}
+              </span>
             </p>
           </div>
 
@@ -138,6 +153,15 @@ export class FormationEditor {
   protected readonly cells = signal<string[]>([]);
   protected readonly tried = signal(false);
   protected readonly full = computed(() => this.cells().length >= OUTFIELD);
+
+  /** The formation in numbers, from the back: "4-2-3-1". */
+  protected readonly shape = computed(() =>
+    [...GRID_ROWS]
+      .reverse()
+      .map((row) => this.cells().filter((cell) => parseCell(cell)?.row === row).length)
+      .filter((n) => n > 0)
+      .join('-'),
+  );
 
   /** The custom formation being changed; null when making a new one. */
   protected readonly editingId = computed(() => {

@@ -265,9 +265,20 @@
         <button type="button" class="btn" id="start-by-hand" (click)="startManual()">Start without an export</button>
       </div>
 
+      <section class="how-to">
+        <h2>How to get the file from FM27</h2>
+        <ol>
+          <li>FM27 can't save a squad to a file by itself, so install a free export plugin made by fans, such as FM27
+            Exporter or FM View Exporter on Windows, or FM27 Player Export on a Mac.</li>
+          <li>In FM, open your squad in a view with Player, Position and Age. Ability, Potential and Expires are worth
+            adding.</li>
+          <li>Press the plugin's export key, F8 in FM27 Exporter and F9 in the other two, then drop the file it saves
+            here.</li>
+        </ol>
+      </section>
+
       <p class="how">
-        In FM, open the squad view you want and press Ctrl+P to save it as a file. Moving from
-        another browser? <a routerLink="/saves">Restore a backup</a> instead.
+        The plugins are unofficial and not part of Groundsman. Moving from another browser? <a routerLink="/saves">Restore a backup</a> instead.
       </p>
 
       <div class="paste">
