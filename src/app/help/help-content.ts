@@ -251,7 +251,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
       {
         heading: 'Export the squad from FM27',
         steps: [
-          'In FM27, open the squad view you want to use. Any view works as long as it has the Player, Position and Age columns. Add Ability, Potential, Expires, Nation, Home-Grown Status and Transfer Status for more detail.',
+          'In FM27, open the squad view you want to use. Any view works, with its columns in any order, as long as it has Player, Position and Age. Add Ability, Potential, Expires, Nation, Home-Grown Status and Transfer Status for more detail.',
           'Press Ctrl+P and save it as a web page, text file or CSV.',
           'In Groundsman, drop the file on this screen, choose it, or paste its contents.',
         ],

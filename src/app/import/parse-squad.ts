@@ -1,5 +1,7 @@
 import { Familiarity, Homegrown, PositionCode, TransferStatus } from '../domain/models';
+import { alignHeaders, ColumnCheck } from './align-headers';
 import {
+  dateParts,
   DateOrder,
   guessDateOrder,
   isBlank,
@@ -104,21 +106,59 @@ export interface SquadImport {
   missing: ColumnKey[];
   issues: ImportIssue[];
   dateOrder: DateOrder;
+  /** True when the headers weren't above their own values and had to be lined up. */
+  headersMoved: boolean;
 }
 
 export class ImportError extends Error {}
 
 const normalise = (header: string) => header.toLowerCase().replace(/\s+/g, ' ').trim();
 
-/** Reads an FM squad view (web page, text or CSV, any column order and set). */
+const keyOf = (header: string) =>
+  COLUMN_KEYS.find((k) => COLUMNS[k].aliases.includes(normalise(header)));
+
+/** Playing Time values, which would otherwise pass for a player's name. */
+const PLAYING_TIME =
+  /^(star player|important player|regular starter|squad player|impact sub|fringe player|(emergency )?backup|(breakthrough|hot|future) prospect|decent young player|youngster|not needed|surplus to requirements|(first-choice|cup) goalkeeper)$/i;
+
+const isWords = (value: string) => /\p{L}{2}/u.test(value) && !/\d/.test(value);
+
+/** What a value in each column looks like, to tell whether the headers are above their own values. */
+const LOOKS_RIGHT: Record<ColumnKey, (value: string) => boolean> = {
+  name: (v) => isWords(v) && !PLAYING_TIME.test(v) && !parsePositions(v).codes.length,
+  position: (v) => parsePositions(v).codes.length > 0,
+  age: (v) => parseAge(v) !== null,
+  bestPosition: (v) => parsePositions(v).codes.length === 1,
+  nationality: (v) => isWords(v) && !PLAYING_TIME.test(v) && !parsePositions(v).codes.length,
+  ability: (v) => parseStars(v) !== null,
+  potential: (v) => parseStars(v) !== null,
+  contractExpires: (v) => dateParts(v) !== null,
+  squadStatus: (v) => PLAYING_TIME.test(v),
+  info: (v) => /^\p{L}{2,4}$/u.test(v),
+  homegrown: (v) => parseHomegrown(v) !== undefined,
+  transferStatus: (v) => parseTransferStatus(v) !== undefined,
+};
+
+function checkFor(header: string): ColumnCheck | undefined {
+  const key = keyOf(header);
+  if (!key) return undefined;
+  return (value) =>
+    isBlank(value) ? (COLUMNS[key].required ? false : null) : LOOKS_RIGHT[key](value);
+}
+
+/**
+ * Reads an FM squad view (web page, text or CSV, any column order and set),
+ * including exports whose headers are printed in a different order from the players.
+ */
 export function parseSquad(input: string): SquadImport {
   if (!input.trim()) throw new ImportError('The export is empty.');
-  const { format, headers, rows } = readTable(input);
+  const { format, headers: printed, rows } = readTable(input);
+  const { headers, moved: headersMoved } = alignHeaders(printed, rows, checkFor);
 
   const index: Partial<Record<ColumnKey, number>> = {};
   const found: Partial<Record<ColumnKey, string>> = {};
   headers.forEach((header, i) => {
-    const key = COLUMN_KEYS.find((k) => COLUMNS[k].aliases.includes(normalise(header)));
+    const key = keyOf(header);
     if (key && index[key] === undefined) {
       index[key] = i;
       found[key] = header;
@@ -264,7 +304,7 @@ export function parseSquad(input: string): SquadImport {
       });
   }
 
-  return { format, players, found, missing, issues, dateOrder };
+  return { format, players, found, missing, issues, dateOrder, headersMoved };
 }
 
 /**

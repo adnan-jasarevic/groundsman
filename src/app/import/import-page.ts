@@ -132,6 +132,11 @@ export class ImportPage {
       const who = i.player ? `${i.player}, row ${i.row}` : `Row ${i.row}`;
       return `${who}: ${i.message}${i.skipped ? ' Not imported.' : ''}`;
     });
+    if (loaded.result.headersMoved) {
+      lines.unshift(
+        "The column headers in this export weren't above their own values, so Groundsman lined them up. Check a few players before you import.",
+      );
+    }
     if (preview.abilityRanges) {
       const n = preview.abilityRanges;
       lines.push(`${n} ${n === 1 ? 'player has' : 'players have'} ability as a range. The low end is used.`);
@@ -365,7 +370,9 @@ export class ImportPage {
       return;
     }
     if (!result.players.length) {
-      this.fail('No players could be read from that export. Check it is a squad view with a Player column.');
+      this.fail(
+        "No players could be read from that export. Check it's a squad view and that the Player, Position and Age headers match the values under them.",
+      );
       return;
     }
     const existing = this.existing();

@@ -47,6 +47,54 @@ describe('parseSquad', () => {
     expect(csv).toEqual(html);
   });
 
+  describe('with headers that are not above their own values', () => {
+    // An unnamed column, as some FM exports have: first in the rows, last in the headers.
+    const rows = FICTIONAL_ROWS.map((r) => ['', ...r]);
+    const reversed = [...FICTIONAL_HEADERS].reverse();
+    const expected = parseSquad(toFmCsv(FICTIONAL_HEADERS, FICTIONAL_ROWS)).players;
+
+    const arrangements: [string, string[], string[][]][] = [
+      ['reversed, with an unnamed column', [...reversed, ''], rows],
+      ['reversed', reversed, FICTIONAL_ROWS],
+      ['one column to the left', [...FICTIONAL_HEADERS, ''], rows],
+      ['reversed and one column off', ['', ...reversed], rows],
+    ];
+    for (const [label, headers, body] of arrangements) {
+      for (const [format, print] of [
+        ['web page', toFmHtml],
+        ['text file', toFmText],
+        ['CSV', toFmCsv],
+      ] as const) {
+        it(`reads a ${format} whose headers are ${label}`, () => {
+          const result = parseSquad(print(headers, body));
+          expect(result.players).toEqual(expected);
+          expect(result.issues).toEqual([]);
+          expect(result.headersMoved).toBe(true);
+        });
+      }
+    }
+
+    it('reads an export that leaves the unnamed column out of its headers', () => {
+      const result = parseSquad(toFmCsv(FICTIONAL_HEADERS, rows));
+      expect(result.players).toEqual(expected);
+      expect(result.headersMoved).toBe(true);
+    });
+
+    it('leaves headers that fit alone, even when some rows cannot be read', () => {
+      const result = parseSquad('Player,Position,Age\nAri Example,ST,24\nBo Example,??,x\n');
+      expect(result.headersMoved).toBe(false);
+      expect(result.players.map((p) => p.name)).toEqual(['Ari Example']);
+    });
+
+    it('does not guess when no arrangement fits', () => {
+      const shuffled = ['Age', 'Wage', 'Player', 'Nation', 'Expires', 'Position'];
+      const { rows: body } = pick(['Player', 'Position', 'Nation', 'Age', 'Expires', 'Wage']);
+      const result = parseSquad(toFmCsv(shuffled, body));
+      expect(result.headersMoved).toBe(false);
+      expect(result.players).toEqual([]);
+    });
+  });
+
   it('keeps potential ranges as recorded', () => {
     const { players } = parseSquad(toFmCsv(FICTIONAL_HEADERS, FICTIONAL_ROWS));
     expect(players.find((p) => p.name === 'Eino Paasivirta')!.potential).toEqual({
