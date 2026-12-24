@@ -34,8 +34,8 @@
         <app-icon name="refresh" /><span>Rebuild</span>
       </button>
       <button type="button" class="btn ghost cover-mode" [attr.aria-pressed]="store.coverMode()"
-        (click)="store.coverMode.set(!store.coverMode())"
-        title="When on, dragging a player to another position adds them as cover and keeps their place. Or hold Alt (Option on a Mac) as you drop."
+        (click)="store.setCoverMode(!store.coverMode())"
+        title="When on, dragging a player to another position adds them as cover and keeps their place. Hold Alt (Option on a Mac) as you drop to do the opposite."
         aria-label="Drag adds cover">
         <app-icon name="stack" /><span>Drag adds cover</span>
       </button>
@@ -104,6 +104,8 @@
                   <span class="depth" [class.thin]="d.later <= 1">{{ d.now }} deep · {{ d.later }} in {{ d.laterText }}</span>
                 }
               </h2>
+              <button type="button" class="add-here" (click)="store.addingTo.set(slot.id)"
+                [attr.aria-label]="'Add a player to ' + store.slotLabel(slot.id)" title="Add a player"><app-icon name="plus" [size]="15" /></button>
               <div class="dl-rows" data-places>
                 @for (p of rows(slot); track p.id; let i = $index, last = $last) {
                   <div class="dl-row" [attr.data-drag]="p.id" [attr.data-from]="slot.id" [attr.data-row]="slot.id + ':' + p.id"
@@ -138,16 +140,16 @@
                         [attr.aria-label]="'Move ' + p.name + ' up'"><app-icon name="chevron" [size]="16" /></button>
                       <button type="button" class="icon-btn" [disabled]="last" (click)="shift(p, slot.id, i, 1)"
                         [attr.aria-label]="'Move ' + p.name + ' down'"><app-icon name="chevron" [size]="16" /></button>
-                      <button type="button" class="icon-btn" (click)="store.move(p.id, slot.id, null, 0)"
+                      <button type="button" class="icon-btn" (click)="takeOff(p, slot.id)"
                         [attr.aria-label]="(p.target ? 'Take ' + p.name + ' off ' : 'Bench ' + p.name + ' from ') + store.slotLabel(slot.id)">
-                        <app-icon [name]="p.target ? 'close' : 'bench'" [size]="16" /></button>
+                        <app-icon name="minus" [size]="16" /></button>
                     </span>
                   </div>
                 }
                 @for (e of empties(slot); track e) {
                   <div class="dl-row dl-empty" [class.gap]="e <= 1">
                     <span class="t">{{ e + 1 }}</span>
-                    <span class="open">{{ e === 0 ? 'No starter' : e === 1 ? 'No backup' : 'Open' }}</span>
+                    <button type="button" class="open" (click)="store.addingTo.set(slot.id)">{{ e === 0 ? 'No starter' : e === 1 ? 'No backup' : 'Open' }}<span class="add-word"><app-icon name="plus" [size]="13" />Add</span></button>
                     <span class="drop-hint">Drop a {{ tierName(e) }}</span>
                   </div>
                 }
@@ -188,17 +190,26 @@
                   <span class="depth" [class.thin]="d.later <= 1">{{ d.now }} deep<span class="later"> · {{ d.later }} in {{ d.laterText }}</span></span>
                 }
               </h2>
+              <button type="button" class="add-here" (click)="store.addingTo.set(slot.id)"
+                [attr.aria-label]="'Add a player to ' + store.slotLabel(slot.id)" title="Add a player"><app-icon name="plus" [size]="15" /></button>
+              <div class="card-cols" aria-hidden="true">
+                <span></span><span></span><span class="age">Age</span><span class="abl">Abl</span><span class="pot">Pot</span><span class="contract">Ends</span>
+              </div>
               <div class="tiers" data-places>
                 @for (p of rows(slot); track p.id; let i = $index) {
                   <div class="tier" [attr.data-drag]="p.id" [attr.data-from]="slot.id"
                     [class.lifted]="lifted(slot.id, p.id)" [class.landing]="landsHere(slot.id, p.id)">
                     <app-player-chip [player]="p" [tier]="i" [position]="slot.position" [slotLabel]="store.slotLabel(slot.id)" />
+                    <button type="button" class="take-off" data-no-drag (click)="takeOff(p, slot.id)"
+                      [attr.aria-label]="'Take ' + p.name + ' off ' + store.slotLabel(slot.id)" title="Take off this position">
+                      <app-icon name="minus" [size]="14" />
+                    </button>
                   </div>
                 }
                 @for (e of empties(slot); track e) {
                   <div class="empty" [class.gap]="e <= 1" [attr.data-tier]="e === 0 ? 'starter' : e === 1 ? 'backup' : 'depth'">
                     <span class="t">{{ e + 1 }}</span>
-                    <span class="open">{{ e === 0 ? 'No starter' : e === 1 ? 'No backup' : 'Open' }}</span>
+                    <button type="button" class="open" (click)="store.addingTo.set(slot.id)">{{ e === 0 ? 'No starter' : e === 1 ? 'No backup' : 'Open' }}<span class="add-word"><app-icon name="plus" [size]="13" />Add</span></button>
                     <span class="drop-hint">Drop a {{ tierName(e) }}</span>
                   </div>
                 }
@@ -216,13 +227,13 @@
         </p>
         <p class="drag-hint" [class.on]="copying()">
           @if (copying()) {
-            <app-icon name="plus" [size]="14" />Adding as cover: the player keeps their current place.
+            <app-icon name="plus" [size]="14" />Adding as cover: the player keeps their current place. {{ store.coverMode() ? 'Hold Alt (Option on a Mac) to move them instead.' : '' }}
           } @else {
-            Hold Alt (Option on a Mac) as you drop to add as cover instead of moving.
+            {{ store.coverMode() ? 'Moving: the player leaves their current place.' : 'Hold Alt (Option on a Mac) as you drop to add as cover instead of moving.' }}
           }
         </p>
       }
-      <p class="notice">
+      <p class="notice" [class.fresh]="freshNotice() && !drag()">
         <span aria-live="polite">{{ store.notice() }}</span>
         @if (store.undo(); as undo) {
           <button type="button" class="text-btn" (click)="undo()">Undo</button>
@@ -320,6 +331,12 @@
     </aside>
   </div>
 </div>
+
+@defer (when store.addingTo() !== null; prefetch on idle) {
+  <app-add-to-position />
+} @error {
+  @if (store.addingTo() !== null) { <app-reload-notice (dismissed)="store.addingTo.set(null)" /> }
+}
 
 @defer (when store.editingFormation() !== null; prefetch on idle) {
   <app-formation-editor />

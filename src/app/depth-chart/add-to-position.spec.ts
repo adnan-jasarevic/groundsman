@@ -1,0 +1,64 @@
+import { TestBed } from '@angular/core/testing';
+import { FICTIONAL_SAVE } from '../../testing/fictional-save';
+import { PlanStore, SAVE } from '../state/plan-store';
+import { AddToPosition } from './add-to-position';
+
+describe('Add to a position', () => {
+  let store: PlanStore;
+
+  async function open(slotId: string) {
+    const fixture = TestBed.createComponent(AddToPosition);
+    store.addingTo.set(slotId);
+    await fixture.whenStable();
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  const names = (el: Element) =>
+    [...el.querySelectorAll('.add-row strong')].map((n) => n.textContent);
+
+  beforeEach(() => {
+    localStorage.clear();
+    // jsdom has no modal dialogs.
+    HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+      this.open = false;
+    };
+    TestBed.configureTestingModule({
+      imports: [AddToPosition],
+      providers: [{ provide: SAVE, useValue: FICTIONAL_SAVE }],
+    });
+    store = TestBed.inject(PlanStore);
+  });
+
+  it('lists who knows the position first, says where they are, and leaves out who is already there', async () => {
+    const { el } = await open('aml');
+    const [can, others] = [...el.querySelectorAll('section')];
+    expect(names(can)).toEqual(['Iker Salazar', 'Yuto Sato', 'Wale Oyelaran']);
+    expect(can.querySelectorAll('small')[1].textContent).toBe('Competent · AM (R) starter');
+    expect(names(others)).not.toContain('Karim Diallo');
+    expect(el.querySelector('.editor-head p')!.textContent).toMatch(/^Goes in as 3rd choice/);
+  });
+
+  it('finds a player without the accents and adds them, keeping their other places', async () => {
+    const { el, fixture } = await open('aml');
+    const input = el.querySelector('input')!;
+    input.value = 'daniel';
+    input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(names(el)).toEqual(['Dániel Varga']);
+    el.querySelector<HTMLButtonElement>('.add-row')!.click();
+    await fixture.whenStable();
+    expect(store.plan().slots['aml'][2]).toBe('p07');
+    expect(store.plan().slots['dcl']).toContain('p07');
+    expect(store.addingTo()).toBeNull();
+  });
+
+  it('says who drops out of a full position', async () => {
+    const { el } = await open('st');
+    expect(el.querySelector('.editor-head p')!.textContent).toContain(
+      'All 3 tiers are taken, so H. Byrne drops out.',
+    );
+  });
+});

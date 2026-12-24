@@ -84,8 +84,10 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
         points: [
           'Pick a formation and how many tiers deep each position goes. Each formation keeps its own plan.',
           'New builds your own formation, starting from the one you have open: pick ten outfield places on FM’s tactics grid, in any shape. The goalkeeper is always there. Your formations are listed under Yours, and Edit changes or deletes them.',
-          'Drag a player onto a position to place them. The top card is the starter, the next is the backup. Drag a card to the bench to take the player out.',
-          'To have a player cover a second position, hold Alt (Option on a Mac) as you drop them there, or turn on Drag adds cover. They keep their current place too.',
+          'Press + on a position to add a player. The list starts with the ones who know the position, and shows where each of them is now.',
+          'Press − beside a name to take the player off that position. On a computer it appears in place of the tier number when you point at the row.',
+          'You can also drag players between positions and the bench. The top row is the starter, the next is the backup.',
+          'Dragging a player to another position adds them as cover, and they keep their current place too. To move them instead, turn off Drag adds cover, or hold Alt (Option on a Mac) as you drop.',
           'Without a mouse, select a player and use Move here or Also cover in their details.',
           'Switch between Pitch and List at the top. The list shows each position in depth order with more detail, and its arrow buttons move a player up or down, or to the bench. It suits phones best.',
           'Pick a season along the top to see the plan as it stands then. Players whose contracts have ended drop off, and so do transfer-listed players and those agreed to leave once this season is over.',
@@ -94,7 +96,16 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
           'Until you change a formation’s plan yourself, it follows the squad: players you add take the places they fit. After that, new players start on the bench.',
           'Rebuild starts this formation’s plan again from the squad: the most familiar players first, then the best.',
           'Drag a shortlist target onto a position to see where they would fit. A placed target counts as cover, so the flags show what signing them would fix.',
-          'Undo appears after each change.',
+          'Undo appears at the foot of the screen after each change, including Rebuild. It takes back the last one.',
+        ],
+      },
+      {
+        heading: 'Reading a card',
+        points: [
+          'Each row is one player: tier, name, age, ability (Abl), potential (Pot) and the year the contract ends (Ends).',
+          'Ability and potential are FM’s stars as figures, out of 5. Potential is a range when FM only gives an estimate, such as 3.5–4.0.',
+          'Acc, Com, Unc or Awk after a name means the player is only Accomplished, Competent, Unconvincing or Awkward there. Naturals have no mark.',
+          'Narrow cards leave out potential, then age. Select the player to see everything.',
         ],
       },
       {
@@ -251,8 +262,9 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
       {
         heading: 'Export the squad from FM27',
         steps: [
+          'Install a free export plugin made by fans, since FM27 can’t save a squad to a file by itself. FM27 Exporter and FM View Exporter are for Windows, FM27 Player Export is for a Mac. Follow the plugin’s own instructions: they are unofficial and not part of Groundsman.',
           'In FM27, open the squad view you want to use. Any view works, with its columns in any order, as long as it has Player, Position and Age. Add Ability, Potential, Expires, Nation, Home-Grown Status and Transfer Status for more detail.',
-          'Press Ctrl+P and save it as a web page, text file or CSV.',
+          'Press the plugin’s export key: F8 in FM27 Exporter, F9 in the other two. It saves the view as a web page, text file or CSV and its instructions say where.',
           'In Groundsman, drop the file on this screen, choose it, or paste its contents.',
         ],
       },

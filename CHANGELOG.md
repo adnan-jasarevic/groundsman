@@ -2,6 +2,17 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0 were numbered afterwards from the project's history.
 
+## 0.9.0 - 2026-12-25
+
+- Every position has a + that lists who could play there, best fit first. An open tier opens the same list.
+- A − beside a player's name takes them off that position.
+- Pitch cards have column headings: age, ability, potential and the year the contract ends.
+- Dragging a player to another position now adds them as cover by default. Switch it off, or hold Alt (Option on a Mac), to move them instead. The choice is remembered.
+- What just changed shows at the foot of the screen with Undo, which now covers moves and removals too.
+- The formation editor is drawn as a pitch and shows the shape in numbers, such as 4-2-3-1.
+- The import screen explains that FM27 needs an export plugin, and how to use one.
+- Cards no longer overlap in formations with rows close together, such as 3-5-2.
+
 ## 0.8.2 - 2026-12-24
 
 - Squad exports whose column headers are in a different order from the players, such as reversed, can be imported. The preview says when the headers were lined up.

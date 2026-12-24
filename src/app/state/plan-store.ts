@@ -80,14 +80,16 @@ export class PlanStore {
   private readonly plans = signal<Record<string, DepthPlan>>(this.stored?.plans ?? {});
 
   readonly selectedId = signal<string | null>(null);
-  /** When on, dragging a player to another position adds them as cover instead of moving them. */
-  readonly coverMode = signal(false);
+  /** When on, dragging a player to another position adds them as cover instead of moving them. Remembered in this browser. */
+  readonly coverMode = signal(readCoverMode());
   /** Polite announcement for screen readers and the inline notice line. */
   readonly notice = signal('');
   /** One-step undo offered next to the notice, cleared by the next action. */
   readonly undo = signal<(() => void) | null>(null);
   /** The player open in the edit sheet: an id, 'new' for adding one, or null when closed. */
   readonly editing = signal<string | null>(null);
+  /** The position open in the add sheet, or null when closed. */
+  readonly addingTo = signal<string | null>(null);
 
   /** Presets first, then the formations the user built for this save. */
   readonly formations = computed(() => [
@@ -293,6 +295,11 @@ export class PlanStore {
   move(playerId: string, from: string | null, to: string | null, index: number, copy = false): void {
     const player = this.byId().get(playerId);
     if (!player) return;
+    const previous = this.plans();
+    const undo = () => {
+      this.plans.set(previous);
+      this.say('Change undone');
+    };
     let pushed: string | undefined;
     this.update((slots) => {
       if (from && !copy) slots[from] = slots[from].filter((id) => id !== playerId);
@@ -303,8 +310,14 @@ export class PlanStore {
     });
     const name = shortName(player);
     if (!to) {
+      const covers = !!from && this.placedIds().has(playerId);
       this.say(
-        player.target ? `${name} taken off the plan` : `${name} moved to the bench`,
+        covers
+          ? `${name} no longer covers ${this.slotLabel(from)}`
+          : player.target
+            ? `${name} taken off the plan`
+            : `${name} moved to the bench`,
+        undo,
       );
       return;
     }
@@ -314,7 +327,16 @@ export class PlanStore {
       const out = this.byId().get(pushed)!;
       text += `. ${shortName(out)} ${this.placedIds().has(pushed) ? 'dropped out of that position' : out.target ? 'taken off the plan' : 'moved to the bench'}`;
     }
-    this.say(text);
+    this.say(text, undo);
+  }
+
+  setCoverMode(on: boolean): void {
+    this.coverMode.set(on);
+    try {
+      localStorage.setItem(COVER_KEY, on ? 'on' : 'off');
+    } catch {
+      // Private mode: the choice lasts for this visit.
+    }
   }
 
   /** A position's players with one put in at a tier, and who that pushes out once the card is full. */
@@ -333,6 +355,21 @@ export class PlanStore {
     }
     const [pushed] = ids.splice(at < 0 ? ids.length - 1 : at, 1);
     return { ids, pushed };
+  }
+
+  /**
+   * Puts a player at the next open tier of a position, keeping any other places
+   * they have. On a full card they take the last tier and someone drops out.
+   */
+  addTo(playerId: string, slotId: string): void {
+    const list = this.plan().slots[slotId] ?? [];
+    if (list.includes(playerId)) return;
+    this.move(playerId, null, slotId, this.nextTier(slotId), this.placedIds().has(playerId));
+  }
+
+  /** The tier the next player added to a position gets: the first open one, else the last. */
+  nextTier(slotId: string): number {
+    return Math.min(this.plan().slots[slotId]?.length ?? 0, this.tiers() - 1);
   }
 
   /** Add a player as extra cover in another slot, keeping their current places. */
@@ -606,6 +643,7 @@ export class PlanStore {
     this.tiers.set(stored?.tiers ?? DEFAULT_TIERS);
     this.plans.set(stored?.plans ?? {});
     this.selectedId.set(null);
+    this.addingTo.set(null);
     this.say('');
   }
 
@@ -629,6 +667,17 @@ export class PlanStore {
       ...plans,
       [this.formationId()]: { formationId: this.formationId(), tiers, slots },
     }));
+  }
+}
+
+const COVER_KEY = 'groundsman.dragAddsCover';
+
+/** On unless the user has switched it off. */
+function readCoverMode(): boolean {
+  try {
+    return localStorage.getItem(COVER_KEY) !== 'off';
+  } catch {
+    return true;
   }
 }
 

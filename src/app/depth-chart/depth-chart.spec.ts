@@ -64,6 +64,35 @@ describe('Depth chart position cards', () => {
     expect(cells.map((c) => c.getAttribute('data-n'))).toEqual([null, '1', '1', '0']);
   });
 
+  it('names the columns on every card', async () => {
+    const { el } = await open();
+    const heads = [...card(el, 'GK').querySelectorAll('.card-cols span')].map((s) => s.textContent);
+    expect(heads.filter(Boolean)).toEqual(['Age', 'Abl', 'Pot', 'Ends']);
+  });
+
+  it('takes a player off a position from their row, with undo', async () => {
+    const { el, fixture } = await open();
+    const before = [...store.plan().slots['st']];
+    card(el, 'ST (C)').querySelector<HTMLButtonElement>('.take-off')!.click();
+    await fixture.whenStable();
+    expect(store.plan().slots['st']).toEqual(before.slice(1));
+    expect(store.notice()).toBe('R. Castellano moved to the bench');
+    expect(el.querySelector('.notice')!.classList).toContain('fresh');
+    el.querySelector<HTMLButtonElement>('.notice .text-btn')!.click();
+    await fixture.whenStable();
+    expect(store.plan().slots['st']).toEqual(before);
+  });
+
+  it('opens the add sheet from a position and from an open tier', async () => {
+    const { el, fixture } = await open();
+    card(el, 'AM (L)').querySelector<HTMLButtonElement>('.add-here')!.click();
+    await fixture.whenStable();
+    expect(store.addingTo()).toBe('aml');
+    store.addingTo.set(null);
+    card(el, 'AM (R)').querySelector<HTMLButtonElement>('.empty .open')!.click();
+    expect(store.addingTo()).toBe('amr');
+  });
+
   describe('list view', () => {
     async function openList() {
       const opened = await open();
@@ -114,6 +143,7 @@ describe('Depth chart position cards', () => {
     }
 
     it('shows the card as it would look after the drop, without changing the plan or its size', async () => {
+      store.setCoverMode(false);
       const [first] = store.plan().slots['st'];
       const before = { ...store.plan().slots };
       const { el, names } = await dragging(first, 'st', 'amc', 1);
@@ -132,7 +162,6 @@ describe('Depth chart position cards', () => {
     });
 
     it('says so when the drop adds cover, and leaves the player where they were', async () => {
-      store.coverMode.set(true);
       const { el } = await dragging(store.plan().slots['st'][0], 'st', 'aml', 2);
       expect(card(el, 'AM (L)').querySelector('.fate')!.textContent).toBe(
         'Also covers as 3rd choice',
@@ -159,7 +188,8 @@ describe('Depth chart position cards', () => {
         chart.drop({ id, from, to, index: 1, altKey });
     }
 
-    it('moves a player on a plain drop', async () => {
+    it('moves a player when the cover switch is off', async () => {
+      store.setCoverMode(false);
       store.setTiers(4);
       const drop = await dropper();
       const id = store.plan().slots['st'][0];
@@ -168,18 +198,27 @@ describe('Depth chart position cards', () => {
       expect(store.plan().slots['amc'][1]).toBe(id);
     });
 
-    it('copies with Alt held, or with the cover switch on', async () => {
+    it('adds cover unless switched off, and Alt does the opposite', async () => {
       store.setTiers(4);
       const drop = await dropper();
       const id = store.plan().slots['st'][0];
-      drop(id, 'st', 'amc', true);
+      drop(id, 'st', 'amc', false);
       expect(store.plan().slots['st'][0]).toBe(id);
       expect(store.plan().slots['amc'][1]).toBe(id);
       const other = store.plan().slots['gk'][0];
-      store.coverMode.set(true);
-      drop(other, 'gk', 'dcl', false);
-      expect(store.plan().slots['gk'][0]).toBe(other);
+      drop(other, 'gk', 'dcl', true);
+      expect(store.plan().slots['gk']).not.toContain(other);
       expect(store.plan().slots['dcl']).toContain(other);
+      store.setCoverMode(false);
+      const third = store.plan().slots['dr'][0];
+      drop(third, 'dr', 'dl', true);
+      expect(store.plan().slots['dr'][0]).toBe(third);
+      expect(store.plan().slots['dl']).toContain(third);
+    });
+
+    it('remembers the cover switch', () => {
+      store.setCoverMode(false);
+      expect(localStorage.getItem('groundsman.dragAddsCover')).toBe('off');
     });
   });
 });

@@ -118,6 +118,34 @@ describe('PlanStore', () => {
     expect(store.notice()).toMatch(/also covers .*, starter$/);
   });
 
+  it('says a player still in the plan no longer covers the position they came off', () => {
+    const store = TestBed.inject(PlanStore);
+    const id = store.plan().slots['st'][0];
+    store.setTiers(4);
+    store.addTo(id, 'aml');
+    expect(store.notice()).toMatch(/also covers AM \(L\)/);
+    store.move(id, 'aml', null, 0);
+    expect(store.notice()).toMatch(/no longer covers AM \(L\)$/);
+    expect(store.plan().slots['st'][0]).toBe(id);
+  });
+
+  it('adds a player at the first open tier, or the last one of a full position', () => {
+    const store = TestBed.inject(PlanStore);
+    const [bench] = store.bench();
+    const open = store
+      .formation()
+      .slots.find((s) => store.plan().slots[s.id].length < store.tiers())!;
+    const at = store.plan().slots[open.id].length;
+    store.addTo(bench.id, open.id);
+    expect(store.plan().slots[open.id][at]).toBe(bench.id);
+    const full = store.plan().slots['st'];
+    expect(full.length).toBe(store.tiers());
+    store.addTo(bench.id, 'st');
+    expect(store.plan().slots['st']).toEqual([...full.slice(0, -1), bench.id]);
+    store.undo()!();
+    expect(store.plan().slots['st']).toEqual(full);
+  });
+
   it('offers an undo after rebuilding a plan', () => {
     store.move('p24', null, 'st', 0);
     const edited = store.plan().slots['st'];

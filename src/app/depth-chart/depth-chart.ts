@@ -13,6 +13,7 @@ import {
 import {
   FAMILIARITY_LABEL,
   Familiarity,
+  Formation,
   FormationSlot,
   Player,
   POSITION_LABEL,
@@ -35,6 +36,7 @@ import { Icon, IconName } from '../ui/icon';
 import { potentialText, rating } from '../ui/figures';
 import { ReloadNotice } from '../ui/reload-notice';
 import { FormationEditor } from '../formations/formation-editor';
+import { AddToPosition } from './add-to-position';
 import { PlanDrag, PlanDragState, PlanDrop } from './plan-drag';
 import { PlayerChip, STATUS_ICON } from './player-chip';
 import { PlayerDetail } from './player-detail';
@@ -51,6 +53,10 @@ const SIDE_SHORT: Record<string, string> = {
 };
 
 const BENCH = 'bench';
+/** A card's header and column headings, in px. */
+const CARD_HEAD = 51;
+/** How long a notice and its Undo stay in view, in ms. */
+const NOTICE_PINNED = 12_000;
 
 @Component({
   selector: 'app-depth-chart',
@@ -62,6 +68,7 @@ const BENCH = 'bench';
     Icon,
     HelpButton,
     FormationEditor,
+    AddToPosition,
     ReloadNotice,
   ],
   templateUrl: './depth-chart.html',
@@ -115,6 +122,12 @@ export class DepthChart {
     );
   }
 
+  /** Takes a player off one position, and moves focus to the position's add button since theirs is gone. */
+  protected takeOff(p: Player, slotId: string): void {
+    this.store.move(p.id, slotId, null, 0);
+    this.host.nativeElement.querySelector<HTMLElement>(`[data-drop="${slotId}"] .add-here`)?.focus();
+  }
+
   /** Transfer status as a tag in the list, while it applies: in the save's current season. */
   protected transferLabel(p: Player): string {
     if (!p.transferStatus || p.target || this.store.season() !== this.store.baseSeason()) return '';
@@ -146,21 +159,32 @@ export class DepthChart {
     return left === 1 ? 'Ends this season' : `${left} years left`;
   }
 
-  /** Alt (Option) is down: a drop adds cover instead of moving. */
+  /** Alt (Option) is down: a drop does the opposite of the Drag adds cover switch. */
   protected readonly altHeld = signal(false);
   /** The drag in progress, kept up to date by the drag directive. */
   protected readonly drag = signal<PlanDragState | null>(null);
   protected readonly dragged = computed(() => this.store.byId().get(this.drag()?.id ?? '') ?? null);
   /** The drag will add cover when dropped on another position: only for a player who has a place. */
   protected readonly copying = computed(
-    () => !!this.drag()?.from && (this.store.coverMode() || this.altHeld()),
+    () => !!this.drag()?.from && this.store.coverMode() !== this.altHeld(),
   );
 
   constructor() {
     // The dragged copy lives outside this component, so mark the page for its plus badge.
     const root = inject(DOCUMENT).documentElement;
     effect(() => root.classList.toggle('drag-copy', this.copying()));
+    effect((onCleanup) => {
+      const says = this.store.notice();
+      this.store.undo();
+      this.freshNotice.set(!!says);
+      if (!says) return;
+      const timer = setTimeout(() => this.freshNotice.set(false), NOTICE_PINNED);
+      onCleanup(() => clearTimeout(timer));
+    });
   }
+
+  /** The notice is pinned to the foot of the screen at first, then goes back to its line under the pitch. */
+  protected readonly freshNotice = signal(false);
 
   /** What letting go now would do to the position under the pointer. */
   protected readonly landing = computed(() => {
@@ -215,9 +239,9 @@ export class DepthChart {
     [...this.store.formation().slots].sort((a, b) => a.y - b.y || a.x - b.x),
   );
 
-  /** Each formation row gets its share of the pitch (~18.5%); keep the deepest card inside it. */
+  /** Tall enough that the deepest card still clears the one below it, wherever two rows are closest. */
   protected readonly pitchMin = computed(() =>
-    Math.round((34 + this.store.tiers() * 28 + 10) / (this.store.formation().rowShare ?? 0.185)),
+    Math.round((CARD_HEAD + this.store.tiers() * 28 + 4) / closestRows(this.store.formation())),
   );
 
   /** Edit the current custom formation, or start a new one from the current preset. */
@@ -345,10 +369,22 @@ export class DepthChart {
     }
     const current = this.store.plan().slots[to] ?? [];
     if (from === to && this.store.placeIn(current, id, index).ids.indexOf(id) === current.indexOf(id)) return;
-    // Alt (Option on a Mac) or the cover switch copies a placed player instead of moving them.
-    const copy = this.store.coverMode() || altKey;
+    // The cover switch copies a placed player instead of moving them; Alt (Option on a Mac) swaps the two.
+    const copy = this.store.coverMode() !== altKey;
     this.store.move(id, from, to, index, copy && !!from && from !== to);
   }
+}
+
+/** The smallest vertical gap between two cards where one can cover the other, as a share of the pitch. */
+function closestRows({ slots, rowShare = 0.185 }: Formation): number {
+  let share = rowShare;
+  for (const a of slots) {
+    for (const b of slots) {
+      // Cards are at most a quarter of the pitch wide.
+      if (b.y > a.y && Math.abs(a.x - b.x) < 25) share = Math.min(share, (b.y - a.y) / 100);
+    }
+  }
+  return share;
 }
 
 function readView(): DepthView {

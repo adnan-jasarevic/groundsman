@@ -846,7 +846,7 @@ input {
   align-items: baseline;
   gap: 6px;
   min-height: 30px;
-  padding: 6px 9px 5px;
+  padding: 6px 30px 5px 9px;
   border-bottom: 1px solid var(--raise);
   font: 700 16px/1 var(--cond);
   letter-spacing: 0.03em;
@@ -859,16 +859,16 @@ input {
   color: var(--chalk-3);
 }
 
-/* Custom formations: the position name stays on one line, so crowded rows keep their height. */
-.slot.custom .slot-head > span:first-child {
+/* The position name stays on one line, so every card in a row keeps its height. */
+.slot-head > span:first-child {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.slot.custom .slot-head > .tag,
-.slot.custom .slot-head > .depth {
+.slot-head > .tag,
+.slot-head > .depth {
   flex: none;
 }
 
@@ -888,6 +888,123 @@ input {
   color: var(--earth-text);
 }
 
+/* Column headings. After the shared grid, so its row can be shorter. */
+.slot .card-cols {
+  min-height: 17px;
+  padding-top: 2px;
+  font: 500 11.5px/1 var(--cond);
+  letter-spacing: 0.01em;
+  text-align: right;
+  white-space: nowrap;
+  color: var(--chalk-3);
+}
+
+.card-cols .contract {
+  padding-right: 3px;
+}
+
+/* Add a player: in the card's top corner. */
+.add-here {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--chalk-2);
+  cursor: pointer;
+}
+
+.add-here:hover {
+  background: var(--line);
+  color: var(--chalk);
+}
+
+.dl-group .add-here {
+  top: 1px;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+}
+
+.tier {
+  position: relative;
+}
+
+/* Take a player off: takes the tier number's place while the row is in use. */
+.take-off {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: grid;
+  place-items: center;
+  width: 21px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--chalk-2);
+  cursor: pointer;
+  opacity: 0;
+}
+
+.tier:is(:hover, :focus-within) .take-off,
+.tier:has(.selected) .take-off {
+  opacity: 1;
+}
+
+.tier:is(:hover, :focus-within) .chip :is(.t, .ts, .name > .icon),
+.tier:has(.selected) .chip :is(.t) {
+  visibility: hidden;
+}
+
+.take-off:hover {
+  color: var(--red-text);
+}
+
+:is(.dragging, .drag-shield) .take-off {
+  display: none;
+}
+
+/* An open tier is a way in too. */
+.empty .open,
+.dl-empty .open {
+  display: flex;
+  align-items: center;
+  grid-column: 2 / -1;
+  align-self: stretch;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.add-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--chalk-2);
+  opacity: 0;
+}
+
+:is(.empty, .dl-empty):hover .add-word,
+.open:focus-visible .add-word {
+  opacity: 1;
+}
+
+/* No hover on touch screens: the ways in and out are always there. */
+@media (hover: none) {
+  .add-word {
+    opacity: 1;
+  }
+}
+
 .tiers {
   display: grid;
   min-height: 27px;
@@ -899,8 +1016,9 @@ input {
   border-top: 1px solid var(--raise);
 }
 
-/* One tier: tier, name, age, ability, potential and contract in fixed columns. */
+/* One tier: tier, name, age, ability, potential and contract in fixed columns, with headings above. */
 .chip,
+.card-cols,
 .empty {
   display: grid;
   grid-template-columns: 9px minmax(0, 1fr) 17px 21px var(--pot-w, 21px) var(--year-w, 35px);
@@ -1185,7 +1303,7 @@ input {
   justify-content: space-between;
   gap: 12px;
   margin: 0;
-  padding: 9px 12px 7px;
+  padding: 9px 46px 7px 12px;
   border-bottom: 1px solid var(--line);
   font: 700 17px/1.1 var(--cond);
   letter-spacing: 0.02em;
@@ -1450,11 +1568,12 @@ input {
 /* Narrower desktops drop potential from the cards; it stays in the details and the squad. */
 @media (min-width: 761px) and (max-width: 1360px) {
   .chip,
+  .card-cols,
   .empty {
     grid-template-columns: 9px minmax(0, 1fr) 17px 21px 35px;
   }
 
-  .chip .pot {
+  :is(.chip, .card-cols) .pot {
     display: none;
   }
 }
@@ -1463,63 +1582,89 @@ input {
 
 .formation-sheet .fe-body {
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(400px, 1fr) auto;
+  align-content: stretch;
+  gap: 16px;
 }
 
+/* A small copy of the depth chart's pitch, attack at the top. */
 .fe-grid {
+  position: relative;
   display: grid;
-  gap: 6px;
+  grid-template-rows: repeat(6, minmax(0, 1fr));
+  max-height: 640px;
   margin: 0;
-  padding: 14px;
+  padding: 18px 14px;
   border: 0;
   border-radius: 8px;
-  background: repeating-linear-gradient(180deg, var(--pitch-a) 0 16.66%, var(--pitch-b) 16.66% 33.33%);
+  background: repeating-linear-gradient(180deg, var(--pitch-a) 0 10%, var(--pitch-b) 10% 20%);
 }
 
-.fe-grid > legend {
-  float: left;
-  width: 100%;
-  margin-bottom: 8px;
-  padding: 0;
-  font: 600 12px var(--cond);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--chalk-2);
+.fe-grid .markings {
+  inset: 10px;
+  width: calc(100% - 20px);
+  height: calc(100% - 20px);
+  pointer-events: none;
+}
+
+/* The depth chart's own markings are hidden on phones; these stay. */
+.formation-sheet .markings {
+  display: block;
 }
 
 .fe-row {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 6px;
 }
 
+/* The whole cell can be pressed; only the plate inside it is drawn. */
 .fe-cell {
   display: grid;
   place-items: center;
-  min-height: 40px;
   padding: 0 4px;
-  border: 1.5px dashed rgb(239 236 226 / 30%);
+  border: 0;
   border-radius: 6px;
-  background: transparent;
-  font: 600 14px var(--cond);
-  letter-spacing: 0.02em;
+  background: none;
   color: var(--chalk-2);
   cursor: pointer;
 }
 
-.fe-cell:not(:disabled):hover {
-  border-color: var(--chalk-2);
+.fe-cell > span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 84px;
+  height: 34px;
+  border-radius: 6px;
+  font: 600 14px/1 var(--cond);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s;
+}
+
+.fe-cell:not(:disabled, .fe-gk):hover > span {
+  background: rgb(16 26 20 / 55%);
   color: var(--chalk);
 }
 
-.fe-cell[aria-pressed='true'] {
-  border: 1.5px solid var(--chalk);
+.fe-cell[aria-pressed='true'] > span,
+.fe-gk > span {
   background: var(--chalk);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.fe-cell[aria-pressed='true']:hover > span {
+  background: #fff;
   color: var(--ink);
 }
 
+/* All ten are placed: the rest step back until one is taken off. */
 .fe-cell:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+  color: rgb(239 236 226 / 55%);
+  cursor: default;
 }
 
 .fe-gk {
@@ -1527,7 +1672,22 @@ input {
   cursor: default;
 }
 
+.fe-gk > span {
+  background: var(--shell);
+  color: var(--chalk-2);
+}
+
+.fe-shape {
+  font: 600 20px/1 var(--cond);
+  letter-spacing: 0.03em;
+  color: var(--chalk);
+}
+
 .fe-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
   margin: 0;
   font: 500 14px var(--ui);
   color: var(--chalk-2);
@@ -1535,11 +1695,12 @@ input {
 
 /* Cards in a crowded row of a custom formation drop potential, like narrow screens do. */
 :where(.tight) .chip,
+:where(.tight) .card-cols,
 :where(.tight) .empty {
   grid-template-columns: 9px minmax(0, 1fr) 17px 21px 35px;
 }
 
-.tight .chip .pot {
+.tight :is(.chip, .card-cols) .pot {
   display: none;
 }
 
@@ -1569,6 +1730,7 @@ input {
   }
 
   .chip,
+  .card-cols,
   .empty {
     column-gap: 3px;
     padding-left: 7px;
@@ -1592,14 +1754,14 @@ input {
   font-size: 13px;
 }
 
-:is(.slot, .tier):has(.pot.range) :is(.chip, .empty) {
+:is(.slot, .tier):has(.pot.range) :is(.chip, .card-cols, .empty) {
   --pot-w: 37px;
 }
 
 /* On narrow cards that still show potential, shorter contract years pay for it. */
 @media (min-width: 1361px) {
   @container card (min-width: 170.1px) and (max-width: 240px) {
-    :is(.slot, .tier):has(.pot.range) :is(.chip, .empty) {
+    :is(.slot, .tier):has(.pot.range) :is(.chip, .card-cols, .empty) {
       --year-w: 22px;
     }
 
@@ -1616,6 +1778,7 @@ input {
 /* Contract years shorten to ’28, and a target is told by its icon alone. */
 @container card (max-width: 170px) {
   .chip,
+  .card-cols,
   .empty {
     grid-template-columns: 9px minmax(0, 1fr) 17px 21px 22px;
     padding-right: 3px;
@@ -1626,6 +1789,7 @@ input {
   }
 
   .chip .pot,
+  .card-cols .pot,
   .chip .century,
   .chip.target .contract {
     display: none;
@@ -1639,7 +1803,7 @@ input {
     padding: 0;
   }
 
-  .slot.custom .slot-head .later {
+  .slot-head .later {
     display: none;
   }
 }
@@ -1647,11 +1811,12 @@ input {
 /* Narrower still, age goes as well; it stays in the details and the squad. */
 @container card (max-width: 155px) {
   .chip,
+  .card-cols,
   .empty {
     grid-template-columns: 9px minmax(0, 1fr) 21px 22px;
   }
 
-  .chip .age {
+  :is(.chip, .card-cols) .age {
     display: none;
   }
 }
@@ -1982,9 +2147,9 @@ input {
 }
 
 .btn.ghost.cover-mode[aria-pressed='true'] {
-  background: var(--chalk);
-  border-color: var(--chalk);
-  color: var(--ink);
+  background: var(--turf-a);
+  border-color: var(--turf-a);
+  color: var(--chalk);
 }
 
 .notice {
@@ -1994,6 +2159,23 @@ input {
   min-height: 22px;
   font-size: 13px;
   color: var(--chalk-2);
+}
+
+/* Just said: held at the foot of the screen, so Undo is in view wherever the change was made. */
+.notice.fresh {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  justify-self: center;
+  width: max-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 9px 14px;
+  border-radius: 6px;
+  background: var(--shell);
+  box-shadow: 0 0 0 1px var(--chalk-3), 0 12px 24px -8px rgb(0 0 0 / 60%);
+  font-size: 14px;
+  color: var(--chalk);
 }
 
 
@@ -2823,6 +3005,29 @@ input {
   resize: vertical;
 }
 
+.how-to {
+  width: min(720px, 100%);
+}
+
+.how-to h2 {
+  margin-bottom: 8px;
+  font: 600 18px/1.2 var(--cond);
+  letter-spacing: 0.01em;
+}
+
+.how-to ol {
+  display: grid;
+  gap: 6px;
+  max-width: 70ch;
+  margin: 0;
+  padding-left: 20px;
+  color: var(--chalk-2);
+}
+
+.how-to li::marker {
+  color: var(--chalk-3);
+}
+
 .how {
   width: min(720px, 100%);
   font-size: 13px;
@@ -3611,6 +3816,49 @@ dialog.confirm::backdrop {
 
   .bench-dock {
     bottom: calc(68px + env(safe-area-inset-bottom));
+  }
+
+  .notice.fresh {
+    bottom: calc(70px + env(safe-area-inset-bottom));
+  }
+
+  /* Room for a thumb: the way off is a column of its own at the end of the row. */
+  .pitch .tier {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 40px;
+  }
+
+  .pitch .take-off {
+    position: static;
+    width: 40px;
+    min-height: 38px;
+    opacity: 1;
+  }
+
+  .pitch .tier .chip :is(.t, .ts, .name > .icon) {
+    visibility: visible;
+  }
+
+  .pitch .tier .chip,
+  .pitch .empty {
+    min-height: 38px;
+  }
+
+  .pitch .slot .card-cols {
+    padding-right: 45px;
+  }
+
+  .pitch .slot-head {
+    min-height: 38px;
+    padding: 10px 44px 6px 9px;
+  }
+
+  .pitch .add-here,
+  .dl-group .add-here {
+    top: 0;
+    right: 0;
+    width: 40px;
+    height: 38px;
   }
 
   /* No Alt key on a phone. */
