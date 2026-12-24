@@ -2,6 +2,10 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0 were numbered afterwards from the project's history.
 
+## 0.8.2 - 2026-12-24
+
+- Squad exports whose column headers are in a different order from the players, such as reversed, can be imported. The preview says when the headers were lined up.
+
 ## 0.8.1 - 2026-12-23
 
 - When part of the app can't load, usually because of an update, a message says so and offers to reload.

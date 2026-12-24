@@ -80,6 +80,21 @@ describe('Import from FM', () => {
     expect(el.querySelector('.rail-import')?.classList.contains('on')).toBe(true);
   });
 
+  it('says when it had to line up the headers', async () => {
+    const { fixture, el } = await open('/import');
+    (el.querySelector('.paste .text-btn') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    const box = el.querySelector('textarea')!;
+    box.value = toFmText([...FICTIONAL_HEADERS].reverse(), FICTIONAL_ROWS);
+    box.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    (el.querySelector('.paste .btn') as HTMLButtonElement).click();
+    await fixture.whenStable();
+
+    expect(el.querySelector('.file-chip')?.textContent).toContain('8 players');
+    expect(el.querySelector('.import-problems li')?.textContent).toContain('lined them up');
+  });
+
   it('explains what is wrong with an export it cannot use', async () => {
     const { fixture, el } = await open('/import');
     (el.querySelector('.paste .text-btn') as HTMLButtonElement).click();
