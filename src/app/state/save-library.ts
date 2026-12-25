@@ -1,13 +1,13 @@
 import { computed, Injectable, signal } from '@angular/core';
 import { GameVersion, SaveFile } from '../domain/models';
 import { BackupEntry, localDate } from './backup';
+import { padOpen, storageAvailable } from './browser-storage';
 import {
   Library,
   readLibrary,
   readPlans,
   readSave,
   removeSave,
-  storageAvailable,
   storageBytes,
   StoredPlans,
   writeLibrary,
@@ -71,6 +71,14 @@ export class SaveLibrary {
     return save ? { save, plans: readPlans(id) } : null;
   }
 
+  /** Reads it all again. This tab's open save stays the open one, whatever another tab opened since. */
+  reload(openId: string | null): void {
+    const library = readLibrary();
+    const activeId = openId && library.ids.includes(openId) ? openId : library.activeId;
+    this.library.set({ ...library, activeId });
+    this.summaries.set(this.readSummaries());
+  }
+
   setActive(id: string): void {
     this.commit({ ...this.library(), activeId: id });
   }
@@ -126,6 +134,8 @@ export class SaveLibrary {
 
   /** Remembers whether the last write landed, so the screens can say when it didn't. */
   private report(ok: boolean): boolean {
+    // On the tutorial's scratch pad: says nothing about what the browser stores.
+    if (padOpen()) return ok;
     this.writes.update((n) => n + 1);
     if (ok) {
       if (this.problem() === 'full') this.problem.set(null);

@@ -18,6 +18,10 @@ describe('Import from FM', () => {
 
   beforeEach(() => {
     localStorage.clear();
+    // jsdom has no modal dialogs, and the tutorial is offered in one.
+    HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+      this.open = true;
+    };
     TestBed.configureTestingModule({
       imports: [App],
       providers: [provideRouter(routes), { provide: SAVE, useValue: null }],

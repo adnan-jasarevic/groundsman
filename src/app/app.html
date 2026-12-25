@@ -67,4 +67,9 @@
 } @error {
   @if (help.topic() !== null) { <app-reload-notice (dismissed)="help.close()" /> }
 }
+@defer (when tutorial.needed()) {
+  <app-tutorial />
+} @error {
+  @if (tutorial.playing()) { <app-reload-notice (dismissed)="tutorial.playing.set(null)" /> }
+}
 @if (missing.url(); as url) { <app-reload-notice [url]="url" (dismissed)="missing.url.set(null)" /> }

@@ -12,6 +12,8 @@ import { Icon } from '../ui/icon';
 import { SCREEN_HELP } from './help-content';
 import { HelpStore } from './help-store';
 import { HelpTopicBody } from './help-topic';
+import { PARTS } from '../tutorial/parts';
+import { TutorialStore } from '../tutorial/tutorial-store';
 
 /** Help for the current screen, in a sheet from the right like the player editor. */
 @Component({
@@ -38,6 +40,9 @@ import { HelpTopicBody } from './help-topic';
           <a class="btn" routerLink="/guide" [fragment]="t.id" (click)="help.close()">
             Read the full guide<app-icon name="arrow" />
           </a>
+          <button type="button" class="btn" (click)="play()">
+            {{ part() ? 'Tutorial for this screen' : 'Play the tutorial' }}
+          </button>
         </footer>
       </div>
     }
@@ -50,6 +55,16 @@ export class HelpPanel {
     const id = this.help.topic();
     return id ? (SCREEN_HELP[id] ?? null) : null;
   });
+
+  private readonly tutorial = inject(TutorialStore);
+  /** The part of the tutorial about this screen, if there is one yet. */
+  protected readonly part = computed(() => PARTS.find((p) => p.screen === this.topic()?.id));
+
+  protected play(): void {
+    const part = this.part() ?? PARTS[0];
+    this.help.close();
+    this.tutorial.play({ part: part.id, returnTo: '.topbar .help-btn' });
+  }
 
   constructor() {
     effect(() => {

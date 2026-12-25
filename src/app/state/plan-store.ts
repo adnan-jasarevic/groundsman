@@ -4,6 +4,7 @@ import {
   inject,
   Injectable,
   InjectionToken,
+  linkedSignal,
   signal,
 } from '@angular/core';
 import { DEV_SAVE } from '../data/dev-save';
@@ -27,7 +28,8 @@ import {
   shortName,
 } from '../domain/projection';
 import { firstOpen, fitTiers, isGap, playersOf, putAt, trimTiers, without } from '../domain/tiers';
-import { localDate } from './backup';
+import { BackupEntry, localDate } from './backup';
+import { getItem, setItem } from './browser-storage';
 import { SaveLibrary } from './save-library';
 import { readPlans, StoredPlans } from './save-storage';
 
@@ -84,7 +86,7 @@ export class PlanStore {
 
   readonly selectedId = signal<string | null>(null);
   /** When on, dragging a player to another position adds them as cover instead of moving them. Remembered in this browser. */
-  readonly coverMode = signal(readCoverMode());
+  readonly coverMode = linkedSignal(() => readCoverMode());
   /** Polite announcement for screen readers and the inline notice line. */
   readonly notice = signal('');
   /** The notice was just said: screens keep it and its Undo in view for a while. */
@@ -360,11 +362,7 @@ export class PlanStore {
 
   setCoverMode(on: boolean): void {
     this.coverMode.set(on);
-    try {
-      localStorage.setItem(COVER_KEY, on ? 'on' : 'off');
-    } catch {
-      // Private mode: the choice lasts for this visit.
-    }
+    setItem(COVER_KEY, on ? 'on' : 'off');
   }
 
   /** A position's tiers with a player put in at one, and who that pushes out once the card is full. */
@@ -502,6 +500,19 @@ export class PlanStore {
     this.library.setActive(id);
     this.open(entry.save, entry.plans);
     this.say(`Switched to ${entry.save.name}`);
+  }
+
+  /**
+   * Reads everything from the browser again and opens a save: this one, or the last one used
+   * if it's gone. One that was never in the list, such as the development squad, comes along as `unlisted`.
+   */
+  reopen(id: string | null, unlisted: BackupEntry | null = null): void {
+    this.library.reload(id);
+    const active = this.library.activeId();
+    const entry = unlisted ?? (active ? this.library.entry(active) : null);
+    this.editing.set(null);
+    this.editingFormation.set(null);
+    this.open(entry?.save ?? null, entry?.plans ?? null);
   }
 
   rename(id: string, name: string): void {
@@ -716,11 +727,7 @@ const COVER_KEY = 'groundsman.dragAddsCover';
 
 /** On unless the user has switched it off. */
 function readCoverMode(): boolean {
-  try {
-    return localStorage.getItem(COVER_KEY) !== 'off';
-  } catch {
-    return true;
-  }
+  return getItem(COVER_KEY) !== 'off';
 }
 
 /** A stored plan without ids that no longer belong to anyone, so tiers count only people. */
