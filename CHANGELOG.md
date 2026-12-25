@@ -2,37 +2,21 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0 were numbered afterwards from the project's history.
 
-## 0.11.0 - 2026-12-25
-
-- Groundsman has a new look: a freshly mown and marked pitch, football shirts, and clearer type and colours on every screen.
-- Its shirts can be 1 per position with the names below it, 1 per player, or left out for text only. The grass can be mown in stripes or checks.
-- On a phone, the depth chart is a whole pitch with the names on it. Tap a position to see it in full underneath.
-- Every position keeps its lines in the same order: name, ability, age, potential and contract. Names are never cut off on the pitch.
-- On phones the squad table fits the screen, and the save menu no longer runs off its edge.
-- Settings, behind the gear, has themes. Besides Groundsman there are Tactics Board, with marker pens on white, Old School, with chalk on slate, and Under the Lights, with bright markers on black.
-- Those three draw the depth chart with magnets: 1 per position with the names below it, or 1 per player with the backups beside the starter or under them.
-- On those three, names on the pitch and the lettering in the rest of the app can each be Handwritten or Plain, which is easier to read.
-- Picking a theme tries it on every screen first. It is kept in this browser once you choose to use it.
-- After an update, a window shows what's new since you were last here. Version history, at the end of the Guide, lists every version.
-
-## 0.10.0 - 2026-12-25
-
-- A tier can be left open above others, such as no starter but a backup and a 3rd choice: drop a player on a lower open tier, or pick that tier under Move. Adding a player fills the open tier first, and a position without a starter is flagged.
-- Lowering the depth closes open tiers before anyone goes to the bench, and can be undone.
-- Players can be removed from the squad straight from their row, with Undo.
-- Targets can be added to the shortlist from the depth chart.
-- The depth chart explains dragging, adding and removing until you've read it once, and says that your lineup is saved as you change it.
-
 ## 0.9.0 - 2026-12-25
 
-- Every position has a + that lists who could play there, best fit first. An open tier opens the same list.
-- A − beside a player's name takes them off that position.
-- Pitch cards have column headings: age, ability, potential and the year the contract ends.
-- Dragging a player to another position now adds them as cover by default. Switch it off, or hold Alt (Option on a Mac), to move them instead. The choice is remembered.
+- Groundsman has a new look: a freshly mown and marked pitch, football shirts, and clearer type and colours on every screen. Shirts can be 1 per position, 1 per player, or left out for text only, and the grass can be mown in stripes or checks.
+- Settings, behind the gear, has three more themes: Tactics Board, with marker pens on white, Old School, with chalk on slate, and Under the Lights, with bright markers on black. You try a theme on every screen before you choose it.
+- Those three draw the depth chart with magnets: 1 per position, or 1 per player with the backups beside the starter or under them. Lettering can be Handwritten or Plain, on the pitch and in the rest of the app separately.
+- Every position has a + that lists who could play there, best fit first. A − beside a player's name takes them off that position.
+- Dragging a player to another position now adds them as cover by default. Switch it off, or hold Alt (Option on a Mac), to move them instead.
+- A tier can be left open above others, such as no starter but a backup and a 3rd choice. A position without a starter is flagged, and lowering the depth closes open tiers before anyone goes to the bench.
 - What just changed shows at the foot of the screen with Undo, which now covers moves and removals too.
+- Players can be removed from the squad straight from their row, and targets can be added to the shortlist from the depth chart.
+- Names, ability, age, potential and contract are always in the same order on the pitch. Names are never cut off, and positions no longer overlap in formations with rows close together, such as 3-5-2.
+- On a phone, the depth chart is a whole pitch with the names on it: tap a position to see it in full underneath. The squad table fits the screen, and the save menu no longer runs off its edge.
 - The formation editor is drawn as a pitch and shows the shape in numbers, such as 4-2-3-1.
-- The import screen explains that FM27 needs an export plugin, and how to use one.
-- Cards no longer overlap in formations with rows close together, such as 3-5-2.
+- The depth chart explains dragging, adding and removing until you've read it once, and the import screen explains that FM27 needs an export plugin and how to use one.
+- After an update, a window shows what's new since you were last here. Version history, at the end of the Guide, lists every version.
 
 ## 0.8.2 - 2026-12-24
 

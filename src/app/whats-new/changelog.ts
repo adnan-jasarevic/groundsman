@@ -43,12 +43,12 @@ export function parseChangelog(markdown: string): Release[] {
 /** Every version, newest first. */
 export const RELEASES: readonly Release[] = parseChangelog(text);
 
-/** The last version before the new look, for people whose last visit isn't known. */
-const BEFORE_THEMES = '0.10.0';
+/** The last version that didn't note what was seen, for people whose last visit isn't known. */
+const LAST_UNNOTED = '0.8.2';
 
 /** What to show someone who last saw `since`. */
 export function releasesSince(since: string | null, all = RELEASES): readonly Release[] {
-  return all.filter((r) => compareVersions(r.version, since ?? BEFORE_THEMES) > 0);
+  return all.filter((r) => compareVersions(r.version, since ?? LAST_UNNOTED) > 0);
 }
 
 /** 25 December 2026. The date is the same wherever it is read. */

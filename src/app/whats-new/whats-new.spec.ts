@@ -109,14 +109,14 @@ describe("What's new", () => {
 
     it('lists every version since the last one seen, newest first', async () => {
       keepSave();
-      localStorage.setItem(SEEN_VERSION_KEY, '0.10.0');
+      localStorage.setItem(SEEN_VERSION_KEY, '0.8.0');
       const { dialog, store } = await openApp();
       expect(dialog()!.open).toBe(true);
       expect(store.open()).toBe(true);
       expect(document.activeElement?.id).toBe('news-title');
       const expected = RELEASES.slice(
         0,
-        RELEASES.findIndex((r) => r.version === '0.10.0'),
+        RELEASES.findIndex((r) => r.version === '0.8.0'),
       );
       const headings = [...dialog()!.querySelectorAll('h3')].map((h) => h.textContent);
       expect(headings.length).toBe(expected.length);
