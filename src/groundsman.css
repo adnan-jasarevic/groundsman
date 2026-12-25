@@ -555,20 +555,6 @@
 }
 
 @media (max-width: 760px) {
-  [data-shirts] .slot .tier .chip .nm {
-    max-width: none;
-    font-size: clamp(12.5px, 100cqi / (var(--len) * 0.5), 16px);
-  }
-
-  [data-shirts] .slot .tier .chip[data-tier='starter'] .nm {
-    font-size: clamp(12.5px, 100cqi / (var(--len) * 0.5), 17px);
-  }
-
-  [data-shirts] .pitch .chip.long .nm {
-    overflow: visible;
-    letter-spacing: -0.03em;
-  }
-
   [data-shirts] .pitch-wrap {
     padding: 6px;
   }
@@ -637,41 +623,9 @@
   }
 }
 
-@media (min-width: 761px) and (max-width: 1100px) {
-  /* Four seasons beside the menu, without scrolling sideways. */
-  [data-shirts] .tl-wrap {
-    padding-inline: 12px;
-  }
-
-  [data-shirts] .tl-grid {
-    min-width: 0;
-  }
-
-  [data-shirts] .tl-grid :is(th, td) {
-    padding-inline: 5px;
-  }
-
-  [data-shirts] .tl-grid .tl-pos {
-    width: 104px;
-  }
-
-  [data-shirts] .tl-cell {
-    padding-inline: 4px;
-  }
-
+@media (min-width: 761px) and (max-width: 1180px) {
   [data-shirts] .tl-line {
-    grid-template-columns: 9px minmax(0, 1fr) 16px 20px auto;
-    gap: 3px;
     font-size: 14px;
-  }
-
-  [data-shirts] .tl-nm {
-    white-space: normal;
-  }
-
-  [data-shirts] .tl-yr {
-    padding: 0 3px;
-    font-size: 13px;
   }
 }
 

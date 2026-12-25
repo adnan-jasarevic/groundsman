@@ -54,7 +54,7 @@ describe('Shortlist', () => {
     expect(rows.length).toBe(3);
     expect(rows[0]).toContain('Luca Haddad');
     expect(rows[0]).toContain('Dunmore Rovers');
-    expect(rows[0]).toMatch(/at D \(C\) (left|right)$/);
+    expect(rows[0]).toMatch(/at D \((CL|CR)\)$/);
   });
 
   it('shows where the selected target fits and who he pushes down', async () => {

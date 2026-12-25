@@ -213,7 +213,7 @@
             <tbody>
               @for (row of cover(); track row.id) {
                 <tr>
-                  <th scope="row">{{ row.code.main }}@if (row.code.side) { ({{ row.code.side }})}</th>
+                  <th scope="row">{{ row.label }}</th>
                   @for (n of row.counts; track $index) {
                     <td [attr.data-n]="n > 1 ? null : n"><span>{{ n }}</span></td>
                   }
@@ -313,7 +313,7 @@
   <section class="dl-group" [class.worn]="store.wornSlots().has(slot.id)" [attr.aria-label]="store.slotLabel(slot.id)"
     [attr.data-drop]="slot.id" [attr.data-fit]="fit(slot)?.level" [class.over]="landing()?.slotId === slot.id">
     <h2 class="dl-head">
-      <span>{{ label[slot.position] }}@if (twin(slot); as t) { <span class="twin"> {{ t }}</span> }</span>
+      <span>{{ store.slotLabel(slot.id) }}</span>
       @if (fit(slot); as f) {
         <span class="fit">{{ f.text }}</span>
       } @else if (store.wornSlots().get(slot.id); as worn) {

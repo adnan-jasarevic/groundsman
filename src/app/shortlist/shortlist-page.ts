@@ -81,7 +81,7 @@ interface TargetView {
   potential: string;
   /** Year their contract with their club ends. */
   year: string;
-  /** "2nd at DM left", or why he fits nowhere. */
+  /** "2nd at DM (L)", or why he fits nowhere. */
   fit: string;
   fits: FitView[];
   /** Positions that don't count here, said plainly. */

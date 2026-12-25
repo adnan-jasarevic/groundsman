@@ -38,19 +38,17 @@ describe('Depth chart position cards', () => {
 
   it('shows each tier as figures: tier, name, age, ability, potential and contract', async () => {
     const { el } = await open();
-    const rows = [...card(el, 'D (C) right').querySelectorAll('.chip')].map((c) =>
+    const rows = [...card(el, 'D (CR)').querySelectorAll('.chip')].map((c) =>
       [...c.querySelectorAll('span:not(.icon, .century)')].map((s) => s.textContent!.trim()),
     );
     expect(rows[0]).toEqual(['1', 'Hallström', '33', '3.0', '3.0', '2027']);
-    expect(card(el, 'D (C) right').querySelector('.chip .age.old')).not.toBeNull();
+    expect(card(el, 'D (CR)').querySelector('.chip .age.old')).not.toBeNull();
     expect(el.querySelector('app-stars')).toBeNull();
   });
 
   it('says how deep a position is now and two seasons on', async () => {
     const { el } = await open();
-    expect(card(el, 'ST (C)').querySelector('.depth')!.textContent!.trim()).toBe(
-      '3 deep · 2 in 28/29',
-    );
+    expect(card(el, 'ST').querySelector('.depth')!.textContent!.trim()).toBe('3 deep · 2 in 28/29');
     expect(card(el, 'AM (L)').querySelector('.depth.thin')!.textContent!.trim()).toBe(
       '2 deep · 1 in 28/29',
     );
@@ -69,7 +67,7 @@ describe('Depth chart position cards', () => {
   it('takes a player off a position from their row, with undo', async () => {
     const { el, fixture } = await open();
     const before = [...store.plan().slots['st']];
-    card(el, 'ST (C)').querySelector<HTMLButtonElement>('.take-off')!.click();
+    card(el, 'ST').querySelector<HTMLButtonElement>('.take-off')!.click();
     await fixture.whenStable();
     expect(store.plan().slots['st']).toEqual(before.slice(1));
     expect(store.notice()).toBe('R. Castellano moved to the bench');
@@ -211,7 +209,7 @@ describe('Depth chart position cards', () => {
     store.applyImport({ ...mine, id: 'sold', players }, [], true);
     store.setSeason(2027);
     const { el, fixture } = await open();
-    const said = card(el, 'ST (C)').querySelector('.chip')!.getAttribute('aria-label')!;
+    const said = card(el, 'ST').querySelector('.chip')!.getAttribute('aria-label')!;
     expect(said).toContain('no longer at the club');
     expect(said).not.toContain('contract ended');
     const list = el.querySelector<HTMLInputElement>('.view-switch input[value="list"]')!;
@@ -237,7 +235,7 @@ describe('Depth chart position cards', () => {
       const groups = [...el.querySelectorAll('section.dl-group')].map((g) =>
         g.getAttribute('aria-label'),
       );
-      expect(groups[0]).toBe('ST (C)');
+      expect(groups[0]).toBe('ST');
       expect(groups.length).toBe(store.formation().slots.length);
       expect(localStorage.getItem('groundsman.depthView')).toBe('list');
     });
@@ -254,7 +252,7 @@ describe('Depth chart position cards', () => {
     it('reorders with the up and down buttons and benches with the bench button', async () => {
       const { el, fixture } = await openList();
       const [first, second] = store.plan().slots['st'];
-      const group = el.querySelector('section.dl-group[aria-label="ST (C)"]')!;
+      const group = el.querySelector('section.dl-group[aria-label="ST"]')!;
       group.querySelector<HTMLButtonElement>('.dl-row button[aria-label$=" down"]')!.click();
       await fixture.whenStable();
       expect(store.plan().slots['st'].slice(0, 2)).toEqual([second, first]);
@@ -306,7 +304,7 @@ describe('Depth chart position cards', () => {
       expect(target.querySelector('.landing .nm')!.textContent).toBe('Castellano');
       expect(target.querySelector('.fate')!.textContent).toBe('Backup · T. Rahman to the bench');
       expect(target.querySelectorAll('[data-places] > *').length).toBe(store.tiers());
-      expect(card(el, 'ST (C)').querySelector('.lifted .nm')!.textContent).toBe('Castellano');
+      expect(card(el, 'ST').querySelector('.lifted .nm')!.textContent).toBe('Castellano');
       expect(store.plan().slots).toEqual(before);
     });
 
@@ -326,7 +324,7 @@ describe('Depth chart position cards', () => {
 
     it('says when a drop would change nothing', async () => {
       const { el } = await dragging(store.plan().slots['st'][1], 'st', 'st', 1);
-      expect(card(el, 'ST (C)').querySelector('.fate')!.textContent).toBe('Stays as backup');
+      expect(card(el, 'ST').querySelector('.fate')!.textContent).toBe('Stays as backup');
     });
 
     it('says so when the drop adds cover, and leaves the player where they were', async () => {
@@ -339,8 +337,8 @@ describe('Depth chart position cards', () => {
 
     it('marks the positions the player knows', async () => {
       const { el } = await dragging(store.plan().slots['st'][0], 'st', 'st', 0);
-      expect(card(el, 'ST (C)').getAttribute('data-fit')).toBe('good');
-      expect(card(el, 'ST (C)').querySelector('.fit')!.textContent).toBe('Natural');
+      expect(card(el, 'ST').getAttribute('data-fit')).toBe('good');
+      expect(card(el, 'ST').querySelector('.fit')!.textContent).toBe('Natural');
       expect(card(el, 'GK').getAttribute('data-fit')).toBe('none');
     });
   });

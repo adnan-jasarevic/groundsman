@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { Player, POSITION_LABEL, RuleSet } from '../domain/models';
+import { Player, RuleSet } from '../domain/models';
 import {
   activeTiers,
   ageAt,
@@ -54,7 +54,6 @@ interface Cell {
 interface Row {
   id: string;
   label: string;
-  twin: string;
   /** The current starter, shown under the position on phones. */
   starter: string;
   cells: Cell[];
@@ -143,12 +142,10 @@ export class TimelinePage {
       .sort((a, b) => a.y - b.y || a.x - b.x)
       .map((slot) => {
         const ids = this.store.plan().slots[slot.id] ?? [];
-        const label = POSITION_LABEL[slot.position];
         const cells = this.cells(ids);
         return {
           id: slot.id,
-          label,
-          twin: this.store.slotLabel(slot.id).slice(label.length).trim(),
+          label: this.store.slotLabel(slot.id),
           starter: cells[0].tiers.length ? (cells[0].tiers[0]?.name ?? openText(0)) : '',
           cells: cells.map((c) => ({
             ...c,

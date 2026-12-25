@@ -22,6 +22,7 @@ import {
   PositionCode,
   TRANSFER_STATUS_LABEL,
 } from '../domain/models';
+import { slotCode } from '../domain/formations';
 import {
   ageAt,
   contractState,
@@ -50,14 +51,6 @@ import { PlayerDetail } from './player-detail';
 
 type DepthView = 'pitch' | 'list';
 const VIEW_KEY = 'groundsman.depthView';
-
-const SIDE_SHORT: Record<string, string> = {
-  left: 'L',
-  'centre-left': 'CL',
-  centre: 'C',
-  'centre-right': 'CR',
-  right: 'R',
-};
 
 /** One row of a card: a player, or an open tier. */
 interface TierRow {
@@ -108,7 +101,6 @@ export class DepthChart implements OnDestroy {
   protected readonly customs = computed(() => this.store.formations().filter((f) => f.custom));
   protected readonly tierChoices = Array.from({ length: MAX_TIERS - MIN_TIERS + 1 }, (_, i) => MIN_TIERS + i);
   protected readonly BENCH = BENCH;
-  protected readonly label = POSITION_LABEL;
   protected readonly short = shortName;
   protected readonly rating = rating;
   protected readonly potentialText = potentialText;
@@ -247,11 +239,7 @@ export class DepthChart implements OnDestroy {
 
   /** A position as it fits on a magnet or a shirt: "AM" over "L", "D" over "CL". */
   protected boardCode(slot: FormationSlot): { main: string; side: string } {
-    const [main, place = ''] = POSITION_LABEL[slot.position].replace(')', '').split(' (');
-    const twin = this.twin(slot);
-    const side = SIDE_SHORT[twin] ?? twin;
-    if (!side) return { main, side: main === 'ST' ? '' : place };
-    return { main, side: place === 'C' && main !== 'ST' && side.length === 1 && side !== 'C' ? `C${side}` : side };
+    return slotCode(this.store.formation(), slot);
   }
 
   /** An open tier, where the plus beside it already says it can be filled. */
@@ -362,7 +350,7 @@ export class DepthChart implements OnDestroy {
       const players = this.players(slot);
       return {
         id: slot.id,
-        code: this.boardCode(slot),
+        label: this.store.slotLabel(slot.id),
         counts: this.store
           .seasons()
           .map((season) => players.filter((p) => contractState(p, season, style, this.store.baseSeason()) !== 'left').length),
@@ -415,13 +403,6 @@ export class DepthChart implements OnDestroy {
   /** Values handed to a template have no type of their own. */
   protected readonly asSlot = (slot: FormationSlot) => slot;
   protected tierName = tierName;
-
-  /** "left" / "right" / "centre" for twin positions, shown on the phone list. */
-  protected twin(slot: FormationSlot): string {
-    const side = this.store.slotLabel(slot.id).slice(POSITION_LABEL[slot.position].length).trim();
-    // Custom formations use FM's short side names on the cards: CL, CR.
-    return this.store.formation().custom ? (SIDE_SHORT[side] ?? side) : side;
-  }
 
   /** Accomplished or better; otherwise the one position they play best. */
   protected bestPositions(p: Player): string {

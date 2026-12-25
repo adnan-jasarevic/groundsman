@@ -46,7 +46,7 @@ describe('Season timeline', () => {
 
   it('ages players, colours contracts and drops leavers', async () => {
     const { el } = await open();
-    const cells = row(el, /^D \(C\) right$/).querySelectorAll('td');
+    const cells = row(el, /^D \(CR\)$/).querySelectorAll('td');
 
     const now = cells[0].querySelector('.tl-line.first')!;
     expect(now.querySelector('.tl-nm')!.textContent!.trim()).toBe('M. Hallström');
@@ -85,7 +85,7 @@ describe('Season timeline', () => {
 
   it('marks positions that run out of cover', async () => {
     const { el } = await open();
-    const cells = row(el, /^D \(C\) right$/).querySelectorAll('td');
+    const cells = row(el, /^D \(CR\)$/).querySelectorAll('td');
     expect([...cells].map((c) => c.getAttribute('data-thin'))).toEqual([
       null,
       'no-cover',
@@ -115,7 +115,7 @@ describe('Season timeline', () => {
   it('opens a position on a phone to show the names', async () => {
     const { fixture, el } = await open();
     const button = [...el.querySelectorAll<HTMLButtonElement>('.tl-ph-row')].find(
-      (b) => b.textContent!.includes('right') && b.textContent!.includes('Hallström'),
+      (b) => b.textContent!.includes('D (CR)') && b.textContent!.includes('Hallström'),
     )!;
     expect(
       [...button.querySelectorAll('.tl-ph-n')].map((n) =>

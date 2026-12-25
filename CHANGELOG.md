@@ -4,6 +4,9 @@ Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0
 
 ## 0.9.1 - 2026-12-25
 
+- On phones, cover players are shown by name when you use 1 shirt or magnet per player, and you can drag them on the pitch.
+- Positions are written the same way everywhere, such as D (CR) and DM (L).
+- The season timeline fits narrow windows in every theme, without cutting names off.
 - The 4-4-2 pitch is no longer several screens tall.
 - Updating from an export without Best Pos keeps everyone's Natural positions, and a blank rating keeps the one in your save.
 - Exports that aren't saved as UTF-8 can be read, with a note to check the names when the letters had to be guessed.
