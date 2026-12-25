@@ -331,6 +331,8 @@ export class PlanStore {
   move(playerId: string, from: string | null, to: string | null, index: number, copy = false): void {
     const player = this.byId().get(playerId);
     if (!player) return;
+    // Picked before the formation changed: there is no such position any more.
+    if (to && !this.formation().slots.some((s) => s.id === to)) return;
     const previous = this.plans();
     const undo = () => {
       this.plans.set(previous);

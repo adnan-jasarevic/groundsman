@@ -125,6 +125,103 @@ describe('Depth chart position cards', () => {
     expect(flags).toContain('AM (L) has no starter');
   });
 
+  it('closes its sheets when the page is left, so they are not open on the way back', async () => {
+    const { fixture } = await open();
+    store.openAdd('st', 1);
+    store.editingFormation.set('new');
+    await TestBed.inject(Router).navigateByUrl('/squad');
+    await fixture.whenStable();
+    expect(store.addingTo()).toBeNull();
+    expect(store.addingTier()).toBeNull();
+    expect(store.editingFormation()).toBeNull();
+  });
+
+  it('forgets Alt when the window loses focus, since its release is never seen', async () => {
+    const { el, fixture } = await open();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Alt', altKey: true }));
+    window.dispatchEvent(new Event('blur'));
+    const chart = fixture.debugElement.query(By.directive(DepthChart)).componentInstance;
+    chart.drag.set({ id: 'p21', from: 'st', over: null });
+    await fixture.whenStable();
+    expect(el.querySelector('.drag-hint')!.textContent).toContain('Adding as cover');
+  });
+
+  it('leaves the plan alone when dropped on a position the formation no longer has', async () => {
+    await open();
+    store.setFormation('433');
+    const before = store.plan();
+    store.move('p21', 'st', 'dml', 0);
+    expect(store.plan()).toBe(before);
+  });
+
+  describe('player details', () => {
+    async function select(id: string) {
+      const opened = await open();
+      document.body.append(opened.el);
+      store.selectedId.set(id);
+      await opened.fixture.whenStable();
+      return opened;
+    }
+
+    it('moves to a position of the formation in use after switching to another', async () => {
+      const { el, fixture } = await select('p11');
+      store.setFormation('433');
+      await fixture.whenStable();
+      const [slot, tier] = el.querySelectorAll<HTMLSelectElement>('.move select');
+      expect(slot.value).toBe('mc');
+      expect(tier.value).toBe(String(store.slotsOf('p11')[0].tier));
+      slot.value = 'mcl';
+      slot.dispatchEvent(new Event('change'));
+      el.querySelector<HTMLButtonElement>('.move .btn.primary')!.click();
+      expect(store.plan().slots['mcl']).toContain('p11');
+    });
+
+    it('offers a tier there still is after the depth is lowered', async () => {
+      const { el, fixture } = await select('p11');
+      store.setTiers(5);
+      await fixture.whenStable();
+      const tier = () => el.querySelectorAll<HTMLSelectElement>('.move select')[1];
+      tier().value = '4';
+      tier().dispatchEvent(new Event('change'));
+      store.setTiers(2);
+      await fixture.whenStable();
+      expect(tier().value).toBe('0');
+      el.querySelector<HTMLButtonElement>('.move .btn.primary')!.click();
+      expect(store.plan().slots['dml'][0]).toBe('p11');
+    });
+
+    it('keeps the focus when a button takes itself away', async () => {
+      const { el, fixture } = await select('p21');
+      el.querySelector<HTMLButtonElement>('.places .text-btn')!.click();
+      await fixture.whenStable();
+      expect(document.activeElement?.id).toBe('detail-name');
+      el.querySelector<HTMLButtonElement>('.notice .text-btn')!.click();
+      await fixture.whenStable();
+      expect(document.activeElement?.classList).toContain('notice');
+      el.querySelector<HTMLButtonElement>('.detail-actions .icon-btn')!.click();
+      await fixture.whenStable();
+      expect(document.activeElement?.closest('[data-drag]')?.getAttribute('data-drag')).toBe('p21');
+    });
+  });
+
+  it('says a sold player is gone, not that their contract has ended', async () => {
+    const players = mine.players.map((p) =>
+      p.id === 'p21' ? { ...p, transferStatus: 'leaving' as const } : p,
+    );
+    store.applyImport({ ...mine, id: 'sold', players }, [], true);
+    store.setSeason(2027);
+    const { el, fixture } = await open();
+    const said = card(el, 'ST (C)').querySelector('.chip')!.getAttribute('aria-label')!;
+    expect(said).toContain('no longer at the club');
+    expect(said).not.toContain('contract ended');
+    const list = el.querySelector<HTMLInputElement>('.view-switch input[value="list"]')!;
+    list.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    const row = el.querySelector('[data-row="st:p21"]')!;
+    expect(row.querySelector('.contract')!.textContent).toBe('Left');
+    expect(row.querySelector('.dl-state')!.textContent).toBe('Gone');
+  });
+
   describe('list view', () => {
     async function openList() {
       const opened = await open();

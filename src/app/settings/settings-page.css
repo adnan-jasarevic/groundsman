@@ -132,3 +132,10 @@
     padding: 16px 16px 40px;
   }
 }
+
+@media (max-width: 359px) {
+  .magnet-pick {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+}

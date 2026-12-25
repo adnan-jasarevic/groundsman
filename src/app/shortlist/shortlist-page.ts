@@ -79,7 +79,7 @@ interface TargetView {
   age: number;
   ability: string;
   potential: string;
-  /** Year his contract with his club ends. */
+  /** Year their contract with their club ends. */
   year: string;
   /** "2nd at DM left", or why he fits nowhere. */
   fit: string;
@@ -286,7 +286,7 @@ export class ShortlistPage {
   }
 
   protected clubContractText(t: Player): string {
-    return t.clubContract ? `Contract with his club ends ${formatDate(t.clubContract)}` : '';
+    return t.clubContract ? `Contract with their club ends ${formatDate(t.clubContract)}` : '';
   }
 
   /** State about one target, dropped once that target is no longer shown. */
