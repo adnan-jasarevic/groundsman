@@ -3119,6 +3119,29 @@ dialog.confirm::backdrop {
   font-size: 14px;
 }
 
+.next-season {
+  display: grid;
+  gap: 14px;
+}
+
+.next-season .yours-also {
+  padding: 0;
+}
+
+.next-season .yours-also li {
+  align-items: start;
+}
+
+.next-season .yours-also li > .icon {
+  margin-top: 3px;
+}
+
+.next-season strong {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  color: var(--chalk);
+}
+
 .confirm-actions {
   display: flex;
   justify-content: flex-end;

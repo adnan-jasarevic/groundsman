@@ -18,7 +18,7 @@ import {
   SaveFile,
   SeasonStyle,
 } from '../domain/models';
-import { endsWithSeason, movedOn } from '../domain/new-season';
+import { movedOn, newTurn, noteEnded, SeasonTurn } from '../domain/new-season';
 import { lastSeason } from '../domain/projection';
 import { signed } from '../domain/signed';
 import { localDate } from '../state/backup';
@@ -81,26 +81,6 @@ export interface TargetSeen {
   row: ImportedPlayer;
   /** They have joined: off the shortlist and into the squad, places and all. */
   same: boolean;
-}
-
-/** What a new season does to the players this export says nothing about. */
-export interface SeasonTurn {
-  /** How many seasons on. */
-  years: number;
-  /** False when the user says it only corrects the season. The lists below are then what would have happened. */
-  applied: boolean;
-  /** Squad players without a row, who get older by themselves. */
-  aged: Player[];
-  /** Shortlist targets, who do too. */
-  targets: Player[];
-  /** Loaned out last season, with no newer word from FM. */
-  back: Player[];
-  /** New signings last season. */
-  settled: Player[];
-  /** Marked as leaving and not in the export. */
-  gone: Player[];
-  /** Marked as leaving, but still in the export. */
-  stayed: Player[];
 }
 
 const NO_CHOICES: ImportChoices = { useFm: new Set(), bringBack: new Set() };
@@ -224,16 +204,7 @@ export function planImport(
   const leaving: Player[] = [];
   const addedKept: Player[] = [];
   const matched = new Set(matches.stored.values());
-  const turn: SeasonTurn = {
-    years: seasonsOn,
-    applied: years > 0,
-    aged: [],
-    targets: [...shortlist.values()],
-    back: [],
-    settled: [],
-    gone: [],
-    stayed: [],
-  };
+  const turn = newTurn(seasonsOn, years > 0, [...shortlist.values()]);
   for (const [row, before] of matches.stored) {
     // The export's own word on their status counts, not the calendar.
     if (row.transferStatus === undefined) noteEnded(turn, before, turn.stayed);
@@ -274,14 +245,6 @@ export function planImport(
     targetsSeen,
     shortlist: [...shortlist.values()],
   };
-}
-
-/** Lists a player whose status ends with the season under what becomes of it. */
-function noteEnded(turn: SeasonTurn, player: Player, leavers: Player[]): void {
-  if (!endsWithSeason(player)) return;
-  if (player.transferStatus === 'loaned-out') turn.back.push(player);
-  else if (player.transferStatus === 'new-signing') turn.settled.push(player);
-  else leavers.push(player);
 }
 
 /** A target as a player of the club, under FM's name, which later imports go by. */

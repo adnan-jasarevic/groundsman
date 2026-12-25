@@ -172,6 +172,8 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
         heading: 'How to use it',
         points: [
           'Pick a season along the top. Ages, contracts and the summary follow it.',
+          'Press Start next season when your game moves on and you don’t have a new export. Everyone gets a year older, shortlist targets too, last season’s loans end, and players marked as leaving go. It lists all of that before you confirm, and Undo takes it back. You can still import later: nobody gets older twice.',
+          'Players whose contract is over stay in the squad, shown as gone, until you give them a new contract or remove them.',
           'Find a player by name, or show one group of positions at a time.',
           'Sort by player, age, ability, potential or contract with the column headings.',
           'Edit a player with the pencil, or add one with Add player. Save and add another keeps the sheet open, so you can type in a whole squad in a row. Your edits are marked Edited and stay when you import again.',
@@ -299,6 +301,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
         points: [
           'Start without an export makes a new, empty save: give it your club, the game, how seasons run and the current season. It works for FM24 and FM26 too.',
           'Then add your players one at a time. Save and add another keeps the sheet open for the next one.',
+          'When your game reaches a new season, press Start next season on the Squad screen.',
           'If you get an export later, open the save, choose Update and import it. Players with the same name are matched and take the values the export has, and the others you added stay.',
         ],
       },
@@ -382,6 +385,7 @@ export const GUIDE_RULES: HelpTopic = {
       heading: 'Seasons',
       points: [
         'Plans run over the current season and the three after it.',
+        'An import moves a save on to a new season. Without a new export, press Start next season on the Squad screen.',
         'Split seasons (2026/27) turn over at the end of July, so a contract ending 30 June 2027 lasts until the end of 2026/27. Seasons in one year turn over at the new year.',
       ],
     },
