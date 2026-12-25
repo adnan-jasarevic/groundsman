@@ -3,10 +3,16 @@ import { routes } from '../../app.routes';
 import { FORMATIONS } from '../../domain/formations';
 import { isGap } from '../../domain/tiers';
 import { SAMPLE_PLANS, SAMPLE_SAVE } from '../sample-squad';
-import { CONDITIONS, StepWords, wordsFor } from '../steps';
+import { Condition, CONDITIONS, StepWords, TutorialStep, wordsFor as fillWords } from '../steps';
 import { PARTS } from '.';
 
+const slotIds = FORMATIONS.find((f) => f.id === '4231w')!.slots.map((s) => s.id);
 const steps = PARTS.flatMap((part) => part.steps.map((step) => ({ part, step })));
+const wordsFor = (
+  step: TutorialStep,
+  holds: (c: Condition) => boolean,
+  piece: 'shirt' | 'magnet',
+) => fillWords(step, holds, piece, (id) => `[${id}]`);
 const paths = routes.map((r) => `/${r.path}`);
 
 describe('tutorial parts', () => {
@@ -30,16 +36,19 @@ describe('tutorial parts', () => {
     for (const part of PARTS) if (part.screen) expect(SCREEN_HELP[part.screen]).toBeDefined();
   });
 
-  it('end with a choice, for everyone', () => {
+  it('only choose where to go next on the last step', () => {
     for (const part of PARTS) {
-      const last = part.steps.at(-1)!;
-      for (const who of ['new', 'returning']) {
-        expect(
-          last.choices?.some((c) => !c.when || c.when === who),
-          part.id,
-        ).toBe(true);
-      }
       expect(part.steps.slice(0, -1).some((s) => s.choices)).toBe(false);
+      for (const who of ['new', 'returning']) {
+        const own = part.steps.at(-1)!.choices;
+        expect(!own || own.some((c) => !c.when || c.when === who), part.id).toBe(true);
+      }
+    }
+  });
+
+  it('only look at the screen where saves are kept', () => {
+    for (const { part, step } of steps) {
+      expect(!!step.look, `${part.id}/${step.id}`).toBe(step.route === '/saves');
     }
   });
 
@@ -53,7 +62,10 @@ describe('tutorial parts', () => {
         const name = `${part.id}/${step.id}`;
         expect(words.title.length, name).toBeLessThan(40);
         expect(words.text.length, name).toBeLessThanOrEqual(2);
-        expect(words.text.join(' '), name).not.toContain('{');
+        const task = words.task ? [words.task.text, words.task.other, words.task.after] : [];
+        const said = [...words.text, ...task].join(' ');
+        expect(said, name).not.toContain('{');
+        for (const [, id] of said.matchAll(/\[(\w+)\]/g)) expect(slotIds, name).toContain(id);
         expect(words.text.join(' ').length, name).toBeLessThan(260);
       }
     }

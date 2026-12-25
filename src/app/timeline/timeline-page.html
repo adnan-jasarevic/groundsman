@@ -261,7 +261,7 @@
       }
       <tbody>
         @for (row of rows(); track row.id) {
-          <tr>
+          <tr [attr.data-row]="row.id">
             <th scope="row" class="tl-pos">
               {{ row.label }}
               @if (row.twin) {
@@ -357,6 +357,7 @@
     <button
       type="button"
       class="tl-ph-row"
+      [attr.data-row]="id"
       [class.open]="open() === id"
       [attr.aria-expanded]="open() === id"
       [attr.aria-controls]="open() === id ? 'tl-ph-' + id : null"

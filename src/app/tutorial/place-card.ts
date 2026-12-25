@@ -14,7 +14,6 @@ export interface Size {
 const GAP = 16;
 /** Between the card and the edge of the window. */
 const EDGE = 12;
-const PHONE_WIDTH = 760;
 
 export interface Spot {
   left: number;
@@ -49,8 +48,7 @@ export function placeCard(target: Box | null, also: Box[], card: Size, view: Siz
   const all = [target, ...also];
   const belowAll = { left: middle, top: Math.max(...all.map((b) => b.top + b.height)) + GAP };
   const aboveAll = { left: middle, top: Math.min(...all.map((b) => b.top)) - card.height - GAP };
-  const beside = view.width <= PHONE_WIDTH ? [] : [right, left];
-  const places = [...beside, below, above, belowAll, aboveAll];
+  const places = [right, left, below, above, belowAll, aboveAll];
 
   const fits = places.filter(
     (p) => p.left >= EDGE && p.left <= maxLeft && p.top >= EDGE && p.top <= maxTop,

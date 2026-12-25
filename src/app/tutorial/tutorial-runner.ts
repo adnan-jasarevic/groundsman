@@ -8,8 +8,10 @@ import { PlanStore } from '../state/plan-store';
 import { SaveLibrary } from '../state/save-library';
 import { ThemeStore } from '../state/theme';
 import { PARTS } from './parts';
+import { SAMPLE_SAVE } from './sample-squad';
 import { Sandbox } from './sandbox';
 import {
+  Before,
   Condition,
   TutorialApp,
   TutorialChoice,
@@ -32,6 +34,7 @@ const MEDIA: Partial<Record<Condition, string>> = {
   narrow: '(max-width: 1100px)',
   phone: '(max-width: 760px)',
   touch: '(hover: none)',
+  short: '(max-height: 500px)',
 };
 
 /**
@@ -75,6 +78,8 @@ export class TutorialRunner {
       switch (condition) {
         case 'each':
           return this.themes.magnets() === 'each';
+        case 'board':
+          return board;
         case 'text':
           return !board && this.themes.look().shirts === 'text';
         case 'unsaved':
@@ -85,19 +90,27 @@ export class TutorialRunner {
           return this.media().has(condition);
       }
     };
-    return wordsFor(step, holds, board ? 'magnet' : 'shirt');
+    return wordsFor(step, holds, board ? 'magnet' : 'shirt', (id) => this.labels[id] ?? id);
   });
 
-  readonly choices = computed(() =>
-    this.step()?.choices?.filter((c) => !c.when || (c.when === 'returning') === this.returning()),
-  );
+  /** On the last step of a part: where to go from here. */
+  readonly choices = computed(() => {
+    const part = this.part();
+    const step = this.step();
+    if (!part || !step || step !== part.steps.at(-1)) return null;
+    return (step.choices ?? waysOn(part)).filter(
+      (c) => !c.when || (c.when === 'returning') === this.returning(),
+    );
+  });
 
   private origin = '';
   private returnTo = '';
   /** Pages the tutorial has added to the history; more once the user goes somewhere too. */
   private pages = 0;
   private leaving = false;
-  private was: TutorialApp['was'] = { slots: {}, season: 0 };
+  private was = this.now();
+  /** The sample's names for its positions, which stay the same when its formation is changed. */
+  private labels: Record<string, string> = {};
 
   constructor() {
     const win = this.doc.defaultView;
@@ -131,8 +144,13 @@ export class TutorialRunner {
       this.returning.set(this.store.hasSave());
     }
     this.goodbye.set('');
+    const starting = !this.part();
     this.sandbox.open();
+    this.labels = Object.fromEntries(
+      this.store.formation().slots.map((s) => [s.id, this.store.slotLabel(s.id)]),
+    );
     this.part.set(part);
+    if (starting && this.onScreen(this.router.url)) this.tutorial.redraw();
     this.show(
       Math.max(
         0,
@@ -175,12 +193,18 @@ export class TutorialRunner {
     const was = () => this.was;
     return {
       store: this.store,
+      themes: this.themes,
       get was() {
         return was();
       },
       shows: (selector) => !!this.find([selector]),
+      count: (selector) => this.doc.querySelectorAll(selector).length,
       setView: (view) => {
         if ((getItem(VIEW_KEY) ?? 'pitch') !== view) rewritePad(VIEW_KEY, view);
+      },
+      addSave: (save) => {
+        if (this.library.saves().some((s) => s.id === save.id)) return;
+        this.library.add([{ save, plans: null }]);
       },
     };
   })();
@@ -209,18 +233,34 @@ export class TutorialRunner {
     });
 
     this.store.closeAdd();
+    this.store.closeEditor();
+    this.store.editingFormation.set(null);
     this.store.selectedId.set(null);
     if (!step.anySeason) this.store.setSeason(this.store.baseSeason());
     part.before?.(this.app);
-    if (step.needs && !step.needs(this.app)) this.sandbox.open();
+    const other = this.store.save().id !== SAMPLE_SAVE.id;
+    if (other || (step.needs && !step.needs(this.app))) this.sandbox.open();
     step.before?.(this.app);
-    this.was = { slots: this.store.plan().slots, season: this.store.season() };
+    this.was = this.now();
 
     this.away.set(false);
-    if (this.onScreen(this.router.url)) return;
+    if (this.onScreen(this.router.url)) {
+      if (part.fresh) this.tutorial.redraw();
+      return;
+    }
     const added = this.pages > 0;
     if (!added) this.pages = 1;
     void this.router.navigateByUrl(step.route, { replaceUrl: added, info: OWN });
+  }
+
+  private now(): Before {
+    return {
+      save: this.store.save(),
+      formationId: this.store.formationId(),
+      slots: this.store.plan().slots,
+      season: this.store.season(),
+      look: this.themes.look(),
+    };
   }
 
   private onScreen(url: string): boolean {
@@ -256,6 +296,8 @@ export class TutorialRunner {
     const { returnTo } = this;
     this.part.set(null);
     this.away.set(false);
+    // Staying on this screen: nothing typed or opened during the tutorial stays on it.
+    if (!moving) this.tutorial.redraw();
     this.sandbox.close();
     this.tutorial.remember({ open: false });
     this.tutorial.playing.set(null);
@@ -285,6 +327,16 @@ export class TutorialRunner {
       to.focus({ preventScroll: true });
     });
   }
+}
+
+/** The next part, their own squad for anyone who has none yet, or that's it. */
+function waysOn(part: TutorialPart): TutorialChoice[] {
+  const next = PARTS[PARTS.indexOf(part) + 1];
+  return [
+    ...(next ? [{ label: `Next: ${next.title}`, part: next.id }] : []),
+    { label: 'Add my own squad', screen: '/import', when: 'new' },
+    { label: 'Finish', finish: true },
+  ];
 }
 
 function pathOf(url: string): string {

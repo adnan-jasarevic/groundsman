@@ -194,11 +194,52 @@ button {
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 760px), (pointer: coarse) {
   button {
+    min-width: 44px;
     min-height: 44px;
   }
+}
 
+/* A phone on its side: wide and low, to leave room for what it points at. */
+@media (max-height: 500px) {
+  .card {
+    display: flex;
+    flex-wrap: wrap;
+    width: min(600px, calc(100vw - 24px));
+    gap: 6px;
+    padding: 12px 14px 8px;
+  }
+
+  .card > :is(h2, .text, .done, p) {
+    flex: 1 0 100%;
+  }
+
+  .card > .foot {
+    flex: 1;
+  }
+
+  .where {
+    margin: 0;
+  }
+
+  .choices {
+    padding: 0;
+  }
+
+  h2 {
+    font-size: 18px;
+  }
+
+  .text,
+  .done {
+    gap: 4px;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+}
+
+@media (max-width: 760px) {
   .goodbye,
   .away {
     bottom: calc(72px + env(safe-area-inset-bottom));

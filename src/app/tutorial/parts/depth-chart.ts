@@ -35,19 +35,19 @@ export const DEPTH_CHART: TutorialPart = {
       title: 'One position',
       target: ['[data-drop="amr"]'],
       text: [
-        'Each {piece} is a position. This one is AM (R), on the right wing.',
+        'Each {piece} is a position. This one is {slot:amr}, on the right wing.',
         'The starter comes first, then the backup, then the 3rd choice.',
       ],
       on: {
         each: {
           text: [
-            'Each {piece} is a player, grouped by position. This is AM (R), on the right wing.',
+            'Each {piece} is a player, grouped by position. This is {slot:amr}, on the right wing.',
             'The starter comes first, then the backup, then the 3rd choice.',
           ],
         },
         text: {
           text: [
-            'The pitch is split into positions. This one is AM (R), on the right wing.',
+            'The pitch is split into positions. This one is {slot:amr}, on the right wing.',
             'The starter comes first, then the backup, then the 3rd choice.',
           ],
         },
@@ -57,7 +57,7 @@ export const DEPTH_CHART: TutorialPart = {
             text: 'Tap the marked position to see all of it.',
             done: (app) => app.shows(`${openOnPhone('amr')}[aria-pressed="true"]`),
             after:
-              'It opens under the pitch, with everyone’s numbers and buttons. This one is AM (R), the right wing.',
+              'It opens under the pitch, with everyone’s numbers and buttons. This one is {slot:amr}, the right wing.',
             then: ['.board-sheet'],
           },
         },
@@ -95,11 +95,11 @@ export const DEPTH_CHART: TutorialPart = {
       route,
       title: 'Add a player',
       target: ['.board-sheet .add-here', '[data-drop="dl"] .add-here'],
-      text: ['Overbeck is the only player at D (L), with nobody to cover.'],
+      text: ['Overbeck is the only player at {slot:dl}, with nobody to cover.'],
       task: {
         text: 'Press + and pick Amankrah from the list.',
         done: (app) => joined(app, 'dl'),
-        after: 'That’s D (L) covered.',
+        after: 'That’s {slot:dl} covered.',
         then: ['.board-sheet', '[data-drop="dl"]'],
       },
       on: { phone: { press: openOnPhone('dl') } },
@@ -127,10 +127,10 @@ export const DEPTH_CHART: TutorialPart = {
       title: 'Drag to another position',
       target: ['[data-drop="aml"] [data-drag="valadar"]'],
       to: ['[data-drop="amr"]'],
-      text: ['Valadar plays at AM (L), but can play on the right too.'],
+      text: ['Valadar plays at {slot:aml}, but can play on the right too.'],
       task: {
-        text: 'Drag Valadar across to AM (R).',
-        other: 'Or select Valadar, choose AM (R) under Move and press Also cover.',
+        text: 'Drag Valadar across to {slot:amr}.',
+        other: 'Or select Valadar, choose {slot:amr} under Move and press Also cover.',
         done: (app) => joined(app, 'amr'),
         after: 'Now Valadar has a place on both sides.',
         then: ['[data-drop="amr"]'],
@@ -138,8 +138,8 @@ export const DEPTH_CHART: TutorialPart = {
       on: {
         touch: {
           task: {
-            text: 'Hold Valadar for a moment, then drag across to AM (R).',
-            other: 'Or tap Valadar, choose AM (R) under Move and press Also cover.',
+            text: 'Hold Valadar for a moment, then drag across to {slot:amr}.',
+            other: 'Or tap Valadar, choose {slot:amr} under Move and press Also cover.',
             done: (app) => joined(app, 'amr'),
             after: 'Now Valadar has a place on both sides.',
             then: ['[data-drop="amr"]'],
@@ -246,7 +246,10 @@ export const DEPTH_CHART: TutorialPart = {
         'Depth, at the top, sets how many tiers every position has, from 2 to 5.',
         'This one has a starter and a 3rd choice, with the backup left open on purpose. To do that, drop a player on a lower tier.',
       ],
-      on: { phone: { press: openOnPhone('dmr') } },
+      on: {
+        phone: { press: openOnPhone('dmr') },
+        short: { target: ['.board-sheet .dl-empty', '[data-drop="dmr"] .empty'] },
+      },
       needs: (app) => slot(app, 'dmr').join() === 'thornby,,corvo',
     },
     {
@@ -260,7 +263,7 @@ export const DEPTH_CHART: TutorialPart = {
       task: {
         text: 'Pick 2027/28.',
         done: (app) => app.store.season() !== app.store.baseSeason(),
-        after: 'Klisan’s contract is up by then, so D (C) right needs a new starter.',
+        after: 'Klisan’s contract is up by then, so {slot:dcr} needs a new starter.',
         then: ['[data-drop="dcr"]'],
       },
       needs: (app) => slot(app, 'dcr')[0] === 'klisan',
@@ -285,10 +288,6 @@ export const DEPTH_CHART: TutorialPart = {
       text: [
         'Both show the same lineup. List has more room for each player’s details, and arrows to move players up and down.',
         'That’s the depth chart. This tutorial stays in the Guide if you want it again.',
-      ],
-      choices: [
-        { label: 'Add my own squad', screen: '/import', when: 'new' },
-        { label: 'Finish', finish: true },
       ],
     },
   ],

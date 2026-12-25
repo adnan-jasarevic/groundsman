@@ -12,6 +12,7 @@ import { SaveLibrary } from '../state/save-library';
 import { ThemeStore } from '../state/theme';
 import { PARTS } from './parts';
 import { SAMPLE_SAVE } from './sample-squad';
+import { APP_VERSION, SEEN_VERSION_KEY, WhatsNewStore } from '../whats-new/whats-new-store';
 import { TUTORIAL_KEY, TutorialStore } from './tutorial-store';
 
 const mine: SaveFile = { ...FICTIONAL_SAVE, id: 'mine', name: 'My save', sample: undefined };
@@ -88,12 +89,25 @@ describe('Tutorial', () => {
   }
   /** Changes a bit of everything that the app would keep. */
   function meddle() {
-    store.move('stapley', 'st', null, 0);
+    const slots = store.formation().slots;
+    store.move('stapley', null, slots[0].id, 0);
     store.setTiers(4);
     store.setSeason(2028);
     store.setCoverMode(!store.coverMode());
     store.resetPlan();
     store.savePlayer({ ...SAMPLE_SAVE.players[0], name: 'Changed' });
+    store.setRules([]);
+    store.saveFormation({
+      id: 'custom-meddle',
+      name: 'Meddled',
+      cells: ['d-0', 'd-1', 'd-3', 'd-4', 'dm-1', 'dm-3', 'am-0', 'am-4', 'st-1', 'st-3'],
+    });
+    const themes = TestBed.inject(ThemeStore);
+    themes.tryOut('markerboard');
+    themes.keep();
+    const library = TestBed.inject(SaveLibrary);
+    library.put({ ...store.save(), name: 'Meddled' });
+    library.markBackedUp();
     TestBed.tick();
   }
 
@@ -289,6 +303,173 @@ describe('Tutorial', () => {
     });
   });
 
+  describe('on the screens that hold the user’s own things', () => {
+    const page = () => el.querySelector<HTMLElement>('.page')!;
+
+    it('switches the saves screen off, with a second save to look at', async () => {
+      await withSave('/saves');
+      const before = stored();
+      for (const step of PARTS.find((p) => p.id === 'saves')!.steps) {
+        await play('saves', step.id);
+        await vi.waitFor(() => expect(page().inert, step.id).toBe(true));
+        expect(el.querySelectorAll('.save-row')).toHaveLength(2);
+        expect(el.textContent).not.toContain('My save');
+      }
+      button('Finish')!.click();
+      await closed('/saves');
+      expect(page().inert).toBeFalsy();
+      expect(el.querySelectorAll('.save-row')).toHaveLength(1);
+      expect(el.querySelector('.save-row')!.textContent).toContain('My save');
+      expect(stored()).toBe(before);
+    });
+
+    it('puts a theme being tried out back, whatever was kept in the tutorial', async () => {
+      await withSave('/settings');
+      const themes = TestBed.inject(ThemeStore);
+      themes.tryOut('blackboard', { magnets: 'each' });
+      await fixture.whenStable();
+      const [before, trying] = [stored(), themes.trying()];
+      expect(trying).not.toBeNull();
+
+      await play('settings');
+      expect(themes.trying()).toBeNull();
+      themes.tryOut('markerboard');
+      await vi.waitFor(() => expect(el.querySelector('.card .done')).not.toBeNull());
+      themes.keep();
+      TestBed.tick();
+      expect(themes.picked()).toBe('markerboard');
+      expect(stored()).toBe(before);
+
+      button('Skip')!.click();
+      await closed('/settings');
+      expect(themes.picked()).not.toBe('markerboard');
+      expect(themes.trying()).toEqual(trying);
+      expect(stored()).toBe(before);
+    });
+
+    it('takes nothing typed on a screen into the tutorial, or out of it', async () => {
+      await withSave('/squad');
+      const search = () => el.querySelector<HTMLInputElement>('.squad-tools input')!;
+      const type = async (text: string) => {
+        search().value = text;
+        search().dispatchEvent(new Event('input', { bubbles: true }));
+        await fixture.whenStable();
+      };
+      await type('zzz');
+      await play('squad', 'find');
+      expect(search().value).toBe('');
+      await type('kli');
+      await vi.waitFor(() => expect(el.querySelector('.card .done')).not.toBeNull());
+      button('Next')!.click();
+      await shows('Sort the list');
+      expect(search().value).toBe('');
+      await type('kli');
+      button('Skip')!.click();
+      await closed('/squad');
+      expect(search().value).toBe('');
+    });
+  });
+
+  describe('and What’s new', () => {
+    const NEWER = '99.0.0';
+    /** Opens the app as main does, with a newer version than was seen here. */
+    async function openNewer(url = '/depth-chart') {
+      fixture?.destroy();
+      TestBed.resetTestingModule();
+      closePad();
+      TestBed.configureTestingModule({
+        imports: [App],
+        providers: [
+          provideRouter(routes),
+          { provide: APP_VERSION, useValue: NEWER },
+          { provide: SAVE, useFactory: () => inject(SaveLibrary).active() },
+        ],
+      });
+      TestBed.inject(WhatsNewStore).start();
+      store = TestBed.inject(PlanStore);
+      fixture = TestBed.createComponent(App);
+      el = fixture.nativeElement;
+      document.body.append(el);
+      TestBed.inject(Router).setUpLocationChangeListener();
+      await TestBed.inject(Router).navigateByUrl(url);
+      await fixture.whenStable();
+    }
+    const news = () => el.querySelector<HTMLDialogElement>('dialog.news');
+    const offer = () => el.querySelector('#offer-title');
+    const seen = () => localStorage.getItem(SEEN_VERSION_KEY);
+
+    it('someone new gets the tutorial only, and has nothing to catch up on', async () => {
+      await openNewer('/');
+      expect(offer()).not.toBeNull();
+      expect(news()).toBeNull();
+      expect(seen()).toBe(NEWER);
+    });
+
+    it('someone without a save who saw an older version gets one, then the other', async () => {
+      localStorage.setItem(SEEN_VERSION_KEY, '0.8.0');
+      await openNewer('/');
+      expect(offer()).not.toBeNull();
+      expect(news()).toBeNull();
+      button('Show me round')!.click();
+      await shows('Your squad, planned ahead');
+      button('Skip')!.click();
+      await vi.waitFor(() => expect(padOpen()).toBe(false));
+      expect(news()).toBeNull();
+      expect(seen()).toBe('0.8.0');
+
+      await openNewer('/');
+      expect(offer()).toBeNull();
+      await vi.waitFor(() => expect(news()?.open).toBe(true));
+    });
+
+    it('carrying on after a reload leaves the version unseen', async () => {
+      localStorage.setItem(SEEN_VERSION_KEY, '0.8.0');
+      localStorage.setItem(
+        TUTORIAL_KEY,
+        JSON.stringify({ answered: true, open: true, at: { part: 'start', step: 'screens' } }),
+      );
+      await openNewer('/');
+      expect(offer()?.textContent).toContain('Carry on');
+      expect(news()).toBeNull();
+      button('Carry on')!.click();
+      await vi.waitFor(() => expect(el.querySelector('.card')).not.toBeNull());
+      expect(news()).toBeNull();
+      expect(seen()).toBe('0.8.0');
+    });
+
+    it('someone with a save cut off halfway gets What’s new, not the tutorial', async () => {
+      await withSave();
+      localStorage.setItem(SEEN_VERSION_KEY, '0.8.0');
+      await play('squad');
+      await openNewer();
+      await vi.waitFor(() => expect(news()?.open).toBe(true));
+      expect(offer()).toBeNull();
+      expect(el.querySelector('.card')).toBeNull();
+      expect(seen()).toBe('0.8.0');
+      TestBed.inject(WhatsNewStore).close();
+      expect(seen()).toBe(NEWER);
+    });
+
+    it('What’s new stays away, unseen, if the tutorial was quicker', async () => {
+      await withSave();
+      localStorage.setItem(SEEN_VERSION_KEY, '0.8.0');
+      fixture.destroy();
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [provideRouter(routes), { provide: APP_VERSION, useValue: NEWER }],
+      });
+      const whatsNew = TestBed.inject(WhatsNewStore);
+      whatsNew.start();
+      expect(whatsNew.due()).toBe(true);
+      TestBed.inject(TutorialStore).play({ part: 'start' });
+      whatsNew.show();
+      expect(whatsNew.open()).toBe(false);
+      expect(whatsNew.due()).toBe(false);
+      whatsNew.close();
+      expect(seen()).toBe('0.8.0');
+    });
+  });
+
   it('goes back to where it was started with the browser’s Back', async () => {
     await withSave('/guide');
     await play();
@@ -355,7 +536,7 @@ describe('Tutorial', () => {
     await shows('Where things are');
     button('Skip')!.click();
     await closed('/guide');
-    expect(names()).toEqual(['Carry on', 'Start over', 'Play']);
+    expect(names()).toEqual(['Carry on', 'Start over', ...PARTS.slice(1).map(() => 'Play')]);
     await vi.waitFor(() => expect(document.activeElement?.id).toBe('play-start'));
   });
 
@@ -376,7 +557,7 @@ describe('Tutorial', () => {
     await shows('One position');
     button('Skip')!.click();
     await closed('/depth-chart');
-    await TestBed.inject(Router).navigateByUrl('/squad');
+    await TestBed.inject(Router).navigateByUrl('/import');
     await fixture.whenStable();
     expect((await fromHelp()).textContent).toContain('Play the tutorial');
   });

@@ -46,11 +46,17 @@ export class TutorialStore {
       (!this.stored().answered || !!this.stored().open),
   );
   readonly playing = signal<TutorialRequest | null>(null);
+  /** Goes up to have the open screen drawn from scratch, without what was typed or opened on it. */
+  readonly redraws = signal(0);
   readonly needed = computed(() => this.offering() || this.playing() !== null);
 
   play(request: TutorialRequest): void {
     this.offering.set(false);
     this.playing.set(request);
+  }
+
+  redraw(): void {
+    this.redraws.update((n) => n + 1);
   }
 
   decline(): void {

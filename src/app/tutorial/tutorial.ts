@@ -23,6 +23,10 @@ import { TutorialStore } from './tutorial-store';
 /** How long to wait for a screen to load before showing the card without its target. */
 const PATIENCE = 1500;
 const GOODBYE = 6000;
+/** How long a smooth scroll and a screen drawn again take at most. */
+const SETTLED = 700;
+/** In frames. */
+const STEADY = 3;
 /** The ring sits this far outside what it marks. */
 const RING = 6;
 const FOCUSABLE = 'button:not(:disabled), select, input, a[href]';
@@ -88,14 +92,14 @@ const FOCUSABLE = 'button:not(:disabled), select, input, a[href]';
             @for (visit of [runner.visit()]; track visit) {
               <div
                 class="ring"
-                [class.dim]="!step.task"
+                [class.dim]="!step.task && !runner.step()?.lit"
                 [style.left.px]="r.left"
                 [style.top.px]="r.top"
                 [style.width.px]="r.width"
                 [style.height.px]="r.height"
               ></div>
             }
-          } @else {
+          } @else if (!runner.step()?.lit) {
             <div class="scrim"></div>
           }
           @if (toRing(); as r) {
@@ -224,6 +228,11 @@ export class Tutorial {
   private pressed = false;
   /** What the page was last scrolled to. */
   private shown: HTMLElement | null = null;
+  private shownAt = 0;
+  /** The target found last, and for how many frames it has been the same. */
+  private last: HTMLElement | null = null;
+  private steady = 0;
+  private settling = false;
 
   constructor() {
     effect(() => {
@@ -296,6 +305,8 @@ export class Tutorial {
     const words = this.runner.words();
     const card = this.card()?.nativeElement;
     this.covered.set(!!this.doc.querySelector('dialog[open], .drag-ghost'));
+    const page = this.doc.querySelector<HTMLElement>('.page');
+    if (page) page.inert = !this.runner.away() && !!this.runner.step()?.look;
     if (this.runner.away() || !words || !card) return;
 
     if (!this.pressed) {
@@ -313,10 +324,20 @@ export class Tutorial {
     }
 
     const el = this.target();
+    // A sheet or bar may be on its way in, and with it a better target. Wait until it's settled.
+    this.steady = el === this.last ? this.steady + 1 : 0;
+    this.last = el;
+    if (el && el !== this.shown && this.steady < STEADY) return;
     if (words.target && !el && !this.ready() && now - this.since < PATIENCE) return;
     if (el && el !== this.shown && !this.covered()) {
       this.shown = el;
+      this.shownAt = now;
+      this.settling = true;
       this.bringIntoView(el);
+    } else if (el && this.settling && now - this.shownAt > SETTLED) {
+      // Once more when all is drawn: a bar or a list that came in later has moved it.
+      this.settling = false;
+      if (!this.covered()) this.bringIntoView(el);
     }
     this.place(el, card);
     if (!this.ready()) {
@@ -371,8 +392,12 @@ export class Tutorial {
     const head = Math.max(0, ...bars.map((bar) => bar.head));
     const foot = Math.max(0, ...bars.map((bar) => bar.foot));
     const view = this.view();
-    const phone = view.width <= 760;
-    const box = el.getBoundingClientRect();
+    let box = el.getBoundingClientRect();
+    // A wide table on a small screen scrolls sideways, inside itself.
+    if (box.width < view.width && (box.left < 0 || box.right > view.width)) {
+      el.scrollIntoView?.({ block: 'nearest', inline: 'center', behavior: 'instant' });
+      box = el.getBoundingClientRect();
+    }
     let { top: start, bottom: end } = box;
     // Both ends of a drag, when they fit on the screen together.
     const to = this.runner.done() ? null : this.runner.find(this.runner.words()?.to);
@@ -383,17 +408,21 @@ export class Tutorial {
         end = Math.max(end, other.bottom);
       }
     }
+    const size = this.sizeOf(card);
     const { clear } = placeCard(
       { ...this.boxOf(el), top: start - RING, height: end - start + 2 * RING },
       [],
-      this.sizeOf(card),
+      size,
       view,
     );
     if (clear && start >= head && end <= view.height - foot) return;
-    // On a phone the card goes underneath, so what it points at goes to the top.
-    const top = phone
-      ? head + 16
-      : Math.max(head + 16, (head + view.height - foot - (end - start)) / 2);
+    // Where there's no room beside it the card goes underneath, so what it points at goes to the top.
+    const room = Math.max(box.left, view.width - box.right);
+    const tight = room < size.width + 40 && view.height < size.height * 2 + end - start + 80;
+    const top =
+      view.width <= 760 || tight
+        ? head + 10
+        : Math.max(head + 16, (head + view.height - foot - (end - start)) / 2);
     const still = this.win.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     this.win.scrollBy?.({ top: start - top, behavior: still ? 'instant' : 'smooth' });
   }

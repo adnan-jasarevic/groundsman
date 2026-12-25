@@ -92,3 +92,19 @@ export const SAMPLE_PLANS: StoredPlans = {
   tiers: lineup.tiers,
   plans: { [lineup.formationId]: lineup },
 };
+
+/** Another save, to show that there can be several. Nobody opens it, so it needs no lineup. */
+export const SECOND_SAVE: SaveFile = {
+  id: 'tutorial-second',
+  name: 'Norrbeck, second season',
+  club: 'Norrbeck Rovers',
+  shortCode: 'NR',
+  game: 'FM27',
+  seasonStyle: 'split',
+  currentSeason: 2027,
+  dataAsOf: '2026-10-04',
+  dataNote: 'Made up for the tutorial',
+  players: players.slice(0, 18),
+  shortlist: [],
+  sample: true,
+};

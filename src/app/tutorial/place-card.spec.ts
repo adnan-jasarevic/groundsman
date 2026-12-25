@@ -48,6 +48,14 @@ describe('placeCard', () => {
     expect(overlap({ ...spot, ...card }, to)).toBe(0);
   });
 
+  it('goes beside it on a phone on its side', () => {
+    const low = { width: 844, height: 390 };
+    const target = box(40, 60, 200, 300);
+    const spot = placeCard(target, [], card, low);
+    expect(spot.clear).toBe(true);
+    expect(spot.left).toBe(256);
+  });
+
   it('hides as little as it can of something that fills the window', () => {
     const spot = placeCard(box(3, 200, 384, 640), [], card, phone);
     expect(spot).toMatchObject({ top: 12, clear: false });

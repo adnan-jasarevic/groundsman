@@ -45,7 +45,7 @@
       </div>
     }
   </nav>
-  <router-outlet />
+  @for (n of [tutorial.redraws()]; track n) { <router-outlet /> }
   @if (store.hasSave()) {
     <nav class="tabbar" aria-label="Sections">
       <a routerLink="/depth-chart" routerLinkActive="on" ariaCurrentWhenActive="page">Depth</a>

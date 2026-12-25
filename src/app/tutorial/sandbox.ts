@@ -46,12 +46,12 @@ export class Sandbox implements OnDestroy {
         selected: this.store.selectedId(),
         trying: this.themes.trying(),
       };
-      this.themes.goBack();
       for (const key of STORED_LOOK) {
         const value = getItem(key);
         if (value !== null) this.look[key] = value;
       }
     }
+    this.themes.goBack();
     openPad({ ...this.look, [TIPS_KEY]: 'read', ...onlySave(SAMPLE_SAVE, SAMPLE_PLANS) });
     this.store.reopen(SAMPLE_SAVE.id);
   }

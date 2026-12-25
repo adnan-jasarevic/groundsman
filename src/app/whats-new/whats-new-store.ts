@@ -3,6 +3,7 @@ import { inject, Injectable, InjectionToken, signal } from '@angular/core';
 import { version } from '../../../package.json';
 import { getItem, setItem } from '../state/browser-storage';
 import { SaveLibrary } from '../state/save-library';
+import { TutorialStore } from '../tutorial/tutorial-store';
 import { compareVersions, isVersion } from './version';
 
 /** The newest version whose changes this browser has been shown. */
@@ -23,6 +24,7 @@ export class WhatsNewStore {
   private readonly doc = inject(DOCUMENT);
   private readonly library = inject(SaveLibrary);
   private readonly version = inject(APP_VERSION);
+  private readonly tutorial = inject(TutorialStore);
 
   /** The last version seen here. Null for someone who has saves from before this was kept. */
   readonly since = signal<string | null>(null);
@@ -45,6 +47,8 @@ export class WhatsNewStore {
       if (!seen) setItem(SEEN_VERSION_KEY, this.version);
       return;
     }
+    // One window at a time. The version stays unseen, so this waits until the app is next opened.
+    if (this.tutorial.offering()) return;
     this.since.set(seen);
     this.due.set(true);
     const begun = () => (this.busy = true);
@@ -55,7 +59,8 @@ export class WhatsNewStore {
   /** The window has loaded. If it would interrupt by now, it waits until the app is next opened. */
   show(): void {
     if (!this.due()) return;
-    if (this.busy || this.doc.querySelector('dialog[open]')) this.due.set(false);
+    if (this.busy || this.tutorial.needed() || this.doc.querySelector('dialog[open]'))
+      this.due.set(false);
     else this.open.set(true);
   }
 
