@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0 were numbered afterwards from the project's history.
 
+## 0.13.0 - 2026-12-25
+
+- After an update, a window shows what's new since you were last here. It comes up once, when you open the app.
+- Version history lists every version and what changed in it. Find it at the end of the Guide, next to the version number.
+
 ## 0.12.0 - 2026-12-25
 
 - With 1 magnet per player, Settings has a choice for the backups: beside the starter or under them.

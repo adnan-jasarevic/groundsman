@@ -1,0 +1,89 @@
+/* Over the page like the other questions and notices, but wider: this one is for reading. */
+dialog.news {
+  width: min(580px, calc(100vw - 32px));
+}
+
+/* The title and the buttons stay put. Only the list scrolls. */
+.news-sheet {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-height: min(700px, calc(100dvh - 48px));
+}
+
+header {
+  padding: 22px 24px 16px;
+}
+
+/* It only holds the reading position. It can't be pressed. */
+header h2:focus-visible {
+  outline: none;
+}
+
+header p {
+  margin-top: 6px;
+}
+
+.news-list {
+  display: grid;
+  gap: 24px;
+  align-content: start;
+  padding: 18px 24px 24px;
+  border-block: 1px solid var(--line);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.news-list:focus-visible {
+  outline-offset: -2px;
+}
+
+.news-list section {
+  padding-top: 0;
+}
+
+h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+}
+
+/* Dates are small, so they stay in the plain face on every board. */
+h3 small {
+  font: 400 13px/1.4 var(--ui);
+  color: var(--chalk-3);
+}
+
+footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 24px;
+}
+
+footer .btn {
+  padding: 9px 16px;
+}
+
+footer a.btn {
+  color: var(--chalk);
+  text-decoration: none;
+}
+
+@media (max-width: 760px) {
+  header {
+    padding: 18px 16px 14px;
+  }
+
+  .news-list {
+    padding: 16px 16px 20px;
+  }
+
+  footer {
+    padding: 12px 16px;
+  }
+
+  footer .btn {
+    padding-block: 11px;
+  }
+}

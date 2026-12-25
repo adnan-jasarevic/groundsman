@@ -10,9 +10,9 @@ import { GUIDE, SCREEN_HELP } from './help-content';
 
 const mine: SaveFile = { ...FICTIONAL_SAVE, sample: undefined };
 
-/** Every screen of the app, which is every route with a page apart from the guide itself. */
+/** Every screen of the app, which is every route with a page apart from the guide's own. */
 const screens = routes
-  .filter((r) => (r.component || r.loadComponent) && r.path !== 'guide')
+  .filter((r) => (r.component || r.loadComponent) && !r.path!.startsWith('guide'))
   .map((r) => r.path!);
 
 describe('Help', () => {
@@ -87,7 +87,7 @@ describe('Help', () => {
     expect(el.querySelector('.guide-text > :last-child')?.textContent).toContain(
       'not affiliated with or endorsed by',
     );
-    expect(el.querySelector('.guide-note span')?.textContent).toBe(`Version ${version}`);
+    expect(el.querySelector('.guide-note span')?.textContent).toContain(`Version ${version}`);
     expect(el.querySelector('.rail a[href="/guide"]')?.getAttribute('aria-current')).toBe('page');
   });
 });
