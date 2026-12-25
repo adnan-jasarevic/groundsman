@@ -69,6 +69,21 @@ function storedIds(): string[] {
     .map(([key]) => key.slice(prefix.length));
 }
 
+/** The list of saves as a value to store, with one save open. */
+export function onlySave(save: SaveFile, plans: StoredPlans): Record<string, string> {
+  const library: Library = { activeId: save.id, ids: [save.id], lastBackup: null };
+  return {
+    [LIBRARY_KEY]: JSON.stringify(library),
+    [saveKey(save.id)]: JSON.stringify(save),
+    [plansKey(save.id)]: JSON.stringify(plans),
+  };
+}
+
+/** True when no save has ever been kept in this browser. */
+export function neverUsed(): boolean {
+  return getItem(LIBRARY_KEY) === null && getItem(LEGACY_SAVE_KEY) === null;
+}
+
 /** The list of saves, moving a squad stored before several saves existed into it. */
 export function readLibrary(): Library {
   if (getItem(LIBRARY_KEY) !== null) {

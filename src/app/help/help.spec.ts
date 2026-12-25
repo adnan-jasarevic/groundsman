@@ -80,7 +80,7 @@ describe('Help', () => {
   it('shows every topic on the guide page, linked from the contents', async () => {
     const { el } = await open('/guide');
     const links = [...el.querySelectorAll('.guide-toc a')].map((a) => a.getAttribute('href'));
-    expect(links).toEqual(GUIDE.map((t) => `#${t.id}`));
+    expect(links).toEqual(['#tutorial', ...GUIDE.map((t) => `#${t.id}`)]);
     for (const t of GUIDE) {
       expect(el.querySelector(`#${t.id} h2`)?.textContent).toBe(t.title);
     }

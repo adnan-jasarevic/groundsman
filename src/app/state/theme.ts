@@ -1,5 +1,14 @@
 import { DOCUMENT } from '@angular/common';
-import { computed, DestroyRef, effect, inject, Injectable, signal } from '@angular/core';
+import {
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  Injectable,
+  linkedSignal,
+  signal,
+} from '@angular/core';
+import { getItem, setItem } from './browser-storage';
 
 /** How the app looks. The ids are stored, so only the names shown to people may change. */
 export type ThemeId = 'groundsman' | 'whiteboard' | 'blackboard' | 'markerboard';
@@ -104,6 +113,9 @@ const LOOK_KEYS: Record<keyof Look, string> = {
   mow: MOW_KEY,
 };
 
+/** Every key the look is stored under. */
+export const STORED_LOOK: readonly string[] = [THEME_KEY, ...Object.values(LOOK_KEYS)];
+
 /** The choices a theme uses, as they are written on the page: `data-` and the name. */
 export function lookOf(theme: Theme, look: Look): Partial<Look> {
   const { magnets, cover, pitchLettering, lettering, shirts, mow } = look;
@@ -124,8 +136,8 @@ export class ThemeStore {
   private readonly root = this.doc.documentElement;
 
   /** What is stored. */
-  readonly picked = signal<ThemeId>(readTheme());
-  private readonly pickedLook = signal<Look>(readLook());
+  readonly picked = linkedSignal<ThemeId>(() => readTheme());
+  private readonly pickedLook = linkedSignal<Look>(() => readLook());
   /** A look being tried out, not stored until it is picked. */
   readonly trying = signal<({ theme: ThemeId } & Look) | null>(null);
 
@@ -152,9 +164,8 @@ export class ThemeStore {
     });
 
     // Picked in another tab: follow it, unless a look is being tried out here.
-    const keys = [THEME_KEY, ...Object.values(LOOK_KEYS)];
     const onStorage = (e: StorageEvent) => {
-      if (e.key !== null && !keys.includes(e.key)) return;
+      if (e.key !== null && !STORED_LOOK.includes(e.key)) return;
       this.picked.set(readTheme());
       this.pickedLook.set(readLook());
     };
@@ -188,10 +199,10 @@ export class ThemeStore {
       ? ['magnets', 'cover', 'pitchLettering', 'lettering']
       : ['shirts', 'mow'];
     const look = { ...this.pickedLook() };
-    write(THEME_KEY, theme);
+    setItem(THEME_KEY, theme);
     for (const name of own) {
       Object.assign(look, { [name]: change[name] ?? look[name] });
-      write(LOOK_KEYS[name], look[name]);
+      setItem(LOOK_KEYS[name], look[name]);
     }
     this.trying.set(null);
     this.picked.set(theme);
@@ -204,34 +215,18 @@ function themeOf(id: ThemeId): Theme {
 }
 
 function readLook(): Look {
-  const shirts = read(SHIRTS_KEY);
+  const shirts = getItem(SHIRTS_KEY);
   return {
-    magnets: read(MAGNETS_KEY) === 'each' ? 'each' : 'one',
-    cover: read(COVER_KEY) === 'under' ? 'under' : 'beside',
-    pitchLettering: read(PITCH_LETTERING_KEY) === 'plain' ? 'plain' : 'hand',
-    lettering: read(LETTERING_KEY) === 'plain' ? 'plain' : 'hand',
+    magnets: getItem(MAGNETS_KEY) === 'each' ? 'each' : 'one',
+    cover: getItem(COVER_KEY) === 'under' ? 'under' : 'beside',
+    pitchLettering: getItem(PITCH_LETTERING_KEY) === 'plain' ? 'plain' : 'hand',
+    lettering: getItem(LETTERING_KEY) === 'plain' ? 'plain' : 'hand',
     shirts: shirts === 'each' || shirts === 'text' ? shirts : 'one',
-    mow: read(MOW_KEY) === 'checks' ? 'checks' : 'stripes',
+    mow: getItem(MOW_KEY) === 'checks' ? 'checks' : 'stripes',
   };
 }
 
 function readTheme(): ThemeId {
-  const stored = read(THEME_KEY);
+  const stored = getItem(THEME_KEY);
   return THEMES.find((t) => t.id === stored)?.id ?? DEFAULT_THEME;
-}
-
-function read(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function write(key: string, value: string): void {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    // Private mode: the look lasts until the tab closes.
-  }
 }

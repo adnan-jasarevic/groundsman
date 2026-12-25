@@ -9,6 +9,10 @@ import { COMING_SOON } from './ui/coming-soon';
 describe('App', () => {
   beforeEach(async () => {
     localStorage.clear();
+    // jsdom has no modal dialogs, and the tutorial is offered in one.
+    HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+      this.open = true;
+    };
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [provideRouter(routes), { provide: SAVE, useValue: FICTIONAL_SAVE }],
