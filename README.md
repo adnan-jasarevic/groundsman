@@ -91,8 +91,8 @@ When no save exists yet, development builds open on a sample squad based on Manc
 Versions follow [Semantic Versioning](https://semver.org). For this app:
 
 - **Major:** saves or backups from the version before no longer open.
-- **Minor:** new features.
-- **Patch:** fixes and small improvements.
+- **Minor:** a big update. Work finished around the same time goes into one version.
+- **Patch:** anything smaller, such as fixes, improvements and small features.
 
 While the version starts with 0, the app is in beta. The app shows the number from `package.json` at the end of the Guide.
 
