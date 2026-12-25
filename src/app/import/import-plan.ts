@@ -18,10 +18,12 @@ import {
   SaveFile,
   SeasonStyle,
 } from '../domain/models';
+import { endsWithSeason, movedOn } from '../domain/new-season';
 import { lastSeason } from '../domain/projection';
+import { signed } from '../domain/signed';
 import { localDate } from '../state/backup';
 import { newSaveId } from '../state/save-storage';
-import { matchRows, nameKey } from './match-names';
+import { looksLike, matchRows, matchTargets, nameKey } from './match-names';
 import { ColumnKey, ImportedPlayer, ImportIssue } from './parse-squad';
 
 export interface ImportDetails {
@@ -64,6 +66,41 @@ export interface KeptEdit {
 export interface ImportChoices {
   useFm: ReadonlySet<string>;
   bringBack: ReadonlySet<string>;
+  /** The current season of the save after this import. */
+  season?: number | null;
+  /** A later season only puts a wrong one right, so nobody gets older. */
+  sameSeason?: boolean;
+  /** By target id: whether they are the player with their name in the export. */
+  joined?: ReadonlyMap<string, boolean>;
+}
+
+/** A shortlist target with the name of someone in the export who isn't in the squad yet. */
+export interface TargetSeen {
+  target: Player;
+  /** As the export has them. */
+  row: ImportedPlayer;
+  /** They have joined: off the shortlist and into the squad, places and all. */
+  same: boolean;
+}
+
+/** What a new season does to the players this export says nothing about. */
+export interface SeasonTurn {
+  /** How many seasons on. */
+  years: number;
+  /** False when the user says it only corrects the season. The lists below are then what would have happened. */
+  applied: boolean;
+  /** Squad players without a row, who get older by themselves. */
+  aged: Player[];
+  /** Shortlist targets, who do too. */
+  targets: Player[];
+  /** Loaned out last season, with no newer word from FM. */
+  back: Player[];
+  /** New signings last season. */
+  settled: Player[];
+  /** Marked as leaving and not in the export. */
+  gone: Player[];
+  /** Marked as leaving, but still in the export. */
+  stayed: Player[];
 }
 
 const NO_CHOICES: ImportChoices = { useFm: new Set(), bringBack: new Set() };
@@ -86,6 +123,11 @@ export interface ImportPreview {
   removedSeen: { name: string; back: boolean }[];
   /** FM names of removed players after this import. */
   removed: string[];
+  /** Null unless the season moves on and that changes someone the export doesn't. */
+  turn: SeasonTurn | null;
+  targetsSeen: TargetSeen[];
+  /** The shortlist after this import. */
+  shortlist: Player[];
 }
 
 /**
@@ -94,6 +136,9 @@ export interface ImportPreview {
  * the depth chart. A gap in the export never costs data: a skipped row keeps
  * that player as they were, and an unreadable value, a blank rating or a missing
  * column keeps what's already stored.
+ *
+ * When the save moves on to a later season, everyone the export says nothing
+ * about gets older and last season's loans and departures are over.
  */
 export function planImport(
   imported: ImportedPlayer[],
@@ -103,6 +148,9 @@ export function planImport(
 ): ImportPreview {
   const current = existing && !existing.sample ? existing.players : [];
   const removedBefore = existing && !existing.sample ? (existing.removed ?? []) : [];
+  const targets = existing && !existing.sample ? existing.shortlist : [];
+  const seasonsOn = current.length + targets.length && choices.season ? choices.season - existing!.currentSeason : 0;
+  const years = choices.sameSeason ? 0 : Math.max(0, seasonsOn);
   const skipped = new Set(
     issues.filter((i) => i.skipped && i.player).map((i) => nameKey(i.player!)),
   );
@@ -113,7 +161,13 @@ export function planImport(
     if (i.skipped || !i.player || !i.column || i.row === 0) continue;
     unreadable.set(i.player, (unreadable.get(i.player) ?? new Set()).add(i.column));
   }
-  const usedIds = new Set(current.map((p) => p.id));
+  const shortlist = new Map(targets.map((t) => [t.id, movedOn(t, years)]));
+  const targetRows = matchTargets(
+    imported.filter((row) => !matches.stored.has(row)),
+    [...shortlist.values()],
+  );
+  const targetsSeen: TargetSeen[] = [];
+  const usedIds = new Set([...current, ...targets].map((p) => p.id));
   const arriving: Player[] = [];
   const staying: StayingPlayer[] = [];
   const players: Player[] = [];
@@ -129,7 +183,13 @@ export function planImport(
   let abilityRanges = 0;
 
   for (const row of imported) {
-    if (matches.removed.has(row)) {
+    const target = targetRows.get(row);
+    const same = !!target && (choices.joined?.get(target.id) ?? looksLike(row, target));
+    if (target) targetsSeen.push({ target, row, same });
+    if (same) {
+      shortlist.delete(target.id);
+      if (matches.removed.has(row)) broughtBack.add(nameKey(row.name));
+    } else if (matches.removed.has(row)) {
       const back = bringBack.has(nameKey(row.name));
       // One line for a name, also when several who had it were removed.
       if (!removedSeen.some((r) => nameKey(r.name) === nameKey(row.name)))
@@ -138,7 +198,8 @@ export function planImport(
       broughtBack.add(nameKey(row.name));
     }
     if (row.ability && row.ability.max !== row.ability.min) abilityRanges++;
-    const before = matches.stored.get(row);
+    const stored = matches.stored.get(row);
+    const before = stored ? movedOn(stored, years) : same ? asSigned(target, row.name) : undefined;
     let player = toPlayer(row, before?.id ?? newId(row.name, usedIds), before);
     if (before) {
       const unknown = new Set<ColumnKey>([...absent, ...(unreadable.get(row.name) ?? [])]);
@@ -154,7 +215,7 @@ export function planImport(
       }
     }
     players.push(player);
-    if (before) staying.push({ player, changes: changesBetween(before, player) });
+    if (stored) staying.push({ player, changes: changesBetween(stored, player) });
     else arriving.push(player);
   }
 
@@ -163,18 +224,40 @@ export function planImport(
   const leaving: Player[] = [];
   const addedKept: Player[] = [];
   const matched = new Set(matches.stored.values());
+  const turn: SeasonTurn = {
+    years: seasonsOn,
+    applied: years > 0,
+    aged: [],
+    targets: [...shortlist.values()],
+    back: [],
+    settled: [],
+    gone: [],
+    stayed: [],
+  };
+  for (const [row, before] of matches.stored) {
+    // The export's own word on their status counts, not the calendar.
+    if (row.transferStatus === undefined) noteEnded(turn, before, turn.stayed);
+  }
   for (const before of current) {
     if (matched.has(before)) continue;
-    if (before.added) {
-      players.push(before);
-      addedKept.push(before);
-    } else if (skipped.has(nameKey(fmName(before)))) {
-      players.push(before);
-      staying.push({ player: before, changes: [], unread: true });
-    } else {
+    const now = movedOn(before, years);
+    const unread = skipped.has(nameKey(fmName(before)));
+    if (!before.added && !unread) {
       leaving.push(before);
+      continue;
     }
+    noteEnded(turn, before, unread ? turn.stayed : turn.gone);
+    if (!unread && years > 0 && before.transferStatus === 'leaving') {
+      leaving.push(before);
+      continue;
+    }
+    players.push(now);
+    turn.aged.push(now);
+    if (before.added) addedKept.push(now);
+    else staying.push({ player: now, changes: changesBetween(before, now), unread: true });
   }
+  const { aged, back, settled, gone, stayed } = turn;
+  const turns = seasonsOn > 0 && [aged, turn.targets, back, settled, gone, stayed].some((l) => l.length);
 
   return {
     players,
@@ -187,7 +270,23 @@ export function planImport(
     addedKept,
     removedSeen,
     removed: removedBefore.filter((name) => !broughtBack.has(nameKey(name))),
+    turn: turns ? turn : null,
+    targetsSeen,
+    shortlist: [...shortlist.values()],
   };
+}
+
+/** Lists a player whose status ends with the season under what becomes of it. */
+function noteEnded(turn: SeasonTurn, player: Player, leavers: Player[]): void {
+  if (!endsWithSeason(player)) return;
+  if (player.transferStatus === 'loaned-out') turn.back.push(player);
+  else if (player.transferStatus === 'new-signing') turn.settled.push(player);
+  else leavers.push(player);
+}
+
+/** A target as a player of the club, under FM's name, which later imports go by. */
+function asSigned(target: Player, name: string): Player {
+  return { ...signed(target), name };
 }
 
 /** The save an import produces: an update of `existing`, or a new save when it's null. */
@@ -204,7 +303,7 @@ export function buildSave(preview: ImportPreview, details: ImportDetails, existi
     dataAsOf: localDate(),
     dataNote: `Imported from ${details.fileName}`,
     players: preview.players,
-    shortlist: existing && !existing.sample ? existing.shortlist : [],
+    shortlist: preview.shortlist,
     ...(preview.removed.length ? { removed: preview.removed } : {}),
     ...(existing && !existing.sample && existing.rules ? { rules: existing.rules } : {}),
     ...(existing && !existing.sample && existing.formations ? { formations: existing.formations } : {}),

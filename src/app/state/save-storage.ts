@@ -84,6 +84,17 @@ export function neverUsed(): boolean {
   return getItem(LIBRARY_KEY) === null && getItem(LEGACY_SAVE_KEY) === null;
 }
 
+/** Whether a key holds a save, its plans or the list of saves. */
+export function isSaveData(key: string): boolean {
+  return key === LIBRARY_KEY || [saveKey(''), plansKey(''), lineupsKey('')].some((k) => key.startsWith(k));
+}
+
+/** The list of saves just as it's stored. Null before the first save, and once the site data has been cleared. */
+export function storedLibrary(): Library | null {
+  const stored = read<Library>(LIBRARY_KEY);
+  return Array.isArray(stored?.ids) ? stored : null;
+}
+
 /** The list of saves, moving a squad stored before several saves existed into it. */
 export function readLibrary(): Library {
   if (getItem(LIBRARY_KEY) !== null) {

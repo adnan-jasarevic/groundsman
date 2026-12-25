@@ -8,6 +8,9 @@ Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0
 - A formation can have several lineups, such as a first choice and a cup team. Add, rename, delete and switch between them under Lineups on the depth chart. The one you have now becomes First choice.
 - The depth chart's list shows ability and potential as stars, with the figure beside them. The uncertain part of a potential range is only outlined, and a missing rating says Unknown.
 - On phones, the list shows potential too.
+- Tabs keep up with each other. What you change in one shows in the others, so an older tab no longer writes over it.
+- When an import moves your save on to a new season, players you added and shortlist targets get a year older, last season's loans end, and players you added and marked as leaving go. The preview lists it all first, and you can say you're only correcting the season.
+- When a shortlist target turns up in an import, the preview asks if it's the same player. If so, they join the squad with their places on the depth chart and come off the shortlist.
 - Editing a custom formation can be undone when it moves players to the bench.
 
 ## 0.9.1 - 2026-12-25

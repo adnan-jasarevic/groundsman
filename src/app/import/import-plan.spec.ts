@@ -516,7 +516,7 @@ describe('importing into a save started by hand', () => {
     expect(preview.firstImport).toBe(true);
     const updated = buildSave(preview, file, save);
     expect(updated.id).toBe(save.id);
-    expect(updated.shortlist).toBe(mine.shortlist);
+    expect(updated.shortlist).toEqual(mine.shortlist);
     expect(updated.players.length).toBe(1);
   });
 });
@@ -544,7 +544,7 @@ describe('buildSave', () => {
       currentSeason: 2048,
       dataNote: 'Imported from first-team.rtf',
     });
-    expect(save.shortlist).toBe(mine.shortlist);
+    expect(save.shortlist).toEqual(mine.shortlist);
     expect(save.sample).toBeUndefined();
     expect(save.removed).toBeUndefined();
   });

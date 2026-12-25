@@ -1,5 +1,6 @@
 import { fmName, fmValue } from '../domain/manual-edits';
 import { Player } from '../domain/models';
+import { fold } from '../ui/fold';
 import { ImportedPlayer } from './parse-squad';
 
 /**
@@ -60,6 +61,34 @@ export function matchRows(
       .forEach((r) => out.removed.add(r));
   }
   return out;
+}
+
+/**
+ * Finds the shortlist target each row may be. Targets are typed in by hand, so
+ * accents and capitals don't count. The user has the last word on every match.
+ */
+export function matchTargets(
+  rows: ImportedPlayer[],
+  targets: Player[],
+): Map<ImportedPlayer, Player> {
+  const loose = (name: string) => fold(nameKey(name)).replace(/\s+/g, ' ').trim();
+  const byName = groupBy(targets, (t) => loose(t.name));
+  const pairs = rows.flatMap((row) =>
+    (byName.get(loose(row.name)) ?? []).map((target) => ({ row, target, d: distance(row, target) })),
+  );
+  const out = new Map<ImportedPlayer, Player>();
+  const taken = new Set<Player>();
+  for (const { row, target } of pairs.sort((a, b) => a.d - b.d || inOrder(a.row, b.row))) {
+    if (out.has(row) || taken.has(target)) continue;
+    out.set(row, target);
+    taken.add(target);
+  }
+  return out;
+}
+
+/** Whether a row and a target with the same name look like one person: a shared position and about the same age. */
+export function looksLike(row: ImportedPlayer, target: Player): boolean {
+  return sharedPositions(row, target) > 0 && Math.abs(row.age - target.age) <= 2;
 }
 
 /** The pairs that fit best taken together, not one by one: at 22 and 23, both can have turned a year older. */

@@ -20,6 +20,7 @@ import {
   seasonLabel,
 } from '../domain/models';
 import { checkRegistration, defaultRules } from '../domain/registration';
+import { signed } from '../domain/signed';
 import {
   autoAssign,
   ContractState,
@@ -29,9 +30,10 @@ import {
 } from '../domain/projection';
 import { firstOpen, fitTiers, isGap, playersOf, putAt, trimTiers, without } from '../domain/tiers';
 import { BackupEntry, localDate } from './backup';
-import { getItem, setItem } from './browser-storage';
+import { allStored, getItem, padOpen, setItem } from './browser-storage';
+import { sameData } from './same-data';
 import { SaveLibrary } from './save-library';
-import { readPlans, StoredPlans } from './save-storage';
+import { readPlans, storedLibrary, StoredPlans } from './save-storage';
 
 export const MIN_TIERS = 2;
 export const MAX_TIERS = 5;
@@ -194,10 +196,7 @@ export class PlanStore {
   });
 
   constructor() {
-    effect(() => {
-      if (!this.hasSave()) return;
-      this.library.putPlans(this.save().id, this.storedPlans(), this.known);
-    });
+    effect(() => this.storePlans());
     effect((onCleanup) => {
       const says = this.notice();
       this.undo();
@@ -219,6 +218,88 @@ export class PlanStore {
       const entry = this.hasSave() && id === this.save().id ? this.entry() : this.library.entry(id);
       return entry ? [entry] : [];
     });
+  }
+
+  /** What was last stored, or taken over from another tab, to write only what changed here. */
+  private written: unknown[] = [];
+
+  private planState(): unknown[] {
+    return [this.save(), this.formationId(), this.tiers(), this.plans(), this.lineupSets()];
+  }
+
+  private storePlans(): void {
+    const state = this.planState();
+    if (!this.hasSave() || state.every((value, i) => value === this.written[i])) return;
+    this.written = state;
+    this.library.putPlans(this.save().id, this.storedPlans(), this.known);
+  }
+
+  /**
+   * Takes over what another tab has stored since. The formation, lineup and
+   * season on screen stay, as far as they still exist.
+   */
+  follow(): void {
+    // The tutorial's squad is this tab's alone. Neither cleared site data nor a full
+    // browser is a reason to drop what is only here.
+    if (padOpen() || !allStored() || !storedLibrary()) return;
+    if (!this.hasSave()) {
+      this.reopen(null);
+      return;
+    }
+    const { id, name } = this.save();
+    const listed = this.library.activeId() === id;
+    // A change made here a moment ago is stored first, so it isn't mistaken for an old one.
+    if (listed) this.storePlans();
+    this.library.reload(id);
+    if (!listed) return;
+    const entry = this.library.activeId() === id ? this.library.entry(id) : null;
+    if (!entry) {
+      this.reopen(null);
+      this.say(`${name} was deleted in another tab`);
+      return;
+    }
+    if (this.takeOver(entry)) this.say('Up to date with your other tab');
+  }
+
+  private takeOver({ save, plans }: BackupEntry): boolean {
+    const savedElsewhere = !sameData(save, this.save());
+    const plansElsewhere = !!plans && !sameData(planContents(plans), planContents(this.storedPlans()));
+    if (!savedElsewhere && !plansElsewhere) return false;
+    if (savedElsewhere) {
+      const base = this.baseSeason();
+      this.save.set(save);
+      if (this.baseSeason() !== base) this.season.set(this.baseSeason());
+    }
+    if (plans && plansElsewhere) {
+      const mine = this.lineupSets();
+      const sets = Object.entries(plans.lineups ?? {}).map(([formationId, set]) => {
+        const open = mine[formationId]?.open ?? formationId;
+        return [formationId, set.list.some((l) => l.id === open) ? { ...set, open } : set] as const;
+      });
+      this.tiers.set(plans.tiers);
+      this.plans.set(plans.plans);
+      this.lineupSets.set(Object.fromEntries(sets));
+      for (const id of lineupIds(this.lineupSets())) this.known.add(id);
+    }
+    if (!this.formations().some((f) => f.id === this.formationId())) {
+      this.formationId.set(plans?.formationId ?? FORMATIONS[0].id);
+    }
+    this.written = this.planState();
+    this.closeWhatIsGone();
+    return true;
+  }
+
+  /** Closes what is open for a player, position or formation that another tab has taken away. */
+  private closeWhatIsGone(): void {
+    const has = (id: string | null) => !!id && this.byId().has(id);
+    const editing = this.editing();
+    if (editing && editing !== 'new' && editing !== 'new-target' && !has(editing)) this.closeEditor();
+    if (!has(this.selectedId())) this.selectedId.set(null);
+    if (!this.formation().slots.some((s) => s.id === this.addingTo())) this.closeAdd();
+    const formation = this.editingFormation();
+    if (formation && formation !== 'new' && !this.formations().some((f) => f.id === formation)) {
+      this.editingFormation.set(null);
+    }
   }
 
   private storedPlans(): StoredPlans {
@@ -771,14 +852,7 @@ export class PlanStore {
     const save = this.save();
     const target = save.shortlist.find((t) => t.id === id);
     if (!target) return;
-    const player: Player = { ...target, added: true };
-    delete player.target;
-    delete player.club;
-    delete player.clubContract;
-    delete player.priority;
-    delete player.askingPrice;
-    delete player.wage;
-    delete player.note;
+    const player: Player = { ...signed(target), added: true };
     if (contractExpires) player.contractExpires = contractExpires;
     else delete player.contractExpires;
     this.commitSave({
@@ -861,6 +935,12 @@ function readCoverMode(): boolean {
 
 function lineupIds(sets: Record<string, LineupSet>): Set<string> {
   return new Set(Object.values(sets).flatMap((set) => set.list.map((l) => l.id)));
+}
+
+/** What plans hold, without which formation and lineup are on screen: that's each tab's own. */
+function planContents({ tiers, plans, lineups = {} }: StoredPlans): unknown {
+  const lists = Object.entries(lineups).map(([id, { list }]) => [id, list]);
+  return { tiers, plans, lineups: Object.fromEntries(lists) };
 }
 
 /** The most tiers any position of a plan goes. */
