@@ -459,12 +459,12 @@ export class DepthChart {
 }
 
 /** The smallest vertical gap between two cards where one can cover the other, as a share of the pitch. */
-function closestRows({ slots, rowShare = 0.185 }: Formation): number {
+export function closestRows({ slots, rowShare = 0.185 }: Formation): number {
   let share = rowShare;
   for (const a of slots) {
     for (const b of slots) {
-      // Cards are at most a quarter of the pitch wide.
-      if (b.y > a.y && Math.abs(a.x - b.x) < 25) share = Math.min(share, (b.y - a.y) / 100);
+      // Cards are a little under a quarter of the pitch wide, so any further apart stand side by side.
+      if (b.y > a.y && Math.abs(a.x - b.x) < 24) share = Math.min(share, (b.y - a.y) / 100);
     }
   }
   return share;
