@@ -4,6 +4,7 @@ Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0
 
 ## 0.9.2 - 2026-12-25
 
+- A tutorial shows you round on a made-up squad: the depth chart, formations and lineups, squad, season timeline, shortlist, saves and settings. It's offered the first time you open Groundsman, and you can play any part of it from the Guide or Help. Your own saves and settings aren't touched.
 - A formation can have several lineups, such as a first choice and a cup team. Add, rename, delete and switch between them under Lineups on the depth chart. The one you have now becomes First choice.
 - The depth chart's list shows ability and potential as stars, with the figure beside them. The uncertain part of a potential range is only outlined, and a missing rating says Unknown.
 - On phones, the list shows potential too.
