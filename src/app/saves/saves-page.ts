@@ -111,7 +111,7 @@ export class SavesPage {
   }
 
   protected backupAll(): void {
-    const entries = this.library.saves().flatMap((s) => this.entryOf(s.id));
+    const entries = this.store.entries();
     if (!entries.length) return;
     downloadBackup(entries, null);
     this.library.markBackedUp();

@@ -6,6 +6,7 @@ import { App } from '../app';
 import { routes } from '../app.routes';
 import { SaveFile } from '../domain/models';
 import { makeBackup } from '../state/backup';
+import { forgetRefused } from '../state/browser-storage';
 import { PlanStore, SAVE } from '../state/plan-store';
 import { SaveLibrary } from '../state/save-library';
 import { COMING_SOON } from '../ui/coming-soon';
@@ -32,6 +33,7 @@ describe('Saves & backup', () => {
 
   beforeEach(() => {
     localStorage.clear();
+    forgetRefused();
     // jsdom has no modal dialogs; enough of one for the flow.
     HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
       this.open = true;

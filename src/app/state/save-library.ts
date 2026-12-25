@@ -1,13 +1,13 @@
 import { computed, Injectable, signal } from '@angular/core';
 import { GameVersion, SaveFile } from '../domain/models';
 import { BackupEntry, localDate } from './backup';
+import { allStored, storageAvailable } from './browser-storage';
 import {
   Library,
   readLibrary,
   readPlans,
   readSave,
   removeSave,
-  storageAvailable,
   storageBytes,
   StoredPlans,
   writeLibrary,
@@ -124,14 +124,11 @@ export class SaveLibrary {
     this.summaries.set(next);
   }
 
-  /** Remembers whether the last write landed, so the screens can say when it didn't. */
+  /** Remembers whether everything is stored by now, so the screens can say when it isn't. */
   private report(ok: boolean): boolean {
     this.writes.update((n) => n + 1);
-    if (ok) {
-      if (this.problem() === 'full') this.problem.set(null);
-    } else {
-      this.problem.set(storageAvailable() ? 'full' : 'unavailable');
-    }
+    if (allStored()) this.problem.set(null);
+    else this.problem.set(storageAvailable() ? 'full' : 'unavailable');
     return ok;
   }
 
