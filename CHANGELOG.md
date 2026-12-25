@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0 were numbered afterwards from the project's history.
 
+## 0.9.3 - 2026-12-25
+
+- Start next season, on the Squad screen, moves a save on without a new export. Everyone gets a year older, last season's loans end and players marked as leaving go. It lists all of that before you confirm, and Undo takes it back. If you import later, nobody gets older twice.
+- Settings can hide players who have left. Their place on the depth chart and season timeline is then empty instead of greyed out.
+
 ## 0.9.2 - 2026-12-25
 
 - A tutorial shows you round on a made-up squad: the depth chart, formations and lineups, squad, season timeline, shortlist, saves and settings. It's offered the first time you open Groundsman, and you can play any part of it from the Guide or Help. Your own saves and settings aren't touched.

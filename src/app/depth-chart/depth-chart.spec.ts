@@ -7,6 +7,7 @@ import { closestRows, DepthChart } from './depth-chart';
 import { routes } from '../app.routes';
 import { FORMATIONS } from '../domain/formations';
 import { SaveFile } from '../domain/models';
+import { nextSeason } from '../domain/new-season';
 import { PlanStore, SAVE } from '../state/plan-store';
 import { SaveLibrary } from '../state/save-library';
 import { ThemeStore } from '../state/theme';
@@ -319,6 +320,19 @@ describe('Depth chart position cards', () => {
       await fixture.whenStable();
       expect(bench()).toContain('Hallström');
       expect(count()).toBeGreaterThan(later);
+    });
+
+    it('hides them once that season has started too', async () => {
+      const { save, turn } = nextSeason(store.save());
+      store.startSeason(
+        save,
+        turn.gone.map((p) => p.id),
+      );
+      const { el } = await openLater();
+      expect(store.season()).toBe(store.baseSeason());
+      expect(store.plan().slots['dcr'][0]).toBe('p06');
+      expect(card(el, 'D (CR)').textContent).toContain('No starter');
+      expect(card(el, 'D (CR)').textContent).not.toContain('Hallström');
     });
 
     it('keeps showing a player who is out on loan', async () => {
