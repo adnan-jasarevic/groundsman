@@ -41,7 +41,7 @@ function readText(input: string): string[][] {
 }
 
 function readCsv(input: string): string[][] {
-  const delimiter = guessDelimiter(input.split(/\r?\n/, 1)[0]);
+  const delimiter = guessDelimiter(input.trimStart().split(/\r?\n/, 1)[0]);
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = '';

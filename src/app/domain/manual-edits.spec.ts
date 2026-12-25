@@ -87,5 +87,9 @@ describe('field values', () => {
     expect(formatValue('ability', 3.5)).toBe('3.5 stars');
     expect(formatValue('potential', { min: 2, max: 3 })).toBe('2.0–3.0 stars');
     expect(formatValue('positions', { DM: 3, MC: 4 })).toBe('M (C), DM');
+    // An export without the column leaves nothing there, which still has to read as something.
+    expect(formatValue('nationality', '')).toBe('None');
+    expect(formatValue('ability', 0)).toBe('None');
+    expect(formatValue('potential', { min: 0 })).toBe('None');
   });
 });

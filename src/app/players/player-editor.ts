@@ -31,6 +31,7 @@ import {
 } from '../domain/models';
 import { PlanStore } from '../state/plan-store';
 import { Icon } from '../ui/icon';
+import { DATE_PROBLEM, readDate } from '../ui/date-field';
 import { AbilityBar } from '../ui/figures';
 import { FamiliarityMeter } from '../ui/familiarity';
 import { NgTemplateOutlet } from '@angular/common';
@@ -65,7 +66,7 @@ const SQUAD_STATUSES = [
 const MIN_AGE = 14;
 const MAX_AGE = 50;
 
-type Problem = 'name' | 'age' | 'positions' | 'potential';
+type Problem = 'name' | 'age' | 'positions' | 'potential' | 'contract';
 
 /**
  * The sheet for editing a squad player or adding one by hand. One sheet for
@@ -126,6 +127,9 @@ export class PlayerEditor {
   protected readonly potential = signal(2);
   protected readonly potentialMax = signal<number | null>(null);
   protected readonly contract = signal('');
+  /** The date box holds something that isn't a usable date, so `contract` is behind it. */
+  private readonly contractBad = signal(false);
+  protected readonly dateProblem = DATE_PROBLEM;
   protected readonly positions = signal<Partial<Record<PositionCode, Familiarity>>>({});
   /** The position whose familiarity is being set. */
   protected readonly current = signal<PositionCode | null>(null);
@@ -200,6 +204,7 @@ export class PlayerEditor {
       out.add('age');
     if (!Object.keys(p.positions).length) out.add('positions');
     if (p.potential < p.ability) out.add('potential');
+    if (this.contractBad()) out.add('contract');
     return out;
   });
 
@@ -298,6 +303,12 @@ export class PlayerEditor {
     this.potentialMax.set(value ? Number(value) : null);
   }
 
+  protected setContract(input: HTMLInputElement): void {
+    const date = readDate(input);
+    this.contractBad.set(date === null);
+    if (date !== null) this.contract.set(date);
+  }
+
   protected setHomegrown(value: string): void {
     this.homegrown.set(value === 'club' || value === 'nation' ? value : '');
   }
@@ -352,6 +363,8 @@ export class PlayerEditor {
   /** Whether the form can be saved. When it can't, shows why and focuses the first problem. */
   private check(): boolean {
     this.tried.set(true);
+    // Clearing a half-typed date part by part doesn't always send an input event, so read the box again.
+    this.setContract(this.dialog().nativeElement.querySelector<HTMLInputElement>('#ef-contract')!);
     if (!this.problems().size) return true;
     afterNextRender(
       () =>
@@ -397,8 +410,10 @@ export class PlayerEditor {
       this.potential.set(p?.potential ?? 2);
       this.potentialMax.set(p?.potentialMax ?? null);
     }
-    if (want('contractExpires'))
+    if (want('contractExpires')) {
       this.contract.set((p?.target ? p.clubContract : p?.contractExpires) ?? '');
+      this.contractBad.set(false);
+    }
     if (!only) {
       this.club.set(p?.club ?? '');
       this.priority.set(p?.priority ?? '');

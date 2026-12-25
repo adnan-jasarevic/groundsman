@@ -467,4 +467,24 @@ describe('season guesses', () => {
     expect(guessCurrentSeason(rows, 'calendar')).toBe(2048);
     expect(guessCurrentSeason([row({ contractExpires: '2027-06-30' })], 'split')).toBe(2026);
   });
+
+  it("dates the squad by the user's own day, not UTC", () => {
+    vi.useFakeTimers();
+    try {
+      // Whichever side of UTC the computer is on, one of these is another day there.
+      for (const at of [new Date(2026, 11, 26, 0, 5), new Date(2026, 11, 26, 23, 55)]) {
+        vi.setSystemTime(at);
+        const details = {
+          name: 'x',
+          club: 'x',
+          seasonStyle: 'split' as const,
+          currentSeason: 2026,
+          fileName: 'x.csv',
+        };
+        expect(buildSave(planImport([row()], null), details, null).dataAsOf).toBe('2026-12-26');
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

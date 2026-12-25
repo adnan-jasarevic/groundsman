@@ -214,4 +214,57 @@ describe('Player editor', () => {
     await edit('new');
     expect(intro()).toContain('They join the bench.');
   });
+
+  /** The box as the browser reports it while someone is halfway through typing a date. */
+  function halfTyped(input: HTMLInputElement, bad: boolean) {
+    Object.defineProperty(input, 'validity', { configurable: true, value: { badInput: bad } });
+  }
+
+  it('leaves a half-typed contract date alone and asks for the rest before saving', async () => {
+    const { id, contractExpires } = store.save().players[0];
+    await edit(id);
+    const box = field('#ef-contract');
+    let written = 0;
+    const own = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!;
+    halfTyped(box, true);
+    Object.defineProperty(box, 'value', {
+      configurable: true,
+      get: () => '',
+      set: () => written++,
+    });
+    box.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(written).toBe(0);
+
+    await save();
+    expect(sheet().open).toBe(true);
+    expect(store.save().players[0].contractExpires).toBe(contractExpires);
+    expect(box.getAttribute('aria-invalid')).toBe('true');
+    expect(sheet().querySelector('#ef-contract-note')!.textContent).toContain('whole date');
+
+    halfTyped(box, false);
+    Object.defineProperty(box, 'value', own);
+    type('#ef-contract', '2031-06-30');
+    await save();
+    expect(sheet().open).toBe(false);
+    expect(store.save().players[0].contractExpires).toBe('2031-06-30');
+  });
+
+  it("refuses a contract year that can't be right", async () => {
+    await edit('p01');
+    type('#ef-contract', '0028-06-30');
+    await save();
+    expect(sheet().open).toBe(true);
+    expect(store.byId().get('p01')!.contractExpires).toBe('2028-06-30');
+  });
+
+  it('shows a missing rating as not set, not as half a star', async () => {
+    store.savePlayer({ ...store.byId().get('p01')!, ability: 0, potential: 0 });
+    await edit('p01');
+    const shown = (sel: string) =>
+      sheet().querySelector<HTMLSelectElement>(sel)!.selectedOptions[0].textContent;
+    expect([shown('#ef-ability'), shown('#ef-potential')]).toEqual(['Not set', 'Not set']);
+    await edit('p02');
+    expect(sheet().querySelector('#ef-ability')!.textContent).not.toContain('Not set');
+  });
 });

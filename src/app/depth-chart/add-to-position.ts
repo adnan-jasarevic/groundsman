@@ -15,6 +15,7 @@ import { Familiarity, FAMILIARITY_LABEL, Player, POSITION_LABEL } from '../domai
 import { ageAt, familiarityFor, isAgeing, shortName } from '../domain/projection';
 import { PlanStore, tierName } from '../state/plan-store';
 import { potentialText, rating } from '../ui/figures';
+import { fold } from '../ui/fold';
 import { Icon } from '../ui/icon';
 
 interface Candidate {
@@ -357,5 +358,5 @@ export class AddToPosition {
 
 /** For searching: lower case, without accents. */
 function plain(text: string): string {
-  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+  return fold(text).trim();
 }

@@ -147,6 +147,11 @@ describe('parseSquad', () => {
     );
   });
 
+  it('finds the separator when the file starts with an empty line', () => {
+    const csv = '\r\n' + toFmCsv(FICTIONAL_HEADERS, FICTIONAL_ROWS, ';').slice(1);
+    expect(parseSquad(csv).players.length).toBe(FICTIONAL_ROWS.length);
+  });
+
   it('rejects empty input', () => {
     expect(() => parseSquad('  ')).toThrow(ImportError);
   });

@@ -146,6 +146,7 @@
                 @if (fmSays('ability')) { <ng-container *ngTemplateOutlet="editedTag" /> }
               </label>
               <select id="ef-ability" (change)="setAbility(val($event))">
+                @if (!ability()) { <option value="0" selected>Not set</option> }
                 @for (s of steps; track s) { <option [value]="s" [selected]="s === ability()">{{ stars(s) }}</option> }
               </select>
             </div>
@@ -155,6 +156,7 @@
               </label>
               <select id="ef-potential" (change)="setPotential(val($event))"
                 [attr.aria-invalid]="tried() && problems().has('potential')" aria-describedby="ef-stars-note">
+                @if (!potential()) { <option value="0" selected>Not set</option> }
                 @for (s of steps; track s) { <option [value]="s" [selected]="s === potential()">{{ stars(s) }}</option> }
               </select>
             </div>
@@ -184,9 +186,12 @@
               @if (fmSays('contractExpires')) { <ng-container *ngTemplateOutlet="editedTag" /> }
             </label>
             <input id="ef-contract" type="date" min="1900-01-01" max="2300-12-31" [value]="contract()"
-              (input)="contract.set(val($event))" aria-describedby="ef-contract-note" />
+              #contractBox (input)="setContract(contractBox)" [attr.aria-invalid]="tried() && problems().has('contract')"
+              aria-describedby="ef-contract-note" />
             <small id="ef-contract-note">
-              @if (fmSays('contractExpires'); as fm) {
+              @if (tried() && problems().has('contract')) {
+                <span class="ef-error">{{ dateProblem }}</span>
+              } @else if (fmSays('contractExpires'); as fm) {
                 <span class="fm-was">FM says {{ fm }} · <button type="button" class="text-btn" (click)="useFm('contractExpires')">Use FM's</button></span>
               } @else {
                 Leave empty if there's no date.

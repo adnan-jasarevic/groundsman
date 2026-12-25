@@ -3,10 +3,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   Injector,
   signal,
+  untracked,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   formatStars,
@@ -79,9 +82,7 @@ export class ImportPage {
   );
 
   /** Update the open save, or start a new one. "Add save" links here with ?as=new. */
-  protected readonly target = signal<'update' | 'new'>(
-    inject(ActivatedRoute).snapshot.queryParamMap.get('as') === 'new' ? 'new' : 'update',
-  );
+  protected readonly target = signal<'update' | 'new'>('update');
   protected readonly asNew = computed(() => this.target() === 'new' || !this.current());
 
   /** The squad an import would replace, or none when it starts a new save. */
@@ -204,6 +205,27 @@ export class ImportPage {
     return preview.leaving.length
       ? "Your depth chart keeps everyone who's staying. Leavers come off it."
       : "Your depth chart keeps everyone who's staying.";
+  }
+
+  constructor() {
+    // The page stays open when "Add save" is pressed on it, so follow the address rather than read it once.
+    inject(ActivatedRoute)
+      .queryParamMap.pipe(takeUntilDestroyed())
+      .subscribe((params) => this.setTarget(params.get('as') === 'new' ? 'new' : 'update'));
+    // Another save can be opened from the rail during a preview; its details and choices are its own.
+    let openId = this.current()?.id;
+    effect(() => {
+      const id = this.current()?.id;
+      untracked(() => {
+        const loaded = this.loaded();
+        if (id !== openId && loaded && !this.asNew()) {
+          this.useFm.set(new Set());
+          this.bringBack.set(new Set());
+          this.prefill(loaded.result);
+        }
+        openId = id;
+      });
+    });
   }
 
   protected pickEdit(key: string, fm: boolean): void {
@@ -375,18 +397,23 @@ export class ImportPage {
       );
       return;
     }
-    const existing = this.existing();
-    const style = guessSeasonStyle(result.players) ?? existing?.seasonStyle ?? 'split';
     this.error.set('');
     this.pasteText.set('');
     this.pasteOpen.set(false);
+    this.prefill(result);
+    this.loaded.set({ result, fileName });
+  }
+
+  /** The club and season boxes, from the save being updated and what the export suggests. */
+  private prefill(result: SquadImport): void {
+    const existing = this.existing();
+    const style = guessSeasonStyle(result.players) ?? existing?.seasonStyle ?? 'split';
     this.club.set(existing?.club ?? this.club());
     this.typedName.set(null);
     this.style.set(style);
     this.season.set(
       guessCurrentSeason(result.players, style) ?? existing?.currentSeason ?? new Date().getFullYear(),
     );
-    this.loaded.set({ result, fileName });
   }
 
   private fail(message: string): void {

@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { FICTIONAL_SAVE } from '../../testing/fictional-save';
 import { FICTIONAL_HEADERS, FICTIONAL_ROWS, toFmText } from '../../testing/fm-exports';
 import { App } from '../app';
 import { routes } from '../app.routes';
@@ -78,6 +79,57 @@ describe('Import from FM', () => {
     await router.navigateByUrl('/import');
     await fixture.whenStable();
     expect(el.querySelector('.rail-import')?.classList.contains('on')).toBe(true);
+  });
+
+  describe('with saves already here', () => {
+    const save = (id: string, club: string) => ({
+      ...FICTIONAL_SAVE,
+      id,
+      name: club,
+      club,
+      sample: undefined,
+    });
+    const chosen = (el: HTMLElement) => el.querySelector('.import-target .on')?.textContent?.trim();
+
+    beforeEach(() => {
+      const store = TestBed.inject(PlanStore);
+      store.applyImport(save('s-b', 'Bravo'), [], true);
+      store.applyImport(save('s-a', 'Alpha'), [], true);
+    });
+
+    it('turns to a new save when Add save is pressed on this screen', async () => {
+      const { fixture, el } = await open('/import');
+      expect(chosen(el)).toBe('Update Alpha');
+      await router.navigateByUrl('/import?as=new');
+      await fixture.whenStable();
+      expect(chosen(el)).toBe('New save');
+      await router.navigateByUrl('/import');
+      await fixture.whenStable();
+      expect(chosen(el)).toBe('Update Alpha');
+    });
+
+    it("takes the other save's club when it is opened during a preview", async () => {
+      const { fixture, el } = await open('/import');
+      (el.querySelector('.paste .text-btn') as HTMLButtonElement).click();
+      await fixture.whenStable();
+      const box = el.querySelector('textarea')!;
+      box.value = toFmText(FICTIONAL_HEADERS, FICTIONAL_ROWS);
+      box.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      (el.querySelector('.paste .btn') as HTMLButtonElement).click();
+      await fixture.whenStable();
+      const club = el.querySelector('.import-field input[type=text]') as HTMLInputElement;
+      expect(club.value).toBe('Alpha');
+
+      const store = TestBed.inject(PlanStore);
+      store.switchTo('s-b');
+      await fixture.whenStable();
+      expect(chosen(el)).toBe('Update Bravo');
+      expect(club.value).toBe('Bravo');
+      (el.querySelector('.import-foot .btn.primary') as HTMLButtonElement).click();
+      await fixture.whenStable();
+      expect(store.save()).toMatchObject({ id: 's-b', name: 'Bravo', club: 'Bravo' });
+    });
   });
 
   it('says when it had to line up the headers', async () => {

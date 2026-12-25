@@ -89,6 +89,27 @@ describe('Shortlist', () => {
     expect(store.notice()).toBe('L. Haddad signed and added to the squad');
   });
 
+  it("doesn't sign a target on a date that can't be right", async () => {
+    const { fixture, el } = await open();
+    const press = () =>
+      el.querySelector<HTMLFormElement>('.sl-panel .sl-sign')!.dispatchEvent(new Event('submit'));
+    el.querySelector<HTMLButtonElement>('.sl-panel .sl-act .primary')!.click();
+    await fixture.whenStable();
+    const date = el.querySelector<HTMLInputElement>('.sl-panel .sl-sign input')!;
+    date.value = '0030-06-30';
+    date.dispatchEvent(new Event('input'));
+    press();
+    await fixture.whenStable();
+    expect(store.shortlist().length).toBe(3);
+    expect(date.value).toBe('0030-06-30');
+
+    date.value = '2030-06-30';
+    date.dispatchEvent(new Event('input'));
+    press();
+    await fixture.whenStable();
+    expect(store.save().players.at(-1)!.contractExpires).toBe('2030-06-30');
+  });
+
   it('takes a target off the shortlist and the plan, with undo', async () => {
     const { fixture, el } = await open();
     const haddad = store.shortlist()[0];
