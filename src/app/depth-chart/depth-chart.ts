@@ -9,6 +9,7 @@ import {
   ElementRef,
   inject,
   Injector,
+  OnDestroy,
   signal,
 } from '@angular/core';
 import {
@@ -90,10 +91,12 @@ const TIPS_KEY = 'groundsman.depthTips';
     class: 'page',
     '(window:keydown)': 'altHeld.set($event.altKey)',
     '(window:keyup)': 'altHeld.set($event.altKey)',
+    // Alt+Tab to another window: the key comes up over there.
+    '(window:blur)': 'altHeld.set(false)',
     '(click)': 'tap($event)',
   },
 })
-export class DepthChart {
+export class DepthChart implements OnDestroy {
   protected readonly store = inject(PlanStore);
   protected readonly library = inject(SaveLibrary);
   private readonly themes = inject(ThemeStore);
@@ -176,9 +179,9 @@ export class DepthChart {
 
   /** Contract status in words for the list: "Ends this season", "2 years left", "Gone". */
   protected contractNote(p: Player): string {
+    if (this.store.isLeft(p)) return 'Gone';
     const left = seasonsLeft(p, this.store.season(), this.store.seasonStyle());
     if (left === undefined) return '';
-    if (left <= 0) return 'Gone';
     return left === 1 ? 'Ends this season' : `${left} years left`;
   }
 
@@ -203,6 +206,19 @@ export class DepthChart {
       phone.addEventListener('change', update);
       inject(DestroyRef).onDestroy(() => phone.removeEventListener('change', update));
     }
+  }
+
+  /** The browser's Back leaves the page with a sheet open: it shouldn't be open on the way in again. */
+  ngOnDestroy(): void {
+    this.store.closeAdd();
+    this.store.editingFormation.set(null);
+  }
+
+  /** Undoes the last change. Its button goes with it, so focus moves to what the notice says now. */
+  protected undoLast(event: Event): void {
+    const notice = (event.currentTarget as HTMLElement).closest<HTMLElement>('.notice');
+    this.store.undo()?.();
+    notice?.focus({ preventScroll: true });
   }
 
   /** On a phone the pitch only shows names, and the sheet under it holds one position in full. */
@@ -415,8 +431,7 @@ export class DepthChart {
   }
 
   protected contractYear(p: Player): string {
-    if (!p.contractExpires) return '';
-    return this.store.contractOf(p) === 'left' ? 'Left' : p.contractExpires.slice(0, 4);
+    return this.store.isLeft(p) ? 'Left' : (p.contractExpires?.slice(0, 4) ?? '');
   }
 
   protected ageOf(p: Player): number {

@@ -34,6 +34,7 @@ import {
 import { HelpButton } from '../help/help-button';
 import { openText } from '../domain/tiers';
 import { PlanStore } from '../state/plan-store';
+import { readDate } from '../ui/date-field';
 import { potentialText, rating } from '../ui/figures';
 import { Icon } from '../ui/icon';
 
@@ -78,7 +79,7 @@ interface TargetView {
   age: number;
   ability: string;
   potential: string;
-  /** Year his contract with his club ends. */
+  /** Year their contract with their club ends. */
   year: string;
   /** "2nd at DM left", or why he fits nowhere. */
   fit: string;
@@ -265,14 +266,17 @@ export class ShortlistPage {
     );
   }
 
-  protected setSignDate(date: string): void {
-    this.signing.update((s) => (s ? { ...s, date } : s));
+  protected setSignDate(event: Event): void {
+    const date = readDate(event.target as HTMLInputElement);
+    if (date !== null) this.signing.update((s) => (s ? { ...s, date } : s));
   }
 
-  protected confirmSigning(): void {
+  protected confirmSigning(event: Event): void {
     const s = this.signing();
-    if (!s) return;
-    this.store.signTarget(s.id, s.date || null);
+    // Clearing a half-typed date part by part doesn't always send an input event, so read the box itself.
+    const date = readDate((event.target as HTMLFormElement).querySelector('input')!);
+    if (!s || date === null) return;
+    this.store.signTarget(s.id, date || null);
     this.signing.set(null);
     this.picked.set(null);
   }
@@ -282,7 +286,7 @@ export class ShortlistPage {
   }
 
   protected clubContractText(t: Player): string {
-    return t.clubContract ? `Contract with his club ends ${formatDate(t.clubContract)}` : '';
+    return t.clubContract ? `Contract with their club ends ${formatDate(t.clubContract)}` : '';
   }
 
   /** State about one target, dropped once that target is no longer shown. */

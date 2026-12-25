@@ -159,15 +159,15 @@ export function formatValue(field: FmField, value: FieldValue): string {
     case 'transferStatus':
       return value ? TRANSFER_STATUS_LABEL[value as TransferStatus] : 'None';
     case 'ability':
-      return `${formatStars(value as number)} stars`;
+      return value ? `${formatStars(value as number)} stars` : 'None';
     case 'potential': {
       const p = value as NonNullable<FmValues['potential']>;
-      return `${formatStars(p.min, p.max)} stars`;
+      return p.min || p.max ? `${formatStars(p.min, p.max)} stars` : 'None';
     }
     case 'positions':
       return positionsText(value as Player['positions']);
     default:
-      return String(value ?? '');
+      return String(value ?? '') || 'None';
   }
 }
 

@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DOCUMENT,
   effect,
   ElementRef,
   inject,
@@ -15,6 +16,7 @@ import { Familiarity, FAMILIARITY_LABEL, Player, POSITION_LABEL } from '../domai
 import { ageAt, familiarityFor, isAgeing, shortName } from '../domain/projection';
 import { PlanStore, tierName } from '../state/plan-store';
 import { potentialText, rating } from '../ui/figures';
+import { fold } from '../ui/fold';
 import { Icon } from '../ui/icon';
 
 interface Candidate {
@@ -247,6 +249,7 @@ interface Candidate {
 export class AddToPosition {
   protected readonly store = inject(PlanStore);
   private readonly injector = inject(Injector);
+  private readonly doc = inject(DOCUMENT);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('sheet');
 
   protected readonly rating = rating;
@@ -320,8 +323,18 @@ export class AddToPosition {
   }
 
   protected add(player: Player): void {
-    this.store.addTo(player.id, this.slot()!.id, this.store.addingTier() ?? undefined);
+    const slotId = this.slot()!.id;
+    this.store.addTo(player.id, slotId, this.store.addingTier() ?? undefined);
     this.close();
+    afterNextRender(
+      () => {
+        // Opened from an open tier, its button is gone now that the tier is filled.
+        if (this.doc.activeElement !== this.doc.body) return;
+        const add = this.doc.querySelectorAll<HTMLElement>(`[data-drop="${slotId}"] .add-here`);
+        [...add].at(-1)?.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
   }
 
   protected addNew(): void {
@@ -357,5 +370,5 @@ export class AddToPosition {
 
 /** For searching: lower case, without accents. */
 function plain(text: string): string {
-  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+  return fold(text).trim();
 }

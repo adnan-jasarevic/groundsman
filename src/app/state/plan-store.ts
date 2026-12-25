@@ -323,6 +323,8 @@ export class PlanStore {
   move(playerId: string, from: string | null, to: string | null, index: number, copy = false): void {
     const player = this.byId().get(playerId);
     if (!player) return;
+    // Picked before the formation changed: there is no such position any more.
+    if (to && !this.formation().slots.some((s) => s.id === to)) return;
     const previous = this.plans();
     const undo = () => {
       this.plans.set(previous);
@@ -510,7 +512,10 @@ export class PlanStore {
     if (!entry || !trimmed) return;
     const save = { ...entry.save, name: trimmed };
     this.library.put(save);
-    if (this.save().id === id) this.save.set(save);
+    if (this.save().id !== id) return;
+    this.save.set(save);
+    // An older Undo would bring the old name back with it.
+    this.say('');
   }
 
   /** Deletes a save for good. If it was open, the next save opens, or none. */

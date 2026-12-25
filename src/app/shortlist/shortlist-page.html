@@ -295,7 +295,7 @@
       </dl>
     }
     @if (signing()?.id === t.player.id) {
-      <form class="sl-sign" (submit)="$event.preventDefault(); confirmSigning()">
+      <form class="sl-sign" (submit)="$event.preventDefault(); confirmSigning($event)">
         <div class="ef-field">
           <label [for]="idPrefix + '-sign-date'">Contract with you until</label>
           <input
@@ -304,7 +304,7 @@
             min="1900-01-01"
             max="2300-12-31"
             [value]="signing()!.date"
-            (input)="setSignDate(val($event))"
+            (input)="setSignDate($event)"
             [attr.aria-describedby]="idPrefix + '-sign-note'"
           />
           <small [id]="idPrefix + '-sign-note'">

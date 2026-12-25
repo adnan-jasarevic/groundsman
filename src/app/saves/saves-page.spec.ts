@@ -82,6 +82,17 @@ describe('Saves & backup', () => {
     expect(el.querySelector('.saves-notice')?.textContent).toContain('Deleted Harrowgate 2nd go');
   });
 
+  it('deletes a save whose name has more spaces than the screen shows', async () => {
+    store.rename(other.id, 'Harrowgate  2nd\u00a0go');
+    const { fixture, el } = await open('/saves');
+    el.querySelectorAll<HTMLButtonElement>('[data-action=delete]')[1].click();
+    await fixture.whenStable();
+    type(el.querySelector<HTMLInputElement>('dialog input')!, 'Harrowgate 2nd go');
+    await fixture.whenStable();
+    el.querySelector<HTMLButtonElement>('dialog .btn.danger')!.click();
+    expect(library.saves().map((s) => s.name)).toEqual(['Harrowgate Town']);
+  });
+
   it('backs up the open save with changes the browser would not store', async () => {
     const { el } = await open('/saves');
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {

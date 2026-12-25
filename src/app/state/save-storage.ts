@@ -42,11 +42,24 @@ function write(key: string, value: unknown): boolean {
   }
 }
 
+/** The ids of every save stored here, for when the list of them can't be read. */
+function storedIds(): string[] {
+  const prefix = saveKey('');
+  try {
+    return Object.keys(localStorage)
+      .filter((key) => key.startsWith(prefix))
+      .map((key) => key.slice(prefix.length));
+  } catch {
+    return [];
+  }
+}
+
 /** The list of saves, moving a squad stored before several saves existed into it. */
 export function readLibrary(): Library {
   const stored = read<Library>(LIBRARY_KEY);
   if (stored) {
-    const ids = stored.ids.filter((id) => readSave(id) !== null);
+    const listed = Array.isArray(stored.ids) ? stored.ids : storedIds();
+    const ids = listed.filter((id) => readSave(id) !== null);
     const activeId =
       stored.activeId && ids.includes(stored.activeId) ? stored.activeId : (ids[0] ?? null);
     return { ids, activeId, lastBackup: stored.lastBackup ?? null };
@@ -71,7 +84,9 @@ export function writeLibrary(library: Library): boolean {
 }
 
 export function readSave(id: string): SaveFile | null {
-  return read<SaveFile>(saveKey(id));
+  const save = read<SaveFile>(saveKey(id));
+  // Anything without a squad can't be opened, and would stop the app from starting.
+  return Array.isArray(save?.players) && Array.isArray(save.shortlist) ? save : null;
 }
 
 export function writeSave(save: SaveFile): boolean {
@@ -79,11 +94,34 @@ export function writeSave(save: SaveFile): boolean {
 }
 
 export function readPlans(id: string): StoredPlans | null {
-  return read<StoredPlans>(plansKey(id));
+  const plans = read<unknown>(plansKey(id));
+  return isPlans(plans) ? plans : null;
 }
 
 export function writePlans(id: string, plans: StoredPlans): boolean {
   return write(plansKey(id), plans);
+}
+
+/** Whether stored or restored plans have the shape the planner relies on. */
+export function isPlans(value: unknown): value is StoredPlans {
+  return (
+    isObject(value) &&
+    typeof value['formationId'] === 'string' &&
+    typeof value['tiers'] === 'number' &&
+    isObject(value['plans']) &&
+    Object.values(value['plans']).every(
+      (plan) =>
+        isObject(plan) &&
+        isObject(plan['slots']) &&
+        Object.values(plan['slots']).every(
+          (ids) => Array.isArray(ids) && ids.every((id) => typeof id === 'string'),
+        ),
+    )
+  );
+}
+
+export function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 export function removeSave(id: string): void {

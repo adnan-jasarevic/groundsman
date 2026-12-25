@@ -13,6 +13,7 @@ import { HelpButton } from '../help/help-button';
 import { PlanStore, tierName } from '../state/plan-store';
 import { Icon } from '../ui/icon';
 import { AbilityBar, potentialText, rating } from '../ui/figures';
+import { fold } from '../ui/fold';
 
 type Group = 'gk' | 'def' | 'mid' | 'fwd';
 type SortKey = 'name' | 'age' | 'ability' | 'potential' | 'contract' | 'status';
@@ -65,11 +66,6 @@ function bestPosition(p: Player): PositionCode {
     (a, b) => b[1] - a[1] || POSITION_ORDER.indexOf(a[0]) - POSITION_ORDER.indexOf(b[0]),
   );
   return entries[0]?.[0] ?? 'ST';
-}
-
-/** Folds accents so "sesko" finds "Šeško". */
-function fold(text: string): string {
-  return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 }
 
 @Component({
