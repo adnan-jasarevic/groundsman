@@ -7,7 +7,8 @@ import {
   inject,
   viewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationStart, Router, RouterLink } from '@angular/router';
 import { Icon } from '../ui/icon';
 import { SCREEN_HELP } from './help-content';
 import { HelpStore } from './help-store';
@@ -52,6 +53,12 @@ export class HelpPanel {
   });
 
   constructor() {
+    // The help is about the screen it was opened on, so the browser's Back closes it.
+    inject(Router)
+      .events.pipe(takeUntilDestroyed())
+      .subscribe((e) => {
+        if (e instanceof NavigationStart) this.help.close();
+      });
     effect(() => {
       const dialog = this.sheet().nativeElement;
       if (this.topic()) {

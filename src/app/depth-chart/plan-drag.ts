@@ -153,6 +153,9 @@ export class PlanDrag implements OnDestroy {
     const moved = Math.hypot(this.at.x - this.start.x, this.at.y - this.start.y);
     if (this.touch) {
       if (moved > PRESS_SLOP) this.finish();
+    } else if (event.buttons === 0) {
+      // The press ended unseen, as when it opened the menu of a Mac's Control-click.
+      this.finish();
     } else if (moved >= START_DISTANCE) {
       this.lift();
     }

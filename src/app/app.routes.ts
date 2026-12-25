@@ -5,11 +5,13 @@ import { PlanStore } from './state/plan-store';
 
 const hasSquad = () => inject(PlanStore).hasSave() || inject(Router).createUrlTree(['/import']);
 
+const home = () => (inject(PlanStore).hasSave() ? '/depth-chart' : '/import');
+
 export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
-    redirectTo: () => (inject(PlanStore).hasSave() ? 'depth-chart' : 'import'),
+    redirectTo: home,
   },
   {
     path: 'depth-chart',
@@ -60,5 +62,6 @@ export const routes: Routes = [
     loadComponent: () => import('./whats-new/versions-page').then((m) => m.VersionsPage),
     title: 'Version history · Groundsman',
   },
-  { path: '**', redirectTo: '' },
+  // Straight there: the router doesn't follow one redirect with another.
+  { path: '**', redirectTo: home },
 ];

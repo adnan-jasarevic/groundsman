@@ -8,7 +8,7 @@ import {
   TRANSFER_STATUS_LABEL,
   TransferStatus,
 } from '../domain/models';
-import { ageAt, familiarityFor, isAgeing, isLoanedOut, surname } from '../domain/projection';
+import { ageAt, familiarityFor, isAgeing, isLoanedOut, seasonsLeft, surname } from '../domain/projection';
 import { PlanStore, tierName } from '../state/plan-store';
 import { potentialText, rating } from '../ui/figures';
 import { Icon, IconName } from '../ui/icon';
@@ -93,6 +93,11 @@ export class PlayerChip {
     this.state() === 'left' ? '' : (this.player().contractExpires?.slice(0, 4) ?? ''),
   );
 
+  /** The contract itself has run out, rather than the player having been sold before that. */
+  private readonly ended = computed(
+    () => (seasonsLeft(this.player(), this.store.season(), this.store.seasonStyle()) ?? 1) <= 0,
+  );
+
   protected readonly aria = computed(() => {
     const p = this.player();
     const until = p.contractExpires ? formatDate(p.contractExpires, 'long') : '';
@@ -101,7 +106,7 @@ export class PlayerChip {
       : !until
         ? 'no contract date'
         : this.state() === 'left'
-          ? `contract ended ${until}, no longer at the club`
+          ? `${this.ended() ? `contract ended ${until}, ` : ''}no longer at the club`
           : `contract until ${until}${this.state() === 'critical' ? ', ends this season' : this.state() === 'warning' ? ', 2 years left' : ''}`;
     const status =
       p.transferStatus && !p.target ? `, ${TRANSFER_STATUS_LABEL[p.transferStatus].toLowerCase()}` : '';

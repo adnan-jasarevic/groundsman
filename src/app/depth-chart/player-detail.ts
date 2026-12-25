@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DOCUMENT, effect, inject, signal, untracked } from '@angular/core';
 import {
   Familiarity,
   FAMILIARITY_LABEL,
@@ -24,14 +24,14 @@ import { AbilityBar } from '../ui/figures';
       <section class="detail" aria-labelledby="detail-name">
         <header class="detail-head">
           <div>
-            <h2 id="detail-name">{{ p.name }}</h2>
+            <h2 id="detail-name" tabindex="-1">{{ p.name }}</h2>
             <p class="muted">{{ p.nationality }} · {{ p.target ? 'Shortlist target' : store.save().club }}</p>
           </div>
           <div class="detail-actions">
             @if (!p.target) {
               <button type="button" class="btn" (click)="store.edit(p.id)"><app-icon name="pencil" [size]="15" />Edit</button>
             }
-            <button type="button" class="icon-btn" (click)="store.selectedId.set(null)" aria-label="Close player details">
+            <button type="button" class="icon-btn" (click)="close(p.id)" aria-label="Close player details">
               <app-icon name="close" [size]="18" />
             </button>
           </div>
@@ -78,7 +78,7 @@ import { AbilityBar } from '../ui/figures';
             @for (pl of places(); track pl.slotId) {
               <li>
                 <span>{{ store.slotLabel(pl.slotId) }}, {{ tierLower(pl.tier) }}</span>
-                <button type="button" class="text-btn" (click)="store.move(p.id, pl.slotId, null, 0)">
+                <button type="button" class="text-btn" (click)="takeOff(p.id, pl.slotId)">
                   {{ p.target ? 'Take off' : 'Bench' }}
                 </button>
               </li>
@@ -119,6 +119,7 @@ import { AbilityBar } from '../ui/figures';
 })
 export class PlayerDetail {
   protected readonly store = inject(PlanStore);
+  private readonly doc = inject(DOCUMENT);
   protected readonly moveSlot = signal('st');
   protected readonly moveTier = signal(0);
 
@@ -127,8 +128,10 @@ export class PlayerDetail {
     effect(() => {
       const p = this.store.selected();
       if (!p) return;
+      // Another formation or depth can take away the position or tier that was picked.
+      const slots = this.store.formation().slots;
+      this.store.tiers();
       const place = untracked(() => this.store.slotsOf(p.id))[0];
-      const slots = untracked(() => this.store.formation().slots);
       const best = [...slots].sort(
         (a, b) => (p.positions[b.position] ?? 0) - (p.positions[a.position] ?? 0),
       )[0];
@@ -202,6 +205,18 @@ export class PlayerDetail {
 
   protected sel(event: Event): string {
     return (event.target as HTMLSelectElement).value;
+  }
+
+  /** Closes the panel and goes back to the player on the page, since the button is gone with it. */
+  protected close(id: string): void {
+    this.store.selectedId.set(null);
+    this.doc.querySelector<HTMLElement>(`[data-drag="${id}"] button`)?.focus({ preventScroll: true });
+  }
+
+  /** Takes them off one position. Its button goes too, so focus moves to their name. */
+  protected takeOff(id: string, slotId: string): void {
+    this.store.move(id, slotId, null, 0);
+    this.doc.getElementById('detail-name')?.focus({ preventScroll: true });
   }
 
   protected moveTo(): void {

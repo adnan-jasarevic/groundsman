@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { App } from './app';
 import { routes } from './app.routes';
 import { FICTIONAL_SAVE } from '../testing/fictional-save';
@@ -53,5 +53,39 @@ describe('App', () => {
       COMING_SOON.map((f) => f.name),
     );
     expect(el.querySelectorAll('.soon :is(a, button, [tabindex])').length).toBe(0);
+  });
+
+  it.each([
+    ['with a save', FICTIONAL_SAVE, '/depth-chart'],
+    ['before the first save', null, '/import'],
+  ])('opens the first screen for an unknown address %s', async (_, save, url) => {
+    TestBed.overrideProvider(SAVE, { useValue: save });
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/nothing/here');
+    await fixture.whenStable();
+    expect(router.url).toBe(url);
+    expect((fixture.nativeElement as HTMLElement).querySelector('.page h1')).not.toBeNull();
+  });
+
+  it('shows the date of the data as it was recorded, west of Greenwich too', async () => {
+    vi.stubEnv('TZ', 'America/Los_Angeles');
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const foot = (fixture.nativeElement as HTMLElement).querySelector('.rail-foot')!;
+    expect(foot.textContent).toContain('Data as of 14 Aug 2026');
+    vi.unstubAllEnvs();
+  });
+
+  it('closes the list of saves on Escape, also in Safari, which leaves a clicked button unfocused', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    el.querySelector<HTMLButtonElement>('.save')!.click();
+    await fixture.whenStable();
+    expect(el.querySelector('.switch-panel')).not.toBeNull();
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await fixture.whenStable();
+    expect(el.querySelector('.switch-panel')).toBeNull();
   });
 });
