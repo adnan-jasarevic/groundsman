@@ -65,6 +65,34 @@ describe('backup files', () => {
     expect(() => parseBackup(broken)).toThrow('damaged');
   });
 
+  it('refuses a save with dates, formations or removed names it could not show', () => {
+    const [first, ...rest] = mine.players;
+    const damaged = [
+      { ...mine, dataAsOf: '14/08/2026' },
+      { ...mine, players: [{ ...first, contractExpires: '30/06/2028' }, ...rest] },
+      { ...mine, players: [{ ...first, fm: { contractExpires: '2028-13-01' } }, ...rest] },
+      { ...mine, formations: [{ id: 'x', name: 'X' }] },
+      { ...mine, removed: 'Tom Ashworth' },
+      { ...mine, name: 5 },
+    ];
+    for (const save of damaged) {
+      const text = JSON.stringify(makeBackup([{ save: save as never, plans }]));
+      expect(() => parseBackup(text)).toThrow('Save 1 in this backup is damaged');
+    }
+  });
+
+  it('keeps own formations, removed names, edits and an empty date', () => {
+    const cells = ['st-2', 'am-0', 'am-2', 'am-4', 'dm-1', 'dm-3', 'd-0', 'd-1', 'd-3', 'd-4'];
+    const save = {
+      ...mine,
+      dataAsOf: '',
+      formations: [{ id: 'own', name: 'Own', cells }],
+      removed: ['Somebody Else'],
+      players: [{ ...mine.players[0], fm: { contractExpires: null } }],
+    };
+    expect(parseBackup(JSON.stringify(makeBackup([{ save, plans }])))[0].save).toEqual(save);
+  });
+
   it('names a save that has none after its club', () => {
     const unnamed: Partial<typeof mine> = { ...mine };
     delete unnamed.name;

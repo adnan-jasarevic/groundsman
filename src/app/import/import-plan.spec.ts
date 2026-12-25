@@ -448,6 +448,19 @@ describe('buildSave', () => {
     expect(save.shortlist).toEqual([]);
   });
 
+  it("dates the data by the user's own day, just after and just before midnight", () => {
+    const details = { name: '', club: 'A', seasonStyle: 'split', currentSeason: 2026, fileName: 'a.csv' } as const;
+    vi.useFakeTimers();
+    try {
+      for (const [hour, minute] of [[0, 10], [23, 50]]) {
+        vi.setSystemTime(new Date(2026, 11, 25, hour, minute));
+        expect(buildSave(planImport([row()], null), details, null).dataAsOf).toBe('2026-12-25');
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('makes a short code from the club name', () => {
     expect(shortCode('Harju Athletic')).toBe('HA');
     expect(shortCode('Kuopion Palloseura Juniorit Ry')).toBe('KPJ');

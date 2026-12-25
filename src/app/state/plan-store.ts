@@ -510,7 +510,10 @@ export class PlanStore {
     if (!entry || !trimmed) return;
     const save = { ...entry.save, name: trimmed };
     this.library.put(save);
-    if (this.save().id === id) this.save.set(save);
+    if (this.save().id !== id) return;
+    this.save.set(save);
+    // An older Undo would bring the old name back with it.
+    this.say('');
   }
 
   /** Deletes a save for good. If it was open, the next save opens, or none. */
