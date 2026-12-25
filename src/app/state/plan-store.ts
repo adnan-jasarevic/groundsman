@@ -664,15 +664,8 @@ export class PlanStore {
       return stored;
     }
     const stored = this.library.put(save);
-    const leaving = new Set(leavingIds);
-    const cleaned: Record<string, DepthPlan> = {};
-    for (const [id, plan] of Object.entries(this.plans())) {
-      const slots: Record<string, string[]> = {};
-      for (const [slot, ids] of Object.entries(plan.slots)) slots[slot] = without(ids, (pid) => leaving.has(pid));
-      cleaned[id] = { ...plan, slots };
-    }
     this.save.set(save);
-    this.plans.set(cleaned);
+    this.plans.set(withoutPlayers(this.plans(), leavingIds));
     this.season.set(save.currentSeason);
     this.selectedId.set(null);
     this.say(
@@ -695,6 +688,33 @@ export class PlanStore {
         : `${save.name} is ready, but this browser wouldn't store it, so it's gone when you close the tab`,
     );
     return stored;
+  }
+
+  /** Without an export, the user says when the next season starts. */
+  readonly keptByHand = computed(
+    () => this.hasSave() && !this.save().sample && this.save().dataNote === BY_HAND,
+  );
+
+  /**
+   * Moves a save kept by hand on to `next`, the same save a season later.
+   * Players who go come off every lineup; everyone else keeps their places.
+   */
+  startSeason(next: SaveFile, goneIds: string[]): void {
+    const save = this.save();
+    const season = this.season();
+    const previousPlans = this.plans();
+    this.commitSave({ ...next, dataAsOf: localDate() });
+    this.plans.set(withoutPlayers(previousPlans, goneIds));
+    this.season.set(next.currentSeason);
+    if (goneIds.includes(this.selectedId() ?? '')) this.selectedId.set(null);
+    const n = goneIds.length;
+    const gone = n ? `, and ${n} ${n === 1 ? 'player has' : 'players have'} left the squad` : '';
+    this.say(`${this.seasonText(next.currentSeason)} has started${gone}`, () => {
+      this.commitSave(save);
+      this.plans.set(previousPlans);
+      this.season.set(season);
+      this.say(`Back in ${this.seasonText(save.currentSeason)}, as it was`);
+    });
   }
 
   /** Opens another save from this browser. */
@@ -799,7 +819,7 @@ export class PlanStore {
     if (!player) return;
     const previousPlans = this.plans();
     const removed = player.added ? save.removed : [...(save.removed ?? []), fmName(player)];
-    const plans = withoutPlayer(previousPlans, id);
+    const plans = withoutPlayers(previousPlans, [id]);
     this.commitSave({
       ...save,
       players: save.players.filter((p) => p.id !== id),
@@ -833,7 +853,7 @@ export class PlanStore {
     const target = save.shortlist.find((t) => t.id === id);
     if (!target) return;
     const previousPlans = this.plans();
-    this.plans.set(withoutPlayer(previousPlans, id));
+    this.plans.set(withoutPlayers(previousPlans, [id]));
     this.commitSave({ ...save, shortlist: save.shortlist.filter((t) => t.id !== id) });
     this.editing.set(null);
     if (this.selectedId() === id) this.selectedId.set(null);
@@ -958,12 +978,15 @@ function knownOnly(plan: DepthPlan, byId: Map<string, Player>): DepthPlan {
   };
 }
 
-/** Every plan with a player taken out of it. */
-function withoutPlayer(plans: Record<string, DepthPlan>, id: string): Record<string, DepthPlan> {
+/** Every plan with these players taken out of it. */
+function withoutPlayers(
+  plans: Record<string, DepthPlan>,
+  gone: string[],
+): Record<string, DepthPlan> {
   const out: Record<string, DepthPlan> = {};
   for (const [fid, plan] of Object.entries(plans)) {
     const slots: Record<string, string[]> = {};
-    for (const [slot, ids] of Object.entries(plan.slots)) slots[slot] = without(ids, (x) => x === id);
+    for (const [slot, ids] of Object.entries(plan.slots)) slots[slot] = without(ids, (x) => gone.includes(x));
     out[fid] = { ...plan, slots };
   }
   return out;
