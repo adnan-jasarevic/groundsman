@@ -80,6 +80,34 @@ describe('where a target fits', () => {
     expect(bestFit([])).toBeUndefined();
   });
 
+  it('keeps a tier left open above better players, and uses one up below him', () => {
+    const at = (dcr: string[], ability: number) => {
+      const open: DepthPlan = { ...plan, slots: { dcr } };
+      const him = player('t', ability, { target: true });
+      const fit = fitsFor(him, formation, open, byId, 2026, 2026, 'split', 3)[1];
+      return fit.entries.map((e) => [e.player.id, e.tier, e.shift]);
+    };
+    expect(at(['', 'a', 'b'], 4.5)).toEqual([
+      ['t', 0, 'none'],
+      ['a', 1, 'none'],
+      ['b', 2, 'none'],
+    ]);
+    expect(at(['', 'a'], 2)).toEqual([
+      ['a', 1, 'none'],
+      ['t', 2, 'none'],
+    ]);
+    expect(at(['', 'a', 'd'], 2)).toEqual([
+      ['t', 0, 'none'],
+      ['a', 1, 'none'],
+      ['d', 2, 'none'],
+    ]);
+    expect(at(['a', '', 'b'], 3.5)).toEqual([
+      ['a', 0, 'none'],
+      ['t', 1, 'none'],
+      ['b', 2, 'none'],
+    ]);
+  });
+
   it('counts a target already on the plan only once', () => {
     const placed: DepthPlan = { ...plan, slots: { ...plan.slots, dcr: ['t', 'd'] } };
     const all = new Map([...byId, ['t', target]]);

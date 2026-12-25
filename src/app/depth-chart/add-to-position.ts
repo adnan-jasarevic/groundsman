@@ -264,10 +264,10 @@ export class AddToPosition {
     const slot = this.slot();
     if (!slot) return '';
     const current = this.store.plan().slots[slot.id] ?? [];
-    const tier = this.store.nextTier(slot.id);
+    const tier = this.store.addingTier() ?? this.store.nextTier(slot.id);
     const text = `Goes in as ${tierName(tier)}. Anyone already in the plan keeps their other place too.`;
     // The new player's id only has to differ from everyone on the card.
-    const { pushed } = this.store.placeIn(current, '', tier);
+    const { pushed } = this.store.placeIn(current, 'new', tier);
     const out = pushed && this.store.byId().get(pushed);
     return out
       ? `All ${this.store.tiers()} tiers are taken, so ${shortName(out)} drops out. ${text}`
@@ -320,7 +320,7 @@ export class AddToPosition {
   }
 
   protected add(player: Player): void {
-    this.store.addTo(player.id, this.slot()!.id);
+    this.store.addTo(player.id, this.slot()!.id, this.store.addingTier() ?? undefined);
     this.close();
   }
 
@@ -331,7 +331,7 @@ export class AddToPosition {
 
   /** Esc and the dialog's own close end up here too. */
   protected close(): void {
-    this.store.addingTo.set(null);
+    this.store.closeAdd();
   }
 
   private candidate(player: Player, known: number): Candidate {

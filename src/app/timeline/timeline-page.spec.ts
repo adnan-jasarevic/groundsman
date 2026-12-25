@@ -62,6 +62,27 @@ describe('Season timeline', () => {
     expect(cells[2].textContent).not.toContain('Hallström');
   });
 
+  it('shows a tier left open above others, and counts only the players', async () => {
+    TestBed.inject(PlanStore).move('p19', 'aml', 'aml', 2);
+    const { el } = await open();
+    const cell = row(el, /^AM \(L\)$/).querySelector('td')!;
+    const lines = [...cell.querySelectorAll('.tl-line')].map((l) => [
+      l.querySelector('.tl-t')!.textContent!.trim(),
+      l.querySelector('.tl-nm')!.textContent!.trim(),
+    ]);
+    expect(lines).toEqual([
+      ['1', 'No starter'],
+      ['2', 'P. Jansen'],
+      ['3', 'K. Diallo'],
+    ]);
+    expect(cell.getAttribute('data-thin')).toBeNull();
+    const phone = [...el.querySelectorAll('.tl-ph-row')].find((r) =>
+      r.textContent!.includes('AM (L)'),
+    )!;
+    expect(phone.querySelector('small')!.textContent).toBe('No starter');
+    expect(phone.querySelector('.tl-ph-n')!.textContent).toMatch(/2\s*$/);
+  });
+
   it('marks positions that run out of cover', async () => {
     const { el } = await open();
     const cells = row(el, /^D \(C\) right$/).querySelectorAll('td');

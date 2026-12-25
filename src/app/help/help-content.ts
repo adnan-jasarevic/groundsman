@@ -87,6 +87,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
           'Press + on a position to add a player. The list starts with the ones who know the position, and shows where each of them is now.',
           'Press − beside a name to take the player off that position. On a computer it appears in place of the tier number when you point at the row.',
           'You can also drag players between positions and the bench. The top row is the starter, the next is the backup.',
+          'Taking a player off moves everyone below up one tier. To leave a tier open on purpose, such as no starter but a backup, drop the player on a lower open tier. Nobody else moves, and the next player you add with + fills the open tier.',
           'Dragging a player to another position adds them as cover, and they keep their current place too. To move them instead, turn off Drag adds cover, or hold Alt (Option on a Mac) as you drop.',
           'Without a mouse, select a player and use Move here or Also cover in their details.',
           'Switch between Pitch and List at the top. The list shows each position in depth order with more detail, and its arrow buttons move a player up or down, or to the bench. It suits phones best.',
@@ -96,6 +97,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
           'Until you change a formation’s plan yourself, it follows the squad: players you add take the places they fit. After that, new players start on the bench.',
           'Rebuild starts this formation’s plan again from the squad: the most familiar players first, then the best.',
           'Drag a shortlist target onto a position to see where they would fit. A placed target counts as cover, so the flags show what signing them would fix.',
+          'There is no save button: every change is saved in this browser as you make it, and each formation keeps its own lineup.',
           'Undo appears at the foot of the screen after each change, including Rebuild. It takes back the last one.',
         ],
       },
@@ -111,7 +113,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
       {
         heading: 'Flags',
         text: [
-          'Flags list the problems in the season you have picked. Critical ones are red: a position with nobody left, a position with no backup, and contracts that end this season. Ones to watch are amber: contracts with 2 years left, starters aged 33 or older, a position that relies on a transfer-listed or leaving player, and loan-listed players who may be away.',
+          'Flags list the problems in the season you have picked. Critical ones are red: a position with nobody left, a position with no backup, a position with players but no starter, and contracts that end this season. Ones to watch are amber: contracts with 2 years left, starters aged 33 or older, a position that relies on a transfer-listed or leaving player, and loan-listed players who may be away.',
         ],
       },
       {
@@ -159,6 +161,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
           'Find a player by name, or show one group of positions at a time.',
           'Sort by player, age, ability, potential or contract with the column headings.',
           'Edit a player with the pencil, or add one with Add player. Save and add another keeps the sheet open, so you can type in a whole squad in a row. Your edits are marked Edited and stay when you import again.',
+          'Remove a player from the squad with the − at the end of their row, or on a phone with Remove player in the edit sheet. Undo brings them back, and later imports leave them out unless you choose otherwise.',
         ],
       },
       {
@@ -194,7 +197,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
       {
         heading: 'How to read it',
         points: [
-          'Positions run down the side and seasons across the top. Each cell lists who is left to play there, in the order of your depth chart.',
+          'Positions run down the side and seasons across the top. Each cell lists who is left to play there, in the order of your depth chart, with any tier you left open above them.',
           'Players drop off once their contracts end, and their ages go up each season.',
           'Not in the plan lists players who have no place in the formation.',
           'The plan comes from your depth chart. Change the formation or the order there.',
@@ -247,6 +250,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
         heading: 'How he is placed',
         points: [
           'He goes in by ability: players as good as him or better stay ahead, in your depth chart’s order, and weaker players move down one.',
+          'A tier you left open stays open above players better than him, unless there is no other room for him. One below him is used before anyone drops out.',
           'A player pushed past your number of tiers drops out of that position. ↓ 3rd means a player moves down to third choice.',
           'Positions your formation doesn’t use, or that he plays below Accomplished, are listed but not counted.',
           'To try him in the plan itself, drag him from the shortlist on the depth chart.',

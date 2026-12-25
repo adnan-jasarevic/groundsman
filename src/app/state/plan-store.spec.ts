@@ -3,7 +3,7 @@ import { FICTIONAL_SAVE } from '../../testing/fictional-save';
 import { contractState } from '../domain/projection';
 import { BY_HAND } from '../domain/manual-edits';
 import { Player, PositionCode, SaveFile } from '../domain/models';
-import { localDate } from './backup';
+import { localDate, makeBackup, parseBackup } from './backup';
 import { PlanStore, SAVE } from './plan-store';
 import { SaveLibrary } from './save-library';
 import { readPlans, readSave } from './save-storage';
@@ -144,6 +144,87 @@ describe('PlanStore', () => {
     expect(store.plan().slots['st']).toEqual([...full.slice(0, -1), bench.id]);
     store.undo()!();
     expect(store.plan().slots['st']).toEqual(full);
+  });
+
+  describe('with a tier left open', () => {
+    const st = () => store.plan().slots['st'];
+
+    it('leaves the tiers above open when a player goes to a lower one, with undo', () => {
+      const before = store.plan().slots['aml'];
+      expect(before).toEqual(['p19', 'p20']);
+      store.move('p19', 'aml', 'aml', 2);
+      expect(store.plan().slots['aml']).toEqual(['', 'p20', 'p19']);
+      expect(store.notice()).toBe('K. Diallo placed at AM (L), 3rd choice');
+      expect(store.flags().map((f) => f.text)).toContain('AM (L) has no starter');
+      expect(store.wornSlots().has('aml')).toBe(false);
+      store.undo()!();
+      expect(store.plan().slots['aml']).toEqual(before);
+    });
+
+    it('never counts the open tier as a player', () => {
+      store.move('p19', 'aml', 'aml', 2);
+      expect(store.placedIds().has('')).toBe(false);
+      expect(store.slotsOf('p20')).toContainEqual({ slotId: 'aml', tier: 1 });
+      expect(store.wornSlots().get('aml')).toBeUndefined();
+      store.move('p19', 'aml', null, 0);
+      expect(store.plan().slots['aml']).toEqual(['', 'p20']);
+      expect(store.wornSlots().get('aml')).toBe('no-cover');
+    });
+
+    it('fills the open tier first, or the one that was picked', () => {
+      store.move('p19', 'aml', 'aml', 2);
+      expect(store.nextTier('aml')).toBe(0);
+      store.addTo('p24', 'aml');
+      expect(store.plan().slots['aml']).toEqual(['p24', 'p20', 'p19']);
+      store.move('p24', 'aml', null, 0);
+      store.move('p19', 'aml', null, 0);
+      store.addTo('p24', 'aml', 2);
+      expect(store.plan().slots['aml']).toEqual(['p20', '', 'p24']);
+      store.addCover('p25', 'aml');
+      expect(store.plan().slots['aml']).toEqual(['p20', 'p25', 'p24']);
+    });
+
+    it('uses up the next open tier before anyone is pushed out', () => {
+      store.move('p22', 'st', null, 0);
+      store.move('p23', 'st', 'st', 2);
+      expect(st()).toEqual(['p21', '', 'p23']);
+      store.move('p24', null, 'st', 0);
+      expect(st()).toEqual(['p24', 'p21', 'p23']);
+      expect(store.notice()).not.toContain('bench');
+    });
+
+    it('closes open tiers before benching anyone when the depth goes down, with undo', () => {
+      store.move('p21', 'st', null, 0);
+      store.move('p22', 'st', 'st', 2);
+      const before = store.plan().slots;
+      expect(st()).toEqual(['', 'p23', 'p22']);
+      store.setTiers(2);
+      expect(st()).toEqual(['p23', 'p22']);
+      expect(store.notice()).toContain('Players moved up into open tiers to fit');
+      store.undo()!();
+      expect(store.tiers()).toBe(3);
+      expect(store.plan().slots).toEqual(before);
+    });
+
+    it('keeps the tier open when a leaver goes in a re-import or from the squad', () => {
+      store.move('p21', 'st', null, 0);
+      store.move('p22', 'st', 'st', 2);
+      const players = FICTIONAL_SAVE.players.filter((p) => p.id !== 'p23');
+      store.applyImport({ ...FICTIONAL_SAVE, players }, ['p23'], false);
+      expect(st()).toEqual(['', 'p22']);
+      store.removePlayer('p22');
+      expect(st()).toEqual([]);
+      store.undo()!();
+      expect(st()).toEqual(['', 'p22']);
+    });
+
+    it('is stored with the plan, and comes back from a backup', () => {
+      store.move('p19', 'aml', 'aml', 2);
+      const { save, plans } = store.entry();
+      const [entry] = parseBackup(JSON.stringify(makeBackup([{ save, plans }])));
+      expect(entry.plans).toEqual(plans);
+      expect(entry.plans!.plans['4231w'].slots['aml']).toEqual(['', 'p20', 'p19']);
+    });
   });
 
   it('offers an undo after rebuilding a plan', () => {

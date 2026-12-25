@@ -1011,9 +1011,14 @@ input {
 }
 
 .tier + .tier,
-.tier + .empty,
-.empty + .empty {
+.empty + .tier {
   border-top: 1px solid var(--raise);
+}
+
+/* The line sits outside the row, so an open tier is exactly as tall as a player's. */
+:is(.tier, .empty) + .empty {
+  margin-top: 1px;
+  box-shadow: 0 -1px 0 var(--raise);
 }
 
 /* One tier: tier, name, age, ability, potential and contract in fixed columns, with headings above. */
@@ -1302,6 +1307,8 @@ input {
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
+  /* The same whether it says the depth, a tag or, during a drag, the fit. */
+  min-height: 38px;
   margin: 0;
   padding: 9px 46px 7px 12px;
   border-bottom: 1px solid var(--line);
@@ -1523,6 +1530,15 @@ input {
   display: block;
   grid-column: 2 / -1;
   color: var(--chalk);
+}
+
+/* The card under the pointer reads as it would after the drop, open tiers included. */
+.dragging .over :is(.empty, .dl-empty) .open {
+  display: flex;
+}
+
+.dragging .over :is(.empty, .dl-empty) :is(.drop-hint, .add-word) {
+  display: none;
 }
 
 /* Narrower screens: positions go first, then the contract words. */
@@ -2161,6 +2177,95 @@ input {
   color: var(--chalk-2);
 }
 
+/* The same on the squad and shortlist, where the notice's own line is at the top of the page. */
+.said {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.said.fresh {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  z-index: 7;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 9px 14px;
+  border-radius: 6px;
+  background: var(--shell);
+  box-shadow: 0 0 0 1px var(--chalk-3), 0 12px 24px -8px rgb(0 0 0 / 60%);
+  font-size: 14px;
+  color: var(--chalk);
+  translate: -50% 0;
+}
+
+@media (max-width: 760px) {
+  .said.fresh {
+    bottom: calc(70px + env(safe-area-inset-bottom));
+  }
+}
+
+/* How it works, until it's been read. */
+.pitch-wrap:has(> .tips) {
+  grid-template-rows: auto 1fr auto;
+}
+
+.tips {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 8px;
+  padding: 10px 12px 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--rail);
+  color: var(--chalk-2);
+}
+
+.tips ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tips b {
+  font-weight: 600;
+  color: var(--chalk);
+}
+
+.tips .btn {
+  flex: none;
+}
+
+.tips .touch {
+  display: none;
+}
+
+@media (hover: none) {
+  .tips .touch {
+    display: inline;
+  }
+}
+
+.autosave {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 4px;
+  font-size: 13px;
+  white-space: nowrap;
+  color: var(--chalk-3);
+}
+
+.autosave.off {
+  color: var(--amber-text);
+}
+
 /* Just said: held at the foot of the screen, so Undo is in view wherever the change was made. */
 .notice.fresh {
   position: sticky;
@@ -2232,12 +2337,14 @@ input {
   margin-top: 1px;
 }
 
+.flags [data-kind='no-starter'],
 .flags [data-kind='no-cover'],
 .flags [data-kind='empty'] {
   background: rgba(180, 140, 90, 0.16);
   color: var(--earth-text);
 }
 
+.flags [data-kind='no-starter'] .icon,
 .flags [data-kind='no-cover'] .icon,
 .flags [data-kind='empty'] .icon {
   color: var(--earth);
@@ -3818,6 +3925,11 @@ dialog.confirm::backdrop {
     bottom: calc(68px + env(safe-area-inset-bottom));
   }
 
+  /* No room in the table: Remove is in the edit sheet. */
+  .sq .c-edit .icon-btn.row-remove {
+    display: none;
+  }
+
   .notice.fresh {
     bottom: calc(70px + env(safe-area-inset-bottom));
   }
@@ -5101,6 +5213,12 @@ dialog.editor::backdrop {
   color: var(--chalk);
 }
 
+.tl-open .tl-nm {
+  grid-column: 2 / -1;
+  font: 500 13px var(--ui);
+  color: var(--earth-text);
+}
+
 .tl-t {
   font-size: 12.5px;
   color: var(--chalk-3);
@@ -5797,6 +5915,11 @@ dialog.editor::backdrop {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.sl-depth .open-tier .dn {
+  font: 500 13px var(--ui);
+  color: var(--earth-text);
 }
 
 .sl-depth .da,

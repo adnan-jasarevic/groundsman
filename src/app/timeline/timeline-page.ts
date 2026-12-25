@@ -13,15 +13,16 @@ import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Player, POSITION_LABEL, RuleSet } from '../domain/models';
 import {
+  activeTiers,
   ageAt,
   ContractState,
   contractState,
   isAgeing,
   goneFrom,
-  isLoanedOut,
   shortName,
 } from '../domain/projection';
 import { gapText, RegistrationCheck } from '../domain/registration';
+import { isGap, openText } from '../domain/tiers';
 import { HelpButton } from '../help/help-button';
 import { PlanStore } from '../state/plan-store';
 import { rating } from '../ui/figures';
@@ -43,6 +44,8 @@ interface Entry {
 interface Cell {
   season: number;
   players: Entry[];
+  /** The same players by tier, with null for a tier left open above someone. */
+  tiers: (Entry | null)[];
   /** Players who were here last season and are gone in this one. */
   gone: string[];
   thin: 'empty' | 'no-cover' | null;
@@ -140,14 +143,13 @@ export class TimelinePage {
       .sort((a, b) => a.y - b.y || a.x - b.x)
       .map((slot) => {
         const ids = this.store.plan().slots[slot.id] ?? [];
-        const players = ids.map((id) => this.store.byId().get(id)).filter((p): p is Player => !!p);
         const label = POSITION_LABEL[slot.position];
-        const cells = this.cells(players);
+        const cells = this.cells(ids);
         return {
           id: slot.id,
           label,
           twin: this.store.slotLabel(slot.id).slice(label.length).trim(),
-          starter: cells[0].players[0]?.name ?? '',
+          starter: cells[0].tiers.length ? (cells[0].tiers[0]?.name ?? openText(0)) : '',
           cells: cells.map((c) => ({
             ...c,
             thin: c.players.length === 0 ? 'empty' : c.players.length === 1 ? 'no-cover' : null,
@@ -157,7 +159,9 @@ export class TimelinePage {
   );
 
   /** Squad players with no place in this formation's plan, strongest first. */
-  protected readonly unplaced = computed(() => this.cells(this.store.bench()));
+  protected readonly unplaced = computed(() => this.cells(this.store.bench().map((p) => p.id)));
+
+  protected readonly openText = openText;
 
   protected contractNote(state: ContractState): string | undefined {
     return CONTRACT_TEXT[state];
@@ -250,32 +254,36 @@ export class TimelinePage {
     this.open.update((now) => (now === id ? null : id));
   }
 
-  private cells(players: Player[]): Omit<Cell, 'thin'>[] {
+  private cells(ids: string[]): Omit<Cell, 'thin'>[] {
+    const byId = this.store.byId();
     const style = this.store.seasonStyle();
     const base = this.store.baseSeason();
-    return this.store.seasons().map((season) => ({
-      season,
-      players: players
-        .filter(
-          (p) => contractState(p, season, style, base) !== 'left' && !isLoanedOut(p, base, season),
-        )
-        .map((p) => {
-          const age = ageAt(p, base, season);
-          return {
-            player: p,
-            name: shortName(p),
-            age,
-            ageing: !p.target && isAgeing(age),
-            ability: rating(p.ability),
-            year: p.contractExpires?.slice(0, 4) ?? '–',
-            contract: contractState(p, season, style, base),
-          };
-        }),
-      gone:
-        season === base
-          ? []
-          : players.filter((p) => goneFrom(p, season, style, base)).map(shortName),
-    }));
+    const players = ids.map((id) => byId.get(id)).filter((p): p is Player => !!p);
+    return this.store.seasons().map((season) => {
+      const tiers = activeTiers(ids, byId, base, season, style).map((id): Entry | null => {
+        if (isGap(id)) return null;
+        const p = byId.get(id)!;
+        const age = ageAt(p, base, season);
+        return {
+          player: p,
+          name: shortName(p),
+          age,
+          ageing: !p.target && isAgeing(age),
+          ability: rating(p.ability),
+          year: p.contractExpires?.slice(0, 4) ?? '–',
+          contract: contractState(p, season, style, base),
+        };
+      });
+      return {
+        season,
+        tiers,
+        players: tiers.filter((e) => e !== null),
+        gone:
+          season === base
+            ? []
+            : players.filter((p) => goneFrom(p, season, style, base)).map(shortName),
+      };
+    });
   }
 }
 

@@ -26,6 +26,7 @@ import {
   seasonFlags,
   shortName,
 } from '../domain/projection';
+import { firstOpen, fitTiers, isGap, playersOf, putAt, trimTiers, without } from '../domain/tiers';
 import { localDate } from './backup';
 import { SaveLibrary } from './save-library';
 import { readPlans, StoredPlans } from './save-storage';
@@ -34,6 +35,8 @@ export const MIN_TIERS = 2;
 export const MAX_TIERS = 5;
 export const DEFAULT_TIERS = 3;
 export const SEASONS_AHEAD = 3;
+/** How long a notice and its Undo stay in view, in ms. */
+const NOTICE_FRESH = 12_000;
 
 /**
  * The save the planner opens: the one saved in this browser, else the
@@ -84,12 +87,16 @@ export class PlanStore {
   readonly coverMode = signal(readCoverMode());
   /** Polite announcement for screen readers and the inline notice line. */
   readonly notice = signal('');
+  /** The notice was just said: screens keep it and its Undo in view for a while. */
+  readonly noticeFresh = signal(false);
   /** One-step undo offered next to the notice, cleared by the next action. */
   readonly undo = signal<(() => void) | null>(null);
   /** The player open in the edit sheet: an id, 'new' for adding one, or null when closed. */
   readonly editing = signal<string | null>(null);
   /** The position open in the add sheet, or null when closed. */
   readonly addingTo = signal<string | null>(null);
+  /** The open tier the add sheet was opened from; null for the first open one. */
+  readonly addingTier = signal<number | null>(null);
 
   /** Presets first, then the formations the user built for this save. */
   readonly formations = computed(() => [
@@ -112,7 +119,7 @@ export class PlanStore {
 
   readonly plan = computed<DepthPlan>(() => {
     const existing = this.plans()[this.formationId()];
-    if (existing) return existing;
+    if (existing) return knownOnly(existing, this.byId());
     return autoAssign(this.formation(), this.save().players, this.tiers());
   });
 
@@ -122,7 +129,7 @@ export class PlanStore {
    */
   readonly arranged = computed(() => this.formationId() in this.plans());
 
-  readonly placedIds = computed(() => new Set(Object.values(this.plan().slots).flat()));
+  readonly placedIds = computed(() => new Set(playersOf(Object.values(this.plan().slots).flat())));
 
   readonly bench = computed(() =>
     this.save()
@@ -177,6 +184,14 @@ export class PlanStore {
     effect(() => {
       if (!this.hasSave()) return;
       this.library.putPlans(this.save().id, this.storedPlans());
+    });
+    effect((onCleanup) => {
+      const says = this.notice();
+      this.undo();
+      this.noticeFresh.set(!!says);
+      if (!says) return;
+      const timer = setTimeout(() => this.noticeFresh.set(false), NOTICE_FRESH);
+      onCleanup(() => clearTimeout(timer));
     });
   }
 
@@ -268,23 +283,36 @@ export class PlanStore {
   setTiers(tiers: number): void {
     const next = Math.min(MAX_TIERS, Math.max(MIN_TIERS, tiers));
     const placed = this.placedIds().size;
+    const previous = { tiers: this.tiers(), plans: this.plans() };
     this.tiers.set(next);
     let dropped = 0;
+    let closed = false;
     if (this.arranged()) {
       this.update((slots) => {
         for (const id of Object.keys(slots)) {
-          dropped += Math.max(0, slots[id].length - next);
-          slots[id] = slots[id].slice(0, next);
+          const before = slots[id];
+          slots[id] = fitTiers(before, next);
+          const cut = playersOf(before).length - playersOf(slots[id]).length;
+          dropped += cut;
+          closed ||= before.length - slots[id].length > cut;
         }
       }, next);
     } else {
       // Still worked out from the squad: storing it now would bench everyone added later.
       dropped = Math.max(0, placed - this.placedIds().size);
     }
+    let text = `Depth set to ${next} tiers`;
+    if (dropped) text += `, ${dropped} ${dropped === 1 ? 'player' : 'players'} moved to the bench`;
+    if (closed) text += '. Players moved up into open tiers to fit';
     this.say(
-      dropped
-        ? `Depth set to ${next} tiers, ${dropped} ${dropped === 1 ? 'player' : 'players'} moved to the bench`
-        : `Depth set to ${next} tiers`,
+      text,
+      dropped || closed
+        ? () => {
+            this.tiers.set(previous.tiers);
+            this.plans.set(previous.plans);
+            this.say('Change undone');
+          }
+        : null,
     );
   }
 
@@ -302,7 +330,7 @@ export class PlanStore {
     };
     let pushed: string | undefined;
     this.update((slots) => {
-      if (from && !copy) slots[from] = slots[from].filter((id) => id !== playerId);
+      if (from && from !== to && !copy) slots[from] = without(slots[from], (id) => id === playerId);
       if (!to) return;
       const placed = this.placeIn(slots[to], playerId, index);
       pushed = placed.pushed;
@@ -339,11 +367,11 @@ export class PlanStore {
     }
   }
 
-  /** A position's players with one put in at a tier, and who that pushes out once the card is full. */
+  /** A position's tiers with a player put in at one, and who that pushes out once the card is full. */
   placeIn(current: string[], playerId: string, index: number): { ids: string[]; pushed?: string } {
-    const ids = current.filter((id) => id !== playerId);
-    ids.splice(Math.min(index, ids.length), 0, playerId);
-    if (ids.length <= this.tiers()) return { ids };
+    const room = Math.max(this.tiers(), current.length);
+    const ids = putAt(current, playerId, Math.min(index, room - 1));
+    if (ids.length <= room) return { ids };
     // Push out someone who has already left before anyone still at the club.
     let at = -1;
     for (let i = ids.length - 1; i >= 0; i--) {
@@ -358,18 +386,30 @@ export class PlanStore {
   }
 
   /**
-   * Puts a player at the next open tier of a position, keeping any other places
-   * they have. On a full card they take the last tier and someone drops out.
+   * Puts a player at a tier of a position, the first open one by default, keeping
+   * any other places they have. On a full card they take the last tier and
+   * someone drops out.
    */
-  addTo(playerId: string, slotId: string): void {
+  addTo(playerId: string, slotId: string, tier = this.nextTier(slotId)): void {
     const list = this.plan().slots[slotId] ?? [];
     if (list.includes(playerId)) return;
-    this.move(playerId, null, slotId, this.nextTier(slotId), this.placedIds().has(playerId));
+    this.move(playerId, null, slotId, tier, this.placedIds().has(playerId));
   }
 
   /** The tier the next player added to a position gets: the first open one, else the last. */
   nextTier(slotId: string): number {
-    return Math.min(this.plan().slots[slotId]?.length ?? 0, this.tiers() - 1);
+    return Math.min(firstOpen(this.plan().slots[slotId] ?? []), this.tiers() - 1);
+  }
+
+  /** Opens the add sheet for a position, or for one of its open tiers. */
+  openAdd(slotId: string, tier: number | null = null): void {
+    this.addingTier.set(tier);
+    this.addingTo.set(slotId);
+  }
+
+  closeAdd(): void {
+    this.addingTo.set(null);
+    this.addingTier.set(null);
   }
 
   /** Add a player as extra cover in another slot, keeping their current places. */
@@ -377,11 +417,12 @@ export class PlanStore {
     const list = this.plan().slots[to] ?? [];
     const player = this.byId().get(playerId);
     if (!player || list.includes(playerId)) return;
-    if (list.length >= this.tiers()) {
+    const tier = firstOpen(list);
+    if (tier >= this.tiers()) {
       this.say(`${this.slotLabel(to)} is full. Raise the depth or move someone out first`);
       return;
     }
-    this.move(playerId, null, to, list.length, true);
+    this.move(playerId, null, to, tier, true);
   }
 
   resetPlan(): void {
@@ -424,7 +465,7 @@ export class PlanStore {
     const cleaned: Record<string, DepthPlan> = {};
     for (const [id, plan] of Object.entries(this.plans())) {
       const slots: Record<string, string[]> = {};
-      for (const [slot, ids] of Object.entries(plan.slots)) slots[slot] = ids.filter((pid) => !leaving.has(pid));
+      for (const [slot, ids] of Object.entries(plan.slots)) slots[slot] = without(ids, (pid) => leaving.has(pid));
       cleaned[id] = { ...plan, slots };
     }
     this.save.set(save);
@@ -643,7 +684,7 @@ export class PlanStore {
     this.tiers.set(stored?.tiers ?? DEFAULT_TIERS);
     this.plans.set(stored?.plans ?? {});
     this.selectedId.set(null);
-    this.addingTo.set(null);
+    this.closeAdd();
     this.say('');
   }
 
@@ -663,6 +704,7 @@ export class PlanStore {
     const slots: Record<string, string[]> = {};
     for (const slot of this.formation().slots) slots[slot.id] = [...(current.slots[slot.id] ?? [])];
     mutate(slots);
+    for (const id of Object.keys(slots)) slots[id] = trimTiers(slots[id]);
     this.plans.update((plans) => ({
       ...plans,
       [this.formationId()]: { formationId: this.formationId(), tiers, slots },
@@ -681,12 +723,22 @@ function readCoverMode(): boolean {
   }
 }
 
+/** A stored plan without ids that no longer belong to anyone, so tiers count only people. */
+function knownOnly(plan: DepthPlan, byId: Map<string, Player>): DepthPlan {
+  const lists = Object.entries(plan.slots);
+  if (lists.every(([, ids]) => ids.every((id) => isGap(id) || byId.has(id)))) return plan;
+  return {
+    ...plan,
+    slots: Object.fromEntries(lists.map(([slot, ids]) => [slot, without(ids, (id) => !byId.has(id))])),
+  };
+}
+
 /** Every plan with a player taken out of it. */
 function withoutPlayer(plans: Record<string, DepthPlan>, id: string): Record<string, DepthPlan> {
   const out: Record<string, DepthPlan> = {};
   for (const [fid, plan] of Object.entries(plans)) {
     const slots: Record<string, string[]> = {};
-    for (const [slot, ids] of Object.entries(plan.slots)) slots[slot] = ids.filter((x) => x !== id);
+    for (const [slot, ids] of Object.entries(plan.slots)) slots[slot] = without(ids, (x) => x === id);
     out[fid] = { ...plan, slots };
   }
   return out;

@@ -7,7 +7,8 @@ import {
   PRIORITIES,
   SeasonStyle,
 } from './models';
-import { contractState, familiarityFor, isLoanedOut } from './projection';
+import { activeTiers, familiarityFor } from './projection';
+import { GAP, playersOf, without } from './tiers';
 
 /** What happens to a player already in a position when the target joins it. */
 export type Shift = 'none' | 'down' | 'out';
@@ -36,7 +37,9 @@ export const FIT_FAMILIARITY = 3;
  * Where a target would go in each position of the formation he plays well
  * enough, in a season. Players stronger than him, or as strong, stay ahead in
  * the plan's order; weaker ones drop below him, and the last drop out when
- * the position is full. Players gone by that season don't count.
+ * the position is full. Players gone by that season don't count. A tier left
+ * open above a stronger player stays open unless it's the only room for him;
+ * one above a weaker player is used up.
  */
 export function fitsFor(
   target: Player,
@@ -51,25 +54,30 @@ export function fitsFor(
   const fits: Fit[] = [];
   for (const slot of readingOrder(formation)) {
     if (familiarityFor(target, slot.position) < FIT_FAMILIARITY) continue;
-    const here = (plan.slots[slot.id] ?? [])
-      .map((id) => byId.get(id))
-      .filter(
-        (p): p is Player =>
-          !!p &&
-          p.id !== target.id &&
-          contractState(p, season, style, baseSeason) !== 'left' &&
-          !isLoanedOut(p, baseSeason, season),
-      );
-    const ahead = here.filter((p) => p.ability >= target.ability);
-    const behind = here.filter((p) => p.ability < target.ability);
-    const order = [...ahead, target, ...behind];
-    const entries = order.map((player, tier): FitEntry => {
-      if (player === target) return { player, him: true, tier, shift: 'none' };
-      const was = here.indexOf(player);
-      const shift: Shift = tier >= tiers ? 'out' : tier > was ? 'down' : 'none';
-      return { player, him: false, tier, shift };
+    const here = without(
+      activeTiers(plan.slots[slot.id] ?? [], byId, baseSeason, season, style),
+      (id) => id === target.id,
+    );
+    const weaker = (id: string) => byId.get(id)!.ability < target.ability;
+    const ahead = without(here, weaker);
+    const entries: FitEntry[] = [];
+    const add = (id: string, tier: number) => {
+      const shift: Shift = tier >= tiers ? 'out' : tier > here.indexOf(id) ? 'down' : 'none';
+      entries.push({ player: byId.get(id)!, him: false, tier, shift });
+    };
+    ahead.forEach((id, tier) => {
+      if (id !== GAP) add(id, tier);
     });
-    fits.push({ slot, tier: ahead.length, entries });
+    const lastOpen = ahead.lastIndexOf(GAP);
+    const tier = ahead.length >= tiers && lastOpen >= 0 ? lastOpen : ahead.length;
+    entries.push({ player: target, him: true, tier, shift: 'none' });
+    let next = Math.max(ahead.length, tier + 1);
+    for (const id of playersOf(here).filter(weaker)) {
+      next = Math.max(next, here.indexOf(id));
+      add(id, next++);
+    }
+    entries.sort((a, b) => a.tier - b.tier);
+    fits.push({ slot, tier, entries });
   }
   return fits;
 }

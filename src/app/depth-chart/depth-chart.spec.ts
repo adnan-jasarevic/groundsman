@@ -7,6 +7,7 @@ import { DepthChart } from './depth-chart';
 import { routes } from '../app.routes';
 import { SaveFile } from '../domain/models';
 import { PlanStore, SAVE } from '../state/plan-store';
+import { SaveLibrary } from '../state/save-library';
 
 const mine: SaveFile = { ...FICTIONAL_SAVE, sample: undefined };
 
@@ -83,6 +84,27 @@ describe('Depth chart position cards', () => {
     expect(store.plan().slots['st']).toEqual(before);
   });
 
+  it('explains itself until the tips are read, and stays quiet after', async () => {
+    const { el, fixture } = await open();
+    expect(el.querySelector('.tips')!.textContent).toContain(
+      'your lineup is saved as you change it',
+    );
+    el.querySelector<HTMLButtonElement>('.tips .btn')!.click();
+    await fixture.whenStable();
+    expect(el.querySelector('.tips')).toBeNull();
+    fixture.destroy();
+    expect((await open()).el.querySelector('.tips')).toBeNull();
+  });
+
+  it('says whether changes are being saved', async () => {
+    const { el, fixture } = await open();
+    expect(el.querySelector('.autosave')!.textContent).toContain('Autosaved');
+    TestBed.inject(SaveLibrary).problem.set('unavailable');
+    await fixture.whenStable();
+    expect(el.querySelector('.autosave')!.textContent).toContain('Not being saved');
+    expect(el.querySelector('.tips')!.textContent).not.toContain('is saved');
+  });
+
   it('opens the add sheet from a position and from an open tier', async () => {
     const { el, fixture } = await open();
     card(el, 'AM (L)').querySelector<HTMLButtonElement>('.add-here')!.click();
@@ -91,6 +113,21 @@ describe('Depth chart position cards', () => {
     store.addingTo.set(null);
     card(el, 'AM (R)').querySelector<HTMLButtonElement>('.empty .open')!.click();
     expect(store.addingTo()).toBe('amr');
+    expect(store.addingTier()).toBe(2);
+  });
+
+  it('shows a tier left open above others, and keeps their tier numbers', async () => {
+    store.move('p19', 'aml', 'aml', 2);
+    const { el } = await open();
+    const rows = [...card(el, 'AM (L)').querySelectorAll('[data-places] > *')];
+    expect(rows.map((r) => r.querySelector('.t')!.textContent!.trim())).toEqual(['1', '2', '3']);
+    expect(rows[0].classList).toContain('gap');
+    expect(rows[0].textContent).toContain('No starter');
+    expect(rows[1].querySelector('.nm')!.textContent).toBe('Jansen');
+    expect(rows[1].querySelector('.chip')!.getAttribute('data-tier')).toBe('backup');
+    expect(card(el, 'AM (L)').querySelector('.depth')!.textContent).toContain('2 deep');
+    const flags = [...el.querySelectorAll('.flags li')].map((f) => f.textContent!.trim());
+    expect(flags).toContain('AM (L) has no starter');
   });
 
   describe('list view', () => {
@@ -130,6 +167,22 @@ describe('Depth chart position cards', () => {
     });
   });
 
+  it('moves the last player down past an open tier in the list, and back', async () => {
+    localStorage.setItem('groundsman.depthView', 'list');
+    const { el, fixture } = await open();
+    const button = (label: string) =>
+      el
+        .querySelector('section.dl-group[aria-label="AM (L)"]')!
+        .querySelector<HTMLButtonElement>(`button[aria-label="Move Pim Jansen ${label}"]`)!;
+    button('down').click();
+    await fixture.whenStable();
+    expect(store.plan().slots['aml']).toEqual(['p19', '', 'p20']);
+    expect(button('down').disabled).toBe(true);
+    button('up').click();
+    await fixture.whenStable();
+    expect(store.plan().slots['aml']).toEqual(['p19', 'p20']);
+  });
+
   describe('while dragging', () => {
     async function dragging(id: string, from: string | null, zone: string, index: number) {
       const { fixture, el } = await open();
@@ -154,6 +207,20 @@ describe('Depth chart position cards', () => {
       expect(target.querySelectorAll('[data-places] > *').length).toBe(store.tiers());
       expect(card(el, 'ST (C)').querySelector('.lifted .nm')!.textContent).toBe('Castellano');
       expect(store.plan().slots).toEqual(before);
+    });
+
+    it('shows the tier a drop leaves open, and what that means', async () => {
+      const { el } = await dragging('p19', 'aml', 'aml', 2);
+      const rows = [...card(el, 'AM (L)').querySelectorAll('[data-places] > *')];
+      expect(rows.length).toBe(store.tiers());
+      expect(rows[0].querySelector('.open')!.textContent).toContain('No starter');
+      expect(rows.slice(1).map((r) => r.querySelector('.nm')!.textContent)).toEqual([
+        'Jansen',
+        'Diallo',
+      ]);
+      expect(card(el, 'AM (L)').querySelector('.fate')!.textContent).toBe(
+        '3rd choice · leaves no starter',
+      );
     });
 
     it('says when a drop would change nothing', async () => {
