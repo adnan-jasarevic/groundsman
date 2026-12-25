@@ -14,7 +14,8 @@ import { Icon } from '../ui/icon';
   host: {
     class: 'switcher',
     '(document:click)': 'onDocumentClick($event)',
-    '(keydown.escape)': 'close(true)',
+    // On the document: Safari doesn't focus a button that is clicked, so the key isn't heard here.
+    '(document:keydown.escape)': 'close(true)',
   },
   template: `
     <button

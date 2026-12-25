@@ -90,4 +90,13 @@ describe('Help', () => {
     expect(el.querySelector('.guide-note span')?.textContent).toContain(`Version ${version}`);
     expect(el.querySelector('.rail a[href="/guide"]')?.getAttribute('aria-current')).toBe('page');
   });
+
+  it('closes the panel when the screen it is about is left', async () => {
+    const { el, fixture } = await open('/squad');
+    el.querySelector<HTMLButtonElement>('.help-btn')!.click();
+    await vi.waitFor(() => expect(el.querySelector('#help-title')?.textContent).toBe('Squad'));
+    await router.navigateByUrl('/saves');
+    await fixture.whenStable();
+    expect(el.querySelector('#help-title')).toBeNull();
+  });
 });

@@ -209,4 +209,15 @@ describe('PlanDrag', () => {
     fixture.destroy();
     expect(ghost()).toBeNull();
   });
+
+  it('forgets a press whose end it never saw', () => {
+    fire(button(), 'pointerdown', 50, 10, { ctrlKey: true });
+    fire(window, 'pointermove', 90, 60, { buttons: 0 });
+    expect(board.drag()).toBeNull();
+    expect(ghost()).toBeNull();
+    fire(button(), 'pointerdown', 50, 10);
+    fire(window, 'pointermove', 60, 20);
+    expect(board.drag()?.id).toBe('p1');
+    fire(window, 'pointercancel', 60, 20);
+  });
 });

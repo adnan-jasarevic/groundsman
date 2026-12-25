@@ -699,6 +699,8 @@ input {
 
 .pitch-wrap {
   display: grid;
+  /* A long notice wraps instead of widening the pitch. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 1fr auto;
   gap: 4px;
   padding: 16px 16px 8px 20px;
@@ -2104,7 +2106,12 @@ input {
   gap: 8px;
 }
 
+.detail-head > div:first-child {
+  min-width: 0;
+}
+
 .detail-head h2 {
+  overflow-wrap: anywhere;
   text-wrap: balance;
 }
 
@@ -6300,7 +6307,7 @@ dialog.help::backdrop {
 }
 
 .hk-mark[data-mark='contract-left'] {
-  opacity: 0.55;
+  opacity: 0.7;
 }
 
 .hk-mark[data-mark='ageing'] {
