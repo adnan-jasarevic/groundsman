@@ -59,6 +59,7 @@
 /* ---------- The board and its lines ---------- */
 
 [data-board] .board {
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr auto;
 }
 
@@ -293,7 +294,7 @@ app-board-lines svg {
 }
 
 [data-board]
-  :is(.board, .drag-shield)
+  :is(.board, .drag-shield, .editor)
   .contract:is([data-state='warning'], [data-state='critical']) {
   padding: 0 3px;
   background: none;
@@ -301,13 +302,13 @@ app-board-lines svg {
   line-height: 15px;
 }
 
-[data-board] :is(.board, .drag-shield) .contract[data-state='warning'] {
+[data-board] :is(.board, .drag-shield, .editor) .contract[data-state='warning'] {
   border-bottom: 2px solid var(--amber);
   border-radius: 0;
   color: var(--amber-text);
 }
 
-[data-board] :is(.board, .drag-shield) .contract[data-state='critical'] {
+[data-board] :is(.board, .drag-shield, .editor) .contract[data-state='critical'] {
   border: 2px solid var(--red);
   border-radius: 55% 45% 60% 40% / 60% 50% 50% 55%;
   color: var(--red-strong-text);

@@ -612,6 +612,17 @@
   }
 }
 
+/* Beside the menu the list is narrower than that here: the contract words go. */
+@media (min-width: 761px) and (max-width: 850px) {
+  [data-shirts] .depth-list {
+    --dl-cols: 22px minmax(0, 1fr) 36px 36px 52px 58px 104px;
+  }
+
+  [data-shirts] .dl-state {
+    display: none;
+  }
+}
+
 @media (min-width: 761px) and (max-width: 1180px) {
   [data-shirts] .tl-line {
     font-size: 14px;

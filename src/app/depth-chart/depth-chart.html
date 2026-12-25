@@ -395,10 +395,10 @@
 
 <!-- What just changed, with Undo: under the pitch, or in the tray of a board. -->
 <ng-template #said>
-  <p class="notice" [class.fresh]="store.noticeFresh() && !drag()">
+  <p class="notice" tabindex="-1" [class.fresh]="store.noticeFresh() && !drag()">
     <span aria-live="polite">{{ store.notice() }}</span>
-    @if (store.undo(); as undo) {
-      <button type="button" class="text-btn" (click)="undo()">Undo</button>
+    @if (store.undo()) {
+      <button type="button" class="text-btn" (click)="undoLast($event)">Undo</button>
     }
   </p>
 </ng-template>

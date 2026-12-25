@@ -80,7 +80,7 @@
             <div class="ef-field">
               <label for="ef-club">Current club</label>
               <input id="ef-club" type="text" autocomplete="off" maxlength="60" [value]="club()"
-                (input)="club.set(val($event))" placeholder="Club he plays for now" />
+                (input)="club.set(val($event))" placeholder="Club they play for now" />
             </div>
           } @else {
             <div class="ef-field">
@@ -182,7 +182,7 @@
           </div>
 
           <div class="ef-field">
-            <label for="ef-contract">{{ isTarget() ? 'Contract with his club ends' : 'Contract ends' }}
+            <label for="ef-contract">{{ isTarget() ? 'Contract with their club ends' : 'Contract ends' }}
               @if (fmSays('contractExpires')) { <ng-container *ngTemplateOutlet="editedTag" /> }
             </label>
             <input id="ef-contract" type="date" min="1900-01-01" max="2300-12-31" [value]="contract()"

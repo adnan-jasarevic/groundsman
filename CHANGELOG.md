@@ -2,6 +2,30 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0 were numbered afterwards from the project's history.
 
+## 0.9.1 - 2026-12-25
+
+- On phones, cover players are shown by name when you use 1 shirt or magnet per player, and you can drag them on the pitch.
+- Positions are written the same way everywhere, such as D (CR) and DM (L).
+- The season timeline fits narrow windows in every theme, without cutting names off.
+- The 4-4-2 pitch is no longer several screens tall.
+- Updating from an export without Best Pos keeps everyone's Natural positions, and a blank rating keeps the one in your save.
+- Exports that aren't saved as UTF-8 can be read, with a note to check the names when the letters had to be guessed.
+- A quote mark in a CSV, such as in a height of 6'1", no longer makes players disappear.
+- Players with the same name are told apart by age and positions when you update, and removing one no longer affects the other.
+- When the browser's storage is full, the warning stays until everything is stored, and your changes are stored as soon as there is room.
+- When the browser blocks storage, you can open, rename and back up every save while the tab is open.
+- Typing a contract date no longer clears it halfway, and an unfinished date is pointed out before you save.
+- Add save works from the import screen, and opening another save during an import keeps that save's club name.
+- Undo no longer brings back a save's old name after you rename it.
+- A damaged save no longer stops Groundsman from opening, and a damaged backup file is turned away before it can cause trouble.
+- Move here and Also cover work after you change formation with a player's details open.
+- Sheets and help no longer stay open, or open by themselves, after the browser's Back.
+- Long names, long messages, the list on tablets and the settings on small phones no longer push the page sideways.
+- Players you've sold show as Gone in later seasons, not with years left on their contract.
+- The keyboard focus stays in place after Undo, taking a player off and closing their details.
+- Search finds names such as Ødegaard and Łukasz when you type them with plain letters.
+- "Data as of" shows the right day in every time zone, and an unknown address opens the app instead of a blank page.
+
 ## 0.9.0 - 2026-12-25
 
 - Groundsman has a new look: a freshly mown and marked pitch, football shirts, and clearer type and colours on every screen. Shirts can be 1 per position, 1 per player, or left out for text only, and the grass can be mown in stripes or checks.

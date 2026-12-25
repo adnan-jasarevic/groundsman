@@ -61,7 +61,7 @@
     }
   </section>
 
-  @if (detail() !== null) {
+  @if (detail() !== null && ruleRows().length) {
     <section class="rg-panel" #detailPanel aria-labelledby="rg-panel-title">
       <header class="rg-panel-head">
         <h2 id="rg-panel-title" tabindex="-1">Registration</h2>

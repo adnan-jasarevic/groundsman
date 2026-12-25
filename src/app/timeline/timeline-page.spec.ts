@@ -197,5 +197,17 @@ describe('Season timeline', () => {
       await fixture.whenStable();
       expect(el.querySelector('.rg-panel')).toBeNull();
     });
+
+    it('closes the detail when no rule set is checked any more', async () => {
+      const store = TestBed.inject(PlanStore);
+      store.setRules(store.rules().map((r) => ({ ...r, on: true })));
+      const { el, fixture } = await open();
+      el.querySelector<HTMLButtonElement>('.rg-cell')!.click();
+      await fixture.whenStable();
+      expect(el.querySelector('.rg-panel')).not.toBeNull();
+      store.setRules(store.rules().map((r) => ({ ...r, on: false })));
+      await fixture.whenStable();
+      expect(el.querySelector('.rg-panel')).toBeNull();
+    });
   });
 });
