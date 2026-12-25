@@ -4,6 +4,7 @@ import boot from '../../../public/theme-boot.js' with { loader: 'text' };
 import {
   COVER_KEY,
   DEFAULT_THEME,
+  LEAVERS_KEY,
   LETTERING_KEY,
   MAGNETS_KEY,
   MOW_KEY,
@@ -189,6 +190,22 @@ describe('ThemeStore', () => {
     window.dispatchEvent(new StorageEvent('storage', { key: MOW_KEY }));
     TestBed.tick();
     expect(look().mow).toBe('checks');
+  });
+
+  it('greys players who have left until told to hide them, whatever happens to the theme', () => {
+    const store = start();
+    expect(store.leavers()).toBe('grey');
+    store.tryOut('whiteboard');
+    store.setLeavers('hidden');
+    expect(localStorage.getItem(LEAVERS_KEY)).toBe('hidden');
+    store.goBack();
+    expect(store.leavers()).toBe('hidden');
+    store.pick('blackboard');
+    expect(store.leavers()).toBe('hidden');
+
+    localStorage.setItem(LEAVERS_KEY, 'grey');
+    window.dispatchEvent(new StorageEvent('storage', { key: LEAVERS_KEY }));
+    expect(store.leavers()).toBe('grey');
   });
 });
 

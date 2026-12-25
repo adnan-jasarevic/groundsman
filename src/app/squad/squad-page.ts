@@ -14,6 +14,8 @@ import { PlanStore, tierName } from '../state/plan-store';
 import { Icon } from '../ui/icon';
 import { AbilityBar, potentialText, rating } from '../ui/figures';
 import { fold } from '../ui/fold';
+import { ReloadNotice } from '../ui/reload-notice';
+import { NextSeason } from './next-season';
 
 type Group = 'gk' | 'def' | 'mid' | 'fwd';
 type SortKey = 'name' | 'age' | 'ability' | 'potential' | 'contract' | 'status';
@@ -71,7 +73,7 @@ function bestPosition(p: Player): PositionCode {
 @Component({
   selector: 'app-squad-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, AbilityBar, HelpButton, RouterLink],
+  imports: [Icon, AbilityBar, HelpButton, NextSeason, ReloadNotice, RouterLink],
   templateUrl: './squad-page.html',
   host: { class: 'page' },
 })
@@ -82,6 +84,13 @@ export class SquadPage {
   protected readonly query = signal('');
   protected readonly group = signal<Group | 'all'>('all');
   protected readonly sort = signal<{ key: SortKey; dir: 1 | -1 } | null>(null);
+
+  /** For squads kept up by hand, also after a first import. A later import into the same season ages nobody twice. */
+  protected readonly canStartNext = computed(() => {
+    const { players, shortlist, sample } = this.store.save();
+    return !sample && players.length + shortlist.length > 0;
+  });
+  protected readonly startingNext = signal(false);
 
   private readonly grouped = computed(() => {
     const map = new Map<Group, Player[]>(GROUPS.map((g) => [g.id, []]));

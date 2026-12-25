@@ -165,7 +165,7 @@
                 }
               </div>
               @if (landing(); as l) {
-                @if (l.slotId === slot.id) { <p class="fate" aria-hidden="true">{{ l.text }}</p> }
+                @if (l.slotId === slot.id) { <p class="fate" [class.long]="l.text.length > 60" aria-hidden="true">{{ l.text }}</p> }
               }
             </section>
           }
@@ -267,12 +267,12 @@
       </section>
 
       <section class="panel grow">
-        <h2 class="panel-title"><span>Bench</span> <span class="count">{{ store.bench().length }}</span>
+        <h2 class="panel-title"><span>Bench</span> <span class="count">{{ bench().length }}</span>
           <button type="button" class="text-btn panel-add" (click)="store.edit('new')"><app-icon name="plus" [size]="14" />Add player</button>
         </h2>
         <p class="hint">Drag a player here to take them out of the lineup.</p>
         <div class="list bench">
-          @for (p of store.bench(); track p.id) {
+          @for (p of bench(); track p.id) {
             <div class="bench-row" [class.gk]="keeps(p)" [attr.data-drag]="p.id" [class.lifted]="drag()?.id === p.id">
               <button type="button" class="row-btn" (click)="store.selectedId.set(p.id)" [class.left]="contractStateOf(p) === 'left'">
                 <span class="row-name">{{ short(p) }}<small>{{ bestPositions(p) }} · {{ ageOf(p) }}</small></span>
@@ -281,7 +281,7 @@
               </button>
             </div>
           } @empty {
-            <p class="muted">{{ store.save().players.length ? 'Everyone in the squad has a place in this formation.' : 'No players yet. Add your first with Add player.' }}</p>
+            <p class="muted">{{ store.bench().length ? 'Nobody on the bench is still at the club in ' + store.seasonText(store.season()) + '.' : store.save().players.length ? 'Everyone in the squad has a place in this formation.' : 'No players yet. Add your first with Add player.' }}</p>
           }
         </div>
       </section>
@@ -385,7 +385,7 @@
       }
     </div>
     @if (landing(); as l) {
-      @if (l.slotId === slot.id) { <p class="fate" aria-hidden="true">{{ l.text }}</p> }
+      @if (l.slotId === slot.id) { <p class="fate" [class.long]="l.text.length > 60" aria-hidden="true">{{ l.text }}</p> }
     }
   </section>
 </ng-template>

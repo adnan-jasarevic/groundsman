@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { FICTIONAL_SAVE } from '../../testing/fictional-save';
 import { PlanStore, SAVE } from '../state/plan-store';
+import { ThemeStore } from '../state/theme';
 import { AddToPosition } from './add-to-position';
 
 describe('Add to a position', () => {
@@ -53,6 +54,21 @@ describe('Add to a position', () => {
     expect(store.plan().slots['aml'][2]).toBe('p07');
     expect(store.plan().slots['dcl']).toContain('p07');
     expect(store.addingTo()).toBeNull();
+  });
+
+  it('names a hidden player it moves down or out, and offers nobody hidden', async () => {
+    TestBed.inject(ThemeStore).setLeavers('hidden');
+    store.setSeason(2027);
+    store.openAdd('dcr', 0);
+    const { el, fixture } = await open('dcr');
+    const says = () => el.querySelector('.editor-head p')!.textContent;
+    expect(says()).toMatch(/^All 3 tiers are taken, so M\. Rossi \(hidden\) drops out\. /);
+    expect(says()).toContain('M. Hallström (hidden) moves to backup.');
+    expect(names(el)).not.toContain('George Abbot');
+    store.setSeason(2026);
+    await fixture.whenStable();
+    expect(names(el)).toContain('George Abbot');
+    expect(says()).not.toContain('hidden');
   });
 
   it('names the open tier it fills: the first one, or the one that was picked', async () => {

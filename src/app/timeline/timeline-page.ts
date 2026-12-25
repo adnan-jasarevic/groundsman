@@ -22,7 +22,7 @@ import {
   shortName,
 } from '../domain/projection';
 import { gapText, RegistrationCheck } from '../domain/registration';
-import { isGap, openText } from '../domain/tiers';
+import { GAP, isGap, openText } from '../domain/tiers';
 import { HelpButton } from '../help/help-button';
 import { PlanStore } from '../state/plan-store';
 import { rating } from '../ui/figures';
@@ -44,7 +44,7 @@ interface Entry {
 interface Cell {
   season: number;
   players: Entry[];
-  /** The same players by tier, with null for a tier left open above someone. */
+  /** The same players by tier, with null for a tier left open, or by someone hidden. */
   tiers: (Entry | null)[];
   /** Players who were here last season and are gone in this one. */
   gone: string[];
@@ -156,7 +156,12 @@ export class TimelinePage {
   );
 
   /** Squad players with no place in this formation's plan, strongest first. */
-  protected readonly unplaced = computed(() => this.cells(this.store.bench().map((p) => p.id)));
+  protected readonly unplaced = computed(() =>
+    this.cells(
+      this.store.bench().map((p) => p.id),
+      false,
+    ),
+  );
 
   protected readonly openText = openText;
 
@@ -251,13 +256,19 @@ export class TimelinePage {
     this.open.update((now) => (now === id ? null : id));
   }
 
-  private cells(ids: string[]): Omit<Cell, 'thin'>[] {
+  /** Hidden players leave their tier open; where there are no tiers they're just gone. */
+  private cells(ids: string[], tiered = true): Omit<Cell, 'thin'>[] {
     const byId = this.store.byId();
     const style = this.store.seasonStyle();
     const base = this.store.baseSeason();
     const players = ids.map((id) => byId.get(id)).filter((p): p is Player => !!p);
     return this.store.seasons().map((season) => {
-      const tiers = activeTiers(ids, byId, base, season, style).map((id): Entry | null => {
+      const hidden = (p?: Player) => !!p && this.store.hides(p, season);
+      const empties = tiered && players.some(hidden);
+      const shown = empties
+        ? ids.map((id) => (hidden(byId.get(id)) ? GAP : id))
+        : activeTiers(ids, byId, base, season, style);
+      const tiers = shown.map((id): Entry | null => {
         if (isGap(id)) return null;
         const p = byId.get(id)!;
         const age = ageAt(p, base, season);
@@ -273,12 +284,12 @@ export class TimelinePage {
       });
       return {
         season,
-        tiers,
+        tiers: tiers.some((e) => e) ? tiers : [],
         players: tiers.filter((e) => e !== null),
         gone:
           season === base
             ? []
-            : players.filter((p) => goneFrom(p, season, style, base)).map(shortName),
+            : players.filter((p) => goneFrom(p, season, style, base) && !hidden(p)).map(shortName),
       };
     });
   }

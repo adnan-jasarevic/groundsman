@@ -46,6 +46,9 @@ export interface PitchLook {
 
 export type Look = BoardLook & PitchLook;
 
+/** Players who have left by a later season: greyed out and named, or an empty place. For every theme. */
+export type Leavers = 'grey' | 'hidden';
+
 export interface Theme {
   id: ThemeId;
   name: string;
@@ -103,6 +106,7 @@ export const PITCH_LETTERING_KEY = 'groundsman.pitchLettering';
 export const LETTERING_KEY = 'groundsman.lettering';
 export const SHIRTS_KEY = 'groundsman.shirts';
 export const MOW_KEY = 'groundsman.mow';
+export const LEAVERS_KEY = 'groundsman.leavers';
 
 const LOOK_KEYS: Record<keyof Look, string> = {
   magnets: MAGNETS_KEY,
@@ -114,7 +118,7 @@ const LOOK_KEYS: Record<keyof Look, string> = {
 };
 
 /** Every key the look is stored under. */
-export const STORED_LOOK: readonly string[] = [THEME_KEY, ...Object.values(LOOK_KEYS)];
+export const STORED_LOOK: readonly string[] = [THEME_KEY, LEAVERS_KEY, ...Object.values(LOOK_KEYS)];
 
 /** The choices a theme uses, as they are written on the page: `data-` and the name. */
 export function lookOf(theme: Theme, look: Look): Partial<Look> {
@@ -138,6 +142,8 @@ export class ThemeStore {
   /** What is stored. */
   readonly picked = linkedSignal<ThemeId>(() => readTheme());
   private readonly pickedLook = linkedSignal<Look>(() => readLook());
+  /** How players who have left are shown. Not part of a theme, so it's stored as soon as it's picked. */
+  readonly leavers = linkedSignal<Leavers>(() => readLeavers());
   /** A look being tried out, not stored until it is picked. */
   readonly trying = signal<({ theme: ThemeId } & Look) | null>(null);
 
@@ -168,10 +174,16 @@ export class ThemeStore {
       if (e.key !== null && !STORED_LOOK.includes(e.key)) return;
       this.picked.set(readTheme());
       this.pickedLook.set(readLook());
+      this.leavers.set(readLeavers());
     };
     const win = this.doc.defaultView;
     win?.addEventListener('storage', onStorage);
     inject(DestroyRef).onDestroy(() => win?.removeEventListener('storage', onStorage));
+  }
+
+  setLeavers(leavers: Leavers): void {
+    setItem(LEAVERS_KEY, leavers);
+    this.leavers.set(leavers);
   }
 
   /** Shows a look on every screen without storing it. Trying the one in use ends the trial. */
@@ -224,6 +236,10 @@ function readLook(): Look {
     shirts: shirts === 'each' || shirts === 'text' ? shirts : 'one',
     mow: getItem(MOW_KEY) === 'checks' ? 'checks' : 'stripes',
   };
+}
+
+function readLeavers(): Leavers {
+  return getItem(LEAVERS_KEY) === 'hidden' ? 'hidden' : 'grey';
 }
 
 function readTheme(): ThemeId {

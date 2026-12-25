@@ -5,6 +5,7 @@ import { App } from '../app';
 import { routes } from '../app.routes';
 import { SaveFile } from '../domain/models';
 import { PlanStore, SAVE } from '../state/plan-store';
+import { ThemeStore } from '../state/theme';
 
 const mine: SaveFile = { ...FICTIONAL_SAVE, sample: undefined };
 
@@ -94,6 +95,58 @@ describe('Season timeline', () => {
     ]);
     expect(cells[1].textContent).toContain('Only one player, no cover');
     expect(cells[3].querySelector('.tl-none')!.textContent).toBe('No one under contract');
+  });
+
+  describe('with players who have left hidden', () => {
+    beforeEach(() => {
+      TestBed.inject(PlanStore).move('p08', 'dcr', 'dcr', 1);
+      TestBed.inject(ThemeStore).setLeavers('hidden');
+    });
+
+    const lines = (cell: Element) =>
+      [...cell.querySelectorAll('.tl-line')].map((l) => [
+        l.querySelector('.tl-t')!.textContent!.trim(),
+        l.querySelector('.tl-nm')!.textContent!.trim(),
+      ]);
+
+    it('leaves their tier open without a name, and nobody moves up', async () => {
+      const { el } = await open();
+      const cells = row(el, /^D \(CR\)$/).querySelectorAll('td');
+      expect(lines(cells[0]).map(([, name]) => name)).toEqual([
+        'M. Hallström',
+        'L. Brennan',
+        'M. Rossi',
+      ]);
+      for (const cell of [cells[1], cells[2]]) {
+        expect(lines(cell)).toEqual([
+          ['1', 'No starter'],
+          ['2', 'L. Brennan'],
+          ['3', 'Open'],
+        ]);
+        expect(cell.getAttribute('data-thin')).toBe('no-cover');
+      }
+      expect(cells[3].querySelector('.tl-none')!.textContent).toBe('No one under contract');
+      expect(el.querySelector('.tl-out')).toBeNull();
+    });
+
+    it('drops them from Not in the plan without a gap', async () => {
+      const store = TestBed.inject(PlanStore);
+      store.move('p06', 'dcr', null, 0);
+      const { el } = await open();
+      const cells = el.querySelectorAll('.tl-unplaced td');
+      expect(cells[0].textContent).toContain('M. Hallström');
+      expect(cells[1].textContent).not.toContain('Hallström');
+      expect(cells[1].querySelector('.tl-open')).toBeNull();
+    });
+
+    it('still shows a player who is out on loan this season as before', async () => {
+      const store = TestBed.inject(PlanStore);
+      store.savePlayer({ ...store.byId().get('p08')!, transferStatus: 'loaned-out' });
+      const { el } = await open();
+      const cells = row(el, /^D \(CR\)$/).querySelectorAll('td');
+      expect(lines(cells[0]).map(([, name]) => name)).toEqual(['M. Hallström', 'M. Rossi']);
+      expect(lines(cells[1])[1]).toEqual(['2', 'L. Brennan']);
+    });
   });
 
   it('counts thin positions and final-year contracts per season', async () => {

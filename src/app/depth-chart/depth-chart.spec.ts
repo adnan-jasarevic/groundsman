@@ -7,8 +7,10 @@ import { closestRows, DepthChart } from './depth-chart';
 import { routes } from '../app.routes';
 import { FORMATIONS } from '../domain/formations';
 import { SaveFile } from '../domain/models';
+import { nextSeason } from '../domain/new-season';
 import { PlanStore, SAVE } from '../state/plan-store';
 import { SaveLibrary } from '../state/save-library';
+import { ThemeStore } from '../state/theme';
 
 const mine: SaveFile = { ...FICTIONAL_SAVE, sample: undefined };
 
@@ -218,6 +220,129 @@ describe('Depth chart position cards', () => {
     const row = el.querySelector('[data-row="st:p21"]')!;
     expect(row.querySelector('.contract')!.textContent).toBe('Left');
     expect(row.querySelector('.dl-state')!.textContent).toBe('Gone');
+  });
+
+  describe('with players who have left hidden', () => {
+    // D (CR) is Hallström, Brennan, Rossi; only Brennan is still there in 2027/28.
+    beforeEach(() => store.move('p08', 'dcr', 'dcr', 1));
+
+    async function openLater(view: 'pitch' | 'list' = 'pitch') {
+      TestBed.inject(ThemeStore).setLeavers('hidden');
+      store.setSeason(2027);
+      const opened = await open();
+      if (view === 'list') {
+        opened.el.querySelector<HTMLInputElement>('.view-switch input[value="list"]')!.click();
+        await opened.fixture.whenStable();
+      }
+      return opened;
+    }
+
+    it.each(['pitch', 'list'] as const)('leaves their tiers open on the %s', async (view) => {
+      const { el, fixture } = await openLater(view);
+      const place = el.querySelector(`section[data-drop="dcr"]`)!;
+      const rows = () =>
+        [...place.querySelectorAll('[data-places] > *')].map(
+          (r) => (r.querySelector('.nm') ?? r.querySelector('.open')!.firstChild!).textContent,
+        );
+      expect(rows()[0]).toBe('No starter');
+      expect(rows()[1]).toContain('Brennan');
+      expect(rows().length).toBe(3);
+      expect(place.textContent).not.toMatch(/Hallström|Rossi/);
+      // The flag still explains the empty place.
+      expect(el.querySelector('.flags')!.textContent).toContain('no backup after Hallström leaves');
+      expect(el.querySelector('.chip.left, .dl-row.left, .row-btn.left')).toBeNull();
+      store.setSeason(2026);
+      await fixture.whenStable();
+      expect(rows()[0]).toContain('Hallström');
+    });
+
+    it('changes nothing that is stored, and nothing without the setting', async () => {
+      const plan = JSON.stringify(store.plan());
+      const kept = () =>
+        JSON.stringify(Object.entries(localStorage).filter(([k]) => k !== 'groundsman.leavers'));
+      TestBed.tick();
+      const before = kept();
+      await openLater();
+      expect(JSON.stringify(store.plan())).toBe(plan);
+      expect(kept()).toBe(before);
+      TestBed.inject(ThemeStore).setLeavers('grey');
+      expect(store.hides(store.byId().get('p06')!)).toBe(false);
+    });
+
+    it('moves a hidden player down when their tier is filled, and says so', async () => {
+      store.move('p25', 'dcr', null, 0);
+      const { el, fixture } = await openLater();
+      store.addTo('p13', 'dcr', 0);
+      await fixture.whenStable();
+      expect(store.plan().slots['dcr']).toEqual(['p13', 'p06', 'p08']);
+      expect(el.querySelector('.notice')!.textContent).toContain(
+        'F. Adeyemi also covers D (CR), starter. M. Hallström (hidden) moves to backup',
+      );
+      el.querySelector<HTMLButtonElement>('.notice .text-btn')!.click();
+      expect(store.plan().slots['dcr']).toEqual(['p06', 'p08']);
+    });
+
+    it('names a hidden player who drops out of a full position', async () => {
+      const { el, fixture } = await openLater();
+      store.addTo('p13', 'dcr', 2);
+      await fixture.whenStable();
+      expect(store.plan().slots['dcr']).toEqual(['p06', 'p08', 'p13']);
+      expect(el.querySelector('.notice')!.textContent).toContain(
+        'M. Rossi (hidden) dropped out of that position',
+      );
+    });
+
+    it('names a hidden player who moves up when someone is taken off', async () => {
+      await openLater();
+      store.move('p08', 'dcr', null, 0);
+      expect(store.notice()).toBe(
+        'L. Brennan no longer covers D (CR). M. Rossi (hidden) moves to backup at D (CR)',
+      );
+    });
+
+    it('says who fills a position that looks open', async () => {
+      await openLater();
+      store.addCover('p13', 'dcr');
+      expect(store.notice()).toContain(
+        'D (CR) is full, counting M. Hallström (hidden), M. Rossi (hidden)',
+      );
+    });
+
+    it('leaves them off the bench in later seasons only', async () => {
+      store.move('p06', 'dcr', null, 0);
+      const { el, fixture } = await openLater();
+      const bench = () => el.querySelector('.bench')!.textContent;
+      const count = () => Number(el.querySelector('.panel.grow .count')!.textContent);
+      const later = count();
+      expect(bench()).not.toContain('Hallström');
+      expect(later).toBe(el.querySelectorAll('.bench-row').length);
+      store.setSeason(2026);
+      await fixture.whenStable();
+      expect(bench()).toContain('Hallström');
+      expect(count()).toBeGreaterThan(later);
+    });
+
+    it('hides them once that season has started too', async () => {
+      const { save, turn } = nextSeason(store.save());
+      store.startSeason(
+        save,
+        turn.gone.map((p) => p.id),
+      );
+      const { el } = await openLater();
+      expect(store.season()).toBe(store.baseSeason());
+      expect(store.plan().slots['dcr'][0]).toBe('p06');
+      expect(card(el, 'D (CR)').textContent).toContain('No starter');
+      expect(card(el, 'D (CR)').textContent).not.toContain('Hallström');
+    });
+
+    it('keeps showing a player who is out on loan', async () => {
+      store.savePlayer({ ...store.byId().get('p08')!, transferStatus: 'loaned-out' });
+      const { el, fixture } = await openLater();
+      expect(card(el, 'D (CR)').textContent).toContain('Brennan');
+      store.setSeason(2026);
+      await fixture.whenStable();
+      expect(card(el, 'D (CR)').querySelector('.chip.away')!.textContent).toContain('Brennan');
+    });
   });
 
   describe('list view', () => {

@@ -19,6 +19,7 @@ import {
   seasonLabel,
   SeasonStyle,
 } from '../domain/models';
+import { turnLines } from '../domain/new-season';
 import { HelpButton } from '../help/help-button';
 import { PlanStore, tierName } from '../state/plan-store';
 import { SaveLibrary } from '../state/save-library';
@@ -218,23 +219,8 @@ export class ImportPage {
   protected readonly turnLines = computed(() => {
     const turn = this.preview()?.turn;
     if (!turn) return [];
-    const names = (players: Player[]) => players.map((p) => p.name).join(', ');
-    const older = [
-      count(turn.aged.length, 'player who isn’t in this export', 'players who aren’t in this export'),
-      count(turn.targets.length, 'shortlist target', 'shortlist targets'),
-    ].filter(Boolean);
     if (!turn.applied) return [{ text: 'Ages, loans and players marked as leaving stay as they are.', names: '' }];
-    return [
-      {
-        text: `${turn.years === 1 ? 'A year' : `${turn.years} years`} older: ${older.join(' and ')}.`,
-        names: '',
-        on: older.length,
-      },
-      { text: 'Back from last season’s loan: ', names: names(turn.back), on: turn.back.length },
-      { text: 'Marked as leaving, so they go: ', names: names(turn.gone), on: turn.gone.length },
-      { text: 'Marked as leaving, but still in this export, so they stay: ', names: names(turn.stayed), on: turn.stayed.length },
-      { text: 'No longer a new signing: ', names: names(turn.settled), on: turn.settled.length },
-    ].filter((line) => line.on);
+    return turnLines(turn, ['player who isn’t in this export', 'players who aren’t in this export']);
   });
 
   protected readonly footNote = computed(() => {
@@ -483,9 +469,4 @@ export class ImportPage {
     this.loaded.set(null);
     this.error.set(message);
   }
-}
-
-/** "1 shortlist target", "3 shortlist targets", or nothing for none. */
-function count(n: number, one: string, many: string): string {
-  return n ? `${n} ${n === 1 ? one : many}` : '';
 }

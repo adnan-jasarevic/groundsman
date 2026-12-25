@@ -1,5 +1,6 @@
-import { Player } from './models';
-import { movedOn } from './new-season';
+import { FICTIONAL_SAVE } from '../../testing/fictional-save';
+import { Player, SaveFile } from './models';
+import { movedOn, nextSeason, turnLines } from './new-season';
 
 const player: Player = {
   id: 'a',
@@ -43,5 +44,60 @@ describe('movedOn', () => {
       fm: { transferStatus: 'loaned-out' },
     };
     expect(movedOn(listed, 1).fm).toEqual({ transferStatus: null });
+  });
+});
+
+describe('nextSeason', () => {
+  const named = (name: string, over: Partial<Player> = {}): Player => ({
+    ...player,
+    id: name,
+    name,
+    added: true,
+    ...over,
+  });
+  const save = (style: SaveFile['seasonStyle'], players: Player[]): SaveFile => ({
+    ...FICTIONAL_SAVE,
+    seasonStyle: style,
+    currentSeason: 2026,
+    players,
+    shortlist: [{ ...player, id: 't', name: 'Wanted', target: true, age: 17 }],
+  });
+
+  it('follows the rules of an import, and says so in the same words', () => {
+    const before = save('split', [
+      named('Stays'),
+      named('Away', { transferStatus: 'loaned-out' }),
+      named('Sold', { transferStatus: 'leaving' }),
+      named('Signed', { transferStatus: 'new-signing' }),
+      named('Listed', { transferStatus: 'transfer-listed' }),
+      named('For loan', { transferStatus: 'loan-listed' }),
+    ]);
+    const next = nextSeason(before);
+    expect(next.save).toMatchObject({ id: before.id, currentSeason: 2027 });
+    expect(next.save.players.map((p) => [p.name, p.age, p.transferStatus])).toEqual([
+      ['Stays', 21, undefined],
+      ['Away', 21, undefined],
+      ['Signed', 21, undefined],
+      ['Listed', 21, 'transfer-listed'],
+      ['For loan', 21, 'loan-listed'],
+    ]);
+    expect(next.save.shortlist[0].age).toBe(18);
+    expect(next.listed.map((p) => p.name)).toEqual(['Listed']);
+    expect(turnLines(next.turn, ['player', 'players'])).toEqual([
+      { text: 'A year older: 5 players and 1 shortlist target.', names: '' },
+      { text: 'Back from last season’s loan: ', names: 'Away' },
+      { text: 'Marked as leaving, so they go: ', names: 'Sold' },
+      { text: 'No longer a new signing: ', names: 'Signed' },
+    ]);
+  });
+
+  it('keeps players whose contract is over, and names them, in both kinds of season', () => {
+    const ends = (date: string) => named(date, { contractExpires: date });
+    const squad = ['2026-11-30', '2027-06-30', '2027-11-30'].map(ends);
+    const split = nextSeason(save('split', squad));
+    expect(split.expired.map((p) => p.name)).toEqual(['2026-11-30', '2027-06-30']);
+    expect(split.save.players).toHaveLength(3);
+    const calendar = nextSeason(save('calendar', squad));
+    expect(calendar.expired.map((p) => p.name)).toEqual(['2026-11-30']);
   });
 });

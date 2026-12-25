@@ -150,6 +150,16 @@ app-board-lines svg {
   top: calc(100% + 8px);
 }
 
+/* Two people to name: wraps, and leans inwards near the edge of the pitch. */
+:root .fate.long {
+  max-width: min(340px, 85vw);
+  white-space: normal;
+}
+
+:root .slot .fate.long {
+  translate: calc(var(--x) * -1%) 0;
+}
+
 /* ---------- A player's line ---------- */
 
 :root .tiers {

@@ -40,7 +40,7 @@ export const TIMELINE: TutorialPart = {
       target: ['.tl-grid [data-row="dcr"]'],
       text: [
         'Each row is a position and each column a season. A box lists who is still under contract then, in the order of your depth chart.',
-        'Out names the players whose contracts have ended.',
+        'Out names the players whose contracts have ended, unless Settings hides them.',
       ],
       on: {
         phone: {
@@ -51,7 +51,7 @@ export const TIMELINE: TutorialPart = {
           task: {
             text: 'Tap {slot:dcr} to see the names.',
             done: (app) => app.shows('#tl-ph-dcr'),
-            after: 'Out names the players whose contracts have ended.',
+            after: 'Out names the players whose contracts have ended, unless Settings hides them.',
             then: ['#tl-ph-dcr'],
           },
         },

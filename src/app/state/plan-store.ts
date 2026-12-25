@@ -34,6 +34,7 @@ import { allStored, getItem, padOpen, setItem } from './browser-storage';
 import { sameData } from './same-data';
 import { SaveLibrary } from './save-library';
 import { readPlans, storedLibrary, StoredPlans } from './save-storage';
+import { ThemeStore } from './theme';
 
 export const MIN_TIERS = 2;
 export const MAX_TIERS = 5;
@@ -71,6 +72,7 @@ const NO_SAVE: SaveFile = {
 export class PlanStore {
   private readonly library = inject(SaveLibrary);
   private readonly initial = inject(SAVE);
+  private readonly themes = inject(ThemeStore);
   readonly save = signal<SaveFile>(this.initial ?? NO_SAVE);
   /** False until a save is imported or started by hand (or a sample squad is loaded). */
   readonly hasSave = signal(this.initial !== null);
@@ -531,6 +533,7 @@ export class PlanStore {
     // Picked before the formation changed: there is no such position any more.
     if (to && !this.formation().slots.some((s) => s.id === to)) return;
     const previous = this.plans();
+    const before = this.plan().slots;
     const undo = () => {
       this.plans.set(previous);
       this.say('Change undone');
@@ -543,26 +546,31 @@ export class PlanStore {
       pushed = placed.pushed;
       slots[to] = placed.ids;
     });
-    const name = shortName(player);
+    const name = this.nameOf(player);
+    const after = this.plan().slots;
+    const left = from && from !== to ? this.hiddenMoves(before[from] ?? [], after[from]) : '';
+    const leftText = left && `. ${left} at ${this.slotLabel(from!)}`;
     if (!to) {
       const covers = !!from && this.placedIds().has(playerId);
       this.say(
-        covers
+        (covers
           ? `${name} no longer covers ${this.slotLabel(from)}`
           : player.target
             ? `${name} taken off the plan`
-            : `${name} moved to the bench`,
+            : `${name} moved to the bench`) + leftText,
         undo,
       );
       return;
     }
-    const where = `${this.slotLabel(to)}, ${tierName(this.plan().slots[to].indexOf(playerId))}`;
+    const where = `${this.slotLabel(to)}, ${tierName(after[to].indexOf(playerId))}`;
     let text = copy ? `${name} also covers ${where}` : `${name} placed at ${where}`;
     if (pushed && pushed !== playerId) {
       const out = this.byId().get(pushed)!;
-      text += `. ${shortName(out)} ${this.placedIds().has(pushed) ? 'dropped out of that position' : out.target ? 'taken off the plan' : 'moved to the bench'}`;
+      text += `. ${this.nameOf(out)} ${this.placedIds().has(pushed) ? 'dropped out of that position' : out.target ? 'taken off the plan' : 'moved to the bench'}`;
     }
-    this.say(text, undo);
+    const moved = this.hiddenMoves(before[to] ?? [], after[to]);
+    if (moved) text += `. ${moved}`;
+    this.say(text + leftText, undo);
   }
 
   setCoverMode(on: boolean): void {
@@ -622,7 +630,9 @@ export class PlanStore {
     if (!player || list.includes(playerId)) return;
     const tier = firstOpen(list);
     if (tier >= this.tiers()) {
-      this.say(`${this.slotLabel(to)} is full. Raise the depth or move someone out first`);
+      const hidden = list.map((id) => this.byId().get(id)!).filter((p) => p && this.hides(p));
+      const counting = hidden.length ? `, counting ${hidden.map((p) => this.nameOf(p)).join(', ')}` : '';
+      this.say(`${this.slotLabel(to)} is full${counting}. Raise the depth or move someone out first`);
       return;
     }
     this.move(playerId, null, to, tier, true);
@@ -664,15 +674,8 @@ export class PlanStore {
       return stored;
     }
     const stored = this.library.put(save);
-    const leaving = new Set(leavingIds);
-    const cleaned: Record<string, DepthPlan> = {};
-    for (const [id, plan] of Object.entries(this.plans())) {
-      const slots: Record<string, string[]> = {};
-      for (const [slot, ids] of Object.entries(plan.slots)) slots[slot] = without(ids, (pid) => leaving.has(pid));
-      cleaned[id] = { ...plan, slots };
-    }
     this.save.set(save);
-    this.plans.set(cleaned);
+    this.plans.set(withoutPlayers(this.plans(), leavingIds));
     this.season.set(save.currentSeason);
     this.selectedId.set(null);
     this.say(
@@ -695,6 +698,28 @@ export class PlanStore {
         : `${save.name} is ready, but this browser wouldn't store it, so it's gone when you close the tab`,
     );
     return stored;
+  }
+
+  /**
+   * Moves the save on to `next`, the same save a season later, without an import.
+   * Players who go come off every lineup; everyone else keeps their places.
+   */
+  startSeason(next: SaveFile, goneIds: string[]): void {
+    const save = this.save();
+    const season = this.season();
+    const previousPlans = this.plans();
+    this.commitSave({ ...next, dataAsOf: this.editedOn(save) });
+    this.plans.set(withoutPlayers(previousPlans, goneIds));
+    this.season.set(next.currentSeason);
+    if (goneIds.includes(this.selectedId() ?? '')) this.selectedId.set(null);
+    const n = goneIds.length;
+    const gone = n ? `, and ${n} ${n === 1 ? 'player has' : 'players have'} left the squad` : '';
+    this.say(`${this.seasonText(next.currentSeason)} has started${gone}`, () => {
+      this.commitSave(save);
+      this.plans.set(previousPlans);
+      this.season.set(season);
+      this.say(`Back in ${this.seasonText(save.currentSeason)}, as it was`);
+    });
   }
 
   /** Opens another save from this browser. */
@@ -769,9 +794,7 @@ export class PlanStore {
     const players = before
       ? save.players.map((p) => (p.id === player.id ? next : p))
       : [...save.players, next];
-    // A squad kept by hand is as fresh as its last entry; an imported one as its export.
-    const dataAsOf = save.dataNote === BY_HAND ? localDate() : save.dataAsOf;
-    this.commitSave({ ...save, dataAsOf, players });
+    this.commitSave({ ...save, dataAsOf: this.editedOn(save), players });
     this.editing.set(another && !before ? 'new' : null);
     if (before) {
       this.say(`${shortName(next)} saved`);
@@ -780,6 +803,11 @@ export class PlanStore {
     const place = this.slotsOf(next.id)[0];
     const where = place ? ` at ${this.slotLabel(place.slotId)}, ${tierName(place.tier)}` : ', on the bench';
     this.say(`${shortName(next)} added to the squad${where}`);
+  }
+
+  /** The date of the data after a hand edit: today for a squad kept by hand, its export's for an imported one. */
+  private editedOn(save: SaveFile): string {
+    return save.dataNote === BY_HAND ? localDate() : save.dataAsOf;
   }
 
   setRules(rules: RuleSet[]): void {
@@ -799,7 +827,7 @@ export class PlanStore {
     if (!player) return;
     const previousPlans = this.plans();
     const removed = player.added ? save.removed : [...(save.removed ?? []), fmName(player)];
-    const plans = withoutPlayer(previousPlans, id);
+    const plans = withoutPlayers(previousPlans, [id]);
     this.commitSave({
       ...save,
       players: save.players.filter((p) => p.id !== id),
@@ -833,7 +861,7 @@ export class PlanStore {
     const target = save.shortlist.find((t) => t.id === id);
     if (!target) return;
     const previousPlans = this.plans();
-    this.plans.set(withoutPlayer(previousPlans, id));
+    this.plans.set(withoutPlayers(previousPlans, [id]));
     this.commitSave({ ...save, shortlist: save.shortlist.filter((t) => t.id !== id) });
     this.editing.set(null);
     if (this.selectedId() === id) this.selectedId.set(null);
@@ -868,6 +896,31 @@ export class PlanStore {
 
   isLeft(player: Player): boolean {
     return this.contractOf(player) === 'left';
+  }
+
+  /**
+   * Left out of a season because they're gone by then and Settings hides them.
+   * Only on screen: they keep their place in the plan, which every season shares.
+   */
+  hides(player: Player, season = this.season()): boolean {
+    return (
+      this.themes.leavers() === 'hidden' &&
+      contractState(player, season, this.seasonStyle(), this.baseSeason()) === 'left'
+    );
+  }
+
+  /** A player's name in a message, which has to say so when it's nowhere on screen. */
+  nameOf(player: Player): string {
+    return shortName(player) + (this.hides(player) ? ' (hidden)' : '');
+  }
+
+  /** "J. Berg (hidden) moves to backup": who a change to a position moves without it being seen. */
+  hiddenMoves(before: string[], after: string[]): string {
+    return after
+      .map((id, tier) => ({ player: this.byId().get(id), tier, from: before.indexOf(id) }))
+      .filter(({ player, tier, from }) => player && from >= 0 && from !== tier && this.hides(player))
+      .map(({ player, tier }) => `${this.nameOf(player!)} moves to ${tierName(tier)}`)
+      .join(', ');
   }
 
   /** Contract state in the selected season. */
@@ -958,12 +1011,15 @@ function knownOnly(plan: DepthPlan, byId: Map<string, Player>): DepthPlan {
   };
 }
 
-/** Every plan with a player taken out of it. */
-function withoutPlayer(plans: Record<string, DepthPlan>, id: string): Record<string, DepthPlan> {
+/** Every plan with these players taken out of it. */
+function withoutPlayers(
+  plans: Record<string, DepthPlan>,
+  gone: string[],
+): Record<string, DepthPlan> {
   const out: Record<string, DepthPlan> = {};
   for (const [fid, plan] of Object.entries(plans)) {
     const slots: Record<string, string[]> = {};
-    for (const [slot, ids] of Object.entries(plan.slots)) slots[slot] = without(ids, (x) => x === id);
+    for (const [slot, ids] of Object.entries(plan.slots)) slots[slot] = without(ids, (x) => gone.includes(x));
     out[fid] = { ...plan, slots };
   }
   return out;
