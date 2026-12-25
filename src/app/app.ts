@@ -12,19 +12,22 @@ import { SaveLibrary } from './state/save-library';
 import { COMING_SOON } from './ui/coming-soon';
 import { Icon } from './ui/icon';
 import { ReloadNotice } from './ui/reload-notice';
+import { Tutorial } from './tutorial/tutorial';
+import { TutorialStore } from './tutorial/tutorial-store';
 import { WhatsNewStore } from './whats-new/whats-new-store';
 import { WhatsNewWindow } from './whats-new/whats-new-window';
 
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, SaveSwitcher, PlayerEditor, HelpPanel, ReloadNotice, ThemeBar, WhatsNewWindow],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, SaveSwitcher, PlayerEditor, HelpPanel, ReloadNotice, ThemeBar, Tutorial, WhatsNewWindow],
   templateUrl: './app.html',
 })
 export class App {
   protected readonly store = inject(PlanStore);
   protected readonly library = inject(SaveLibrary);
   protected readonly help = inject(HelpStore);
+  protected readonly tutorial = inject(TutorialStore);
   protected readonly missing = inject(MissingScreen);
   protected readonly whatsNew = inject(WhatsNewStore);
   protected readonly comingSoon = COMING_SOON;

@@ -45,7 +45,7 @@
       </div>
     }
   </nav>
-  <router-outlet />
+  @for (n of [tutorial.redraws()]; track n) { <router-outlet /> }
   @if (store.hasSave()) {
     <nav class="tabbar" aria-label="Sections">
       <a routerLink="/depth-chart" routerLinkActive="on" ariaCurrentWhenActive="page">Depth</a>
@@ -66,6 +66,11 @@
   <app-help-panel />
 } @error {
   @if (help.topic() !== null) { <app-reload-notice (dismissed)="help.close()" /> }
+}
+@defer (when tutorial.needed()) {
+  <app-tutorial />
+} @error {
+  @if (tutorial.playing()) { <app-reload-notice (dismissed)="tutorial.playing.set(null)" /> }
 }
 <!-- After an update. If it can't load it stays quiet, and tries again when the app is next opened. -->
 @defer (when whatsNew.due()) { <app-whats-new-window /> } @error {}

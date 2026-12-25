@@ -1,0 +1,258 @@
+/* A note in the opposite colours of the app, so it never passes for part of it. */
+.card,
+.goodbye {
+  --note: var(--chalk);
+  --note-text: var(--ink);
+  --note-soft: color-mix(in srgb, var(--ink) 78%, var(--chalk));
+  position: fixed;
+  z-index: 40;
+  background: var(--note);
+  color: var(--note-text);
+  box-shadow: 0 18px 40px -12px rgb(var(--shade-rgb) / 65%);
+}
+
+.card {
+  display: grid;
+  gap: 10px;
+  width: min(372px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 18px 18px 12px;
+  border-radius: 12px;
+  overflow-y: auto;
+  animation: note-in 0.22s var(--ease-out);
+}
+
+.card:focus {
+  outline: none;
+}
+
+.card :focus-visible {
+  outline-color: var(--note-text);
+}
+
+.off {
+  visibility: hidden;
+}
+
+h2 {
+  font: var(--big-w) 21px/1.15 var(--big);
+  text-wrap: balance;
+}
+
+.text {
+  display: grid;
+  gap: 8px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.task {
+  font-weight: 700;
+}
+
+.other {
+  font-size: 14px;
+  color: var(--note-soft);
+}
+
+.done {
+  display: flex;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.done:empty {
+  display: none;
+}
+
+.foot,
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.choices {
+  padding-top: 4px;
+}
+
+.count {
+  font-size: 13px;
+  color: var(--note-soft);
+}
+
+.gap {
+  flex: 1;
+}
+
+button {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  font: 600 14px var(--ui);
+  color: inherit;
+  cursor: pointer;
+}
+
+.main {
+  background: var(--note-text);
+  color: var(--note);
+}
+
+.plain {
+  border-color: color-mix(in srgb, var(--ink) 40%, var(--chalk));
+}
+
+.quiet {
+  padding: 0 6px;
+  color: var(--note-soft);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.where {
+  justify-self: start;
+  min-height: 30px;
+  margin: -4px 0 0 -6px;
+}
+
+.main:hover {
+  background: var(--note-soft);
+}
+
+:is(.plain, .quiet):hover {
+  background: color-mix(in srgb, var(--ink) 12%, var(--chalk));
+}
+
+.away {
+  right: 20px;
+  bottom: 20px;
+}
+
+.ring,
+.scrim {
+  position: fixed;
+  z-index: 39;
+  pointer-events: none;
+}
+
+.ring {
+  border-radius: 10px;
+  outline: 3px solid var(--focus);
+  animation: ring-in 0.4s var(--ease-out);
+}
+
+.ring.dim {
+  box-shadow: 0 0 0 200vmax rgb(var(--veil-rgb) / 55%);
+}
+
+.ring.to {
+  outline: 2px dashed var(--focus);
+}
+
+.scrim {
+  inset: 0;
+  background: rgb(var(--veil-rgb) / 55%);
+}
+
+.goodbye {
+  left: 50%;
+  bottom: 24px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  translate: -50% 0;
+}
+
+.goodbye:not(.on) {
+  visibility: hidden;
+}
+
+.offer {
+  display: grid;
+  gap: 10px;
+}
+
+@keyframes note-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+
+@keyframes ring-in {
+  from {
+    opacity: 0;
+    outline-offset: 14px;
+  }
+}
+
+@media (max-width: 760px), (pointer: coarse) {
+  button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* A phone on its side: wide and low, to leave room for what it points at. */
+@media (max-height: 500px) {
+  .card {
+    display: flex;
+    flex-wrap: wrap;
+    width: min(600px, calc(100vw - 24px));
+    gap: 6px;
+    padding: 12px 14px 8px;
+  }
+
+  .card > :is(h2, .text, .done, p) {
+    flex: 1 0 100%;
+  }
+
+  .card > .foot {
+    flex: 1;
+  }
+
+  .where {
+    margin: 0;
+  }
+
+  .choices {
+    padding: 0;
+  }
+
+  h2 {
+    font-size: 18px;
+  }
+
+  .text,
+  .done {
+    gap: 4px;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+}
+
+@media (max-width: 760px) {
+  .goodbye,
+  .away {
+    bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+
+  .away {
+    right: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .ring {
+    animation: none;
+  }
+}

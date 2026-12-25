@@ -3,12 +3,13 @@ import { RouterLink } from '@angular/router';
 import { version } from '../../../package.json';
 import { GUIDE } from './help-content';
 import { HelpTopicBody } from './help-topic';
+import { TutorialList } from '../tutorial/tutorial-list';
 
 /** Every topic on one page: what each screen does, the planning rules and the import steps. */
 @Component({
   selector: 'app-guide-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, HelpTopicBody],
+  imports: [RouterLink, HelpTopicBody, TutorialList],
   template: `<div class="guide">
     <header class="topbar">
       <h1>Guide</h1>
@@ -17,6 +18,7 @@ import { HelpTopicBody } from './help-topic';
       <nav class="guide-toc" aria-labelledby="guide-toc-title">
         <h2 id="guide-toc-title">Contents</h2>
         <ol>
+          <li><a href="#tutorial" (click)="jump($event, 'tutorial')">Tutorial</a></li>
           @for (t of topics; track t.id) {
             <li>
               <a [href]="'#' + t.id" (click)="jump($event, t.id)">{{ t.title }}</a>
@@ -25,6 +27,14 @@ import { HelpTopicBody } from './help-topic';
         </ol>
       </nav>
       <div class="guide-text">
+        <article class="guide-topic" id="tutorial" tabindex="-1" aria-labelledby="tutorial-heading">
+          <h2 id="tutorial-heading">Tutorial</h2>
+          <p class="guide-lead">
+            A walk round the real screens in short steps, on a made-up squad. Your own saves aren’t
+            touched, and you can leave at any point.
+          </p>
+          <app-tutorial-list />
+        </article>
         @for (t of topics; track t.id) {
           <article
             class="guide-topic"

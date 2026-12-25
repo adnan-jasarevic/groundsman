@@ -9,6 +9,7 @@ import {
   ElementRef,
   inject,
   Injector,
+  linkedSignal,
   OnDestroy,
   signal,
 } from '@angular/core';
@@ -36,6 +37,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { isGap, openText, playersOf } from '../domain/tiers';
 import { HelpButton } from '../help/help-button';
+import { getItem, setItem } from '../state/browser-storage';
 import { MAX_TIERS, MIN_TIERS, PlanStore, tierName } from '../state/plan-store';
 import { SaveLibrary } from '../state/save-library';
 import { ThemeStore } from '../state/theme';
@@ -52,7 +54,7 @@ import { PlayerChip, STATUS_ICON } from './player-chip';
 import { PlayerDetail } from './player-detail';
 
 type DepthView = 'pitch' | 'list';
-const VIEW_KEY = 'groundsman.depthView';
+export const VIEW_KEY = 'groundsman.depthView';
 
 /** One row of a card: a player, or an open tier. */
 interface TierRow {
@@ -63,7 +65,7 @@ interface TierRow {
 
 const BENCH = 'bench';
 const PHONE = '(max-width: 760px)';
-const TIPS_KEY = 'groundsman.depthTips';
+export const TIPS_KEY = 'groundsman.depthTips';
 
 @Component({
   selector: 'app-depth-chart',
@@ -117,15 +119,11 @@ export class DepthChart implements OnDestroy {
     { id: 'list', label: 'List', icon: 'list' },
   ];
   /** Pitch or list, remembered in this browser. */
-  protected readonly view = signal<DepthView>(readView());
+  protected readonly view = linkedSignal<DepthView>(() => readView());
 
   protected setView(view: DepthView): void {
     this.view.set(view);
-    try {
-      localStorage.setItem(VIEW_KEY, view);
-    } catch {
-      // Private mode: the choice lasts for this visit.
-    }
+    setItem(VIEW_KEY, view);
   }
 
   /** Moves a player one tier up or down within a position, keeping focus on the button pressed. */
@@ -271,15 +269,11 @@ export class DepthChart implements OnDestroy {
   }
 
   /** How the depth chart works, shown until the user has read it once. */
-  protected readonly tips = signal(readTips());
+  protected readonly tips = linkedSignal(() => readTips());
 
   protected hideTips(): void {
     this.tips.set(false);
-    try {
-      localStorage.setItem(TIPS_KEY, 'read');
-    } catch {
-      // Private mode: they come back next visit.
-    }
+    setItem(TIPS_KEY, 'read');
   }
 
   /** What letting go now would do to the position under the pointer. */
@@ -476,17 +470,9 @@ export function closestRows({ slots, rowShare = 0.185 }: Formation): number {
 }
 
 function readTips(): boolean {
-  try {
-    return localStorage.getItem(TIPS_KEY) !== 'read';
-  } catch {
-    return true;
-  }
+  return getItem(TIPS_KEY) !== 'read';
 }
 
 function readView(): DepthView {
-  try {
-    return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'pitch';
-  } catch {
-    return 'pitch';
-  }
+  return getItem(VIEW_KEY) === 'list' ? 'list' : 'pitch';
 }

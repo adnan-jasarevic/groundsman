@@ -1,9 +1,14 @@
+import { computed } from '@angular/core';
 import {
   allItems,
   allStored,
+  closePad,
   forgetRefused,
   getItem,
+  openPad,
+  padOpen,
   removeItem,
+  rewritePad,
   setItem,
   storageAvailable,
 } from './browser-storage';
@@ -21,10 +26,12 @@ describe('browser storage', () => {
   beforeEach(() => {
     localStorage.clear();
     forgetRefused();
+    closePad();
   });
   afterEach(() => {
     vi.restoreAllMocks();
     forgetRefused();
+    closePad();
   });
 
   it('reads, writes and removes what the browser stores', () => {
@@ -108,5 +115,53 @@ describe('browser storage', () => {
     expect(allItems()).toEqual([['a', '1']]);
     removeItem('a');
     expect(getItem('a')).toBeNull();
+  });
+
+  it('keeps every read and write on the pad while it is open', () => {
+    localStorage.setItem('mine', 'kept');
+    openPad({ sample: 'x' });
+
+    expect(padOpen()).toBe(true);
+    expect(getItem('mine')).toBeNull();
+    setItem('mine', 'changed');
+    setItem('new', '1');
+    removeItem('sample');
+    expect(Object.fromEntries(allItems())).toEqual({ mine: 'changed', new: '1' });
+    expect({ ...localStorage }).toEqual({ mine: 'kept' });
+
+    closePad();
+    expect(getItem('mine')).toBe('kept');
+    expect(getItem('new')).toBeNull();
+  });
+
+  it('is read again when the pad comes, is rewritten and goes', () => {
+    localStorage.setItem('view', 'list');
+    const view = computed(() => getItem('view'));
+    expect(view()).toBe('list');
+    openPad({ view: 'pitch' });
+    expect(view()).toBe('pitch');
+    rewritePad('view', 'other');
+    expect(view()).toBe('other');
+    closePad();
+    expect(view()).toBe('list');
+  });
+
+  it('only rewrites a pad that is open', () => {
+    rewritePad('view', 'pitch');
+    expect(padOpen()).toBe(false);
+    expect(localStorage.length).toBe(0);
+  });
+
+  it('leaves what was refused alone while the pad is open', () => {
+    const full = refuse('QuotaExceededError');
+    setItem('a', 'new');
+    full.mockRestore();
+    openPad({ a: 'sample' });
+    setItem('b', '1');
+    removeItem('a');
+    expect(localStorage.length).toBe(0);
+    closePad();
+    expect(getItem('a')).toBe('new');
+    expect(allStored()).toBe(false);
   });
 });

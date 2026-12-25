@@ -38,7 +38,13 @@ describe('Settings', () => {
     await fixture.whenStable();
   }
 
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    // jsdom has no modal dialogs, and the tutorial is offered in one.
+    HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+      this.open = true;
+    };
+  });
   afterEach(() => {
     localStorage.clear();
     for (const name of [
