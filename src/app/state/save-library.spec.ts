@@ -26,6 +26,27 @@ describe('saves in this browser', () => {
     expect(localStorage.getItem('groundsman.save')).toBeNull();
   });
 
+  it('opens without the saves it cannot read, and keeps the others', () => {
+    localStorage.setItem('groundsman.save.good', JSON.stringify({ ...mine, id: 'good' }));
+    localStorage.setItem('groundsman.save.broken', '{}');
+    for (const junk of ['{}', '[]', '"x"', '{"ids":["broken","good"],"activeId":"broken"}']) {
+      localStorage.setItem('groundsman.library', junk);
+      expect(readLibrary()).toEqual({ activeId: 'good', ids: ['good'], lastBackup: null });
+    }
+  });
+
+  it('starts from the squad when the stored plans are damaged', () => {
+    const plans = [
+      '{}',
+      '{"formationId":"433","tiers":3,"plans":{"433":{}}}',
+      '{"formationId":"433","tiers":3,"plans":{"433":{"slots":{"st":5}}}}',
+    ];
+    for (const junk of plans) {
+      localStorage.setItem('groundsman.plans.x', junk);
+      expect(readPlans('x')).toBeNull();
+    }
+  });
+
   it('suggests a name from the club that no save uses yet', () => {
     expect(suggestName('Harju', [])).toBe('Harju');
     expect(suggestName('Harju', ['harju', 'Harju 2'])).toBe('Harju 3');
@@ -63,6 +84,13 @@ describe('saves in this browser', () => {
       expect(store.save().name).toBe('Long game');
       expect(store.save().club).toBe('Harrowgate Town');
       expect(readSave(mine.id)?.name).toBe('Long game');
+    });
+
+    it('keeps the new name when an earlier change can no longer be undone', () => {
+      store.removePlayer('p01');
+      store.rename(mine.id, 'Long game');
+      store.undo()?.();
+      expect(store.save().name).toBe('Long game');
     });
 
     it('opens the next save after deleting the open one, and none after the last', () => {

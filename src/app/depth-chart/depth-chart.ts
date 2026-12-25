@@ -178,7 +178,7 @@ export class DepthChart {
   protected contractNote(p: Player): string {
     const left = seasonsLeft(p, this.store.season(), this.store.seasonStyle());
     if (left === undefined) return '';
-    if (left <= 0) return 'Gone';
+    if (left <= 0 || this.store.isLeft(p)) return 'Gone';
     return left === 1 ? 'Ends this season' : `${left} years left`;
   }
 

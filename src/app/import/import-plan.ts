@@ -18,6 +18,7 @@ import {
   SeasonStyle,
 } from '../domain/models';
 import { lastSeason } from '../domain/projection';
+import { localDate } from '../state/backup';
 import { newSaveId } from '../state/save-storage';
 import { ColumnKey, ImportedPlayer, ImportIssue } from './parse-squad';
 
@@ -188,7 +189,7 @@ export function buildSave(preview: ImportPreview, details: ImportDetails, existi
     game: 'FM27',
     seasonStyle: details.seasonStyle,
     currentSeason: details.currentSeason,
-    dataAsOf: new Date().toISOString().slice(0, 10),
+    dataAsOf: localDate(),
     dataNote: `Imported from ${details.fileName}`,
     players: preview.players,
     shortlist: existing && !existing.sample ? existing.shortlist : [],

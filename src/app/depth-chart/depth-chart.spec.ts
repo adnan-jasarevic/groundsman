@@ -144,6 +144,15 @@ describe('Depth chart position cards', () => {
       expect(localStorage.getItem('groundsman.depthView')).toBe('list');
     });
 
+    it('says a transfer-listed player is gone next season, whatever the contract says', async () => {
+      store.savePlayer({ ...store.byId().get('p21')!, transferStatus: 'transfer-listed' });
+      store.setSeason(2027);
+      const { el } = await openList();
+      const row = el.querySelector('[data-row="st:p21"]')!;
+      expect(row.querySelector('.contract')!.textContent).toBe('Left');
+      expect(row.querySelector('.dl-state')!.textContent).toBe('Gone');
+    });
+
     it('reorders with the up and down buttons and benches with the bench button', async () => {
       const { el, fixture } = await openList();
       const [first, second] = store.plan().slots['st'];

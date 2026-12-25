@@ -68,7 +68,9 @@ export class SavesPage {
 
   protected readonly canDelete = computed(() => {
     const save = this.deleting();
-    return !!save && this.confirmText().trim() === save.name.trim();
+    // Spaces show as one on screen, so that's what gets typed.
+    const words = (text: string) => text.trim().replace(/\s+/g, ' ');
+    return !!save && words(this.confirmText()) === words(save.name);
   });
 
   protected details(s: SaveSummary): string {

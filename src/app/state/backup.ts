@@ -1,5 +1,5 @@
 import { SaveFile } from '../domain/models';
-import { newSaveId, StoredPlans } from './save-storage';
+import { isObject, isPlans, newSaveId, StoredPlans } from './save-storage';
 
 /** One save with its depth charts, as it travels in a backup file. */
 export interface BackupEntry {
@@ -95,8 +95,13 @@ export function placeRestored(
   });
 }
 
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+/** A date as the app stores it. Anything else can't be shown. */
+function isDate(value: unknown): boolean {
+  return typeof value === 'string' && /^\d{4,6}-(0[1-9]|1[0-2])-\d{2}$/.test(value);
+}
+
+function isDateOrNone(value: unknown): boolean {
+  return value === undefined || value === null || isDate(value);
 }
 
 function isPlayer(value: unknown): boolean {
@@ -107,7 +112,11 @@ function isPlayer(value: unknown): boolean {
     typeof value['age'] === 'number' &&
     isObject(value['positions']) &&
     typeof value['ability'] === 'number' &&
-    typeof value['potential'] === 'number'
+    typeof value['potential'] === 'number' &&
+    isDateOrNone(value['contractExpires']) &&
+    isDateOrNone(value['clubContract']) &&
+    (value['fm'] === undefined ||
+      (isObject(value['fm']) && isDateOrNone(value['fm']['contractExpires'])))
   );
 }
 
@@ -116,18 +125,38 @@ function isSave(value: unknown): value is SaveFile {
     isObject(value) &&
     typeof value['id'] === 'string' &&
     value['id'] !== '' &&
+    (value['name'] === undefined || typeof value['name'] === 'string') &&
     typeof value['club'] === 'string' &&
     typeof value['shortCode'] === 'string' &&
     ['FM24', 'FM26', 'FM27'].includes(value['game'] as string) &&
     ['split', 'calendar'].includes(value['seasonStyle'] as string) &&
     typeof value['currentSeason'] === 'number' &&
-    typeof value['dataAsOf'] === 'string' &&
+    (value['dataAsOf'] === '' || isDate(value['dataAsOf'])) &&
     Array.isArray(value['players']) &&
     value['players'].every(isPlayer) &&
     Array.isArray(value['shortlist']) &&
     value['shortlist'].every(isPlayer) &&
-    (value['rules'] === undefined ||
-      (Array.isArray(value['rules']) && value['rules'].every(isRuleSet)))
+    isListOrNone(value['rules'], isRuleSet) &&
+    isListOrNone(value['formations'], isCustomFormation) &&
+    isListOrNone(value['removed'], isString)
+  );
+}
+
+function isListOrNone(value: unknown, isItem: (item: unknown) => boolean): boolean {
+  return value === undefined || (Array.isArray(value) && value.every(isItem));
+}
+
+function isString(value: unknown): boolean {
+  return typeof value === 'string';
+}
+
+function isCustomFormation(value: unknown): boolean {
+  return (
+    isObject(value) &&
+    typeof value['id'] === 'string' &&
+    typeof value['name'] === 'string' &&
+    Array.isArray(value['cells']) &&
+    value['cells'].every(isString)
   );
 }
 
@@ -141,15 +170,6 @@ function isRuleSet(value: unknown): boolean {
       (k) => typeof value[k] === 'number',
     ) &&
     typeof value['freeClubOnly'] === 'boolean'
-  );
-}
-
-function isPlans(value: unknown): value is StoredPlans {
-  return (
-    isObject(value) &&
-    typeof value['formationId'] === 'string' &&
-    typeof value['tiers'] === 'number' &&
-    isObject(value['plans'])
   );
 }
 
