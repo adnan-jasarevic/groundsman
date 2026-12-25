@@ -307,6 +307,8 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
           'Choose Update to refresh the save you have open, or New save to keep both.',
           'Your edits stay. Where FM now says something different, pick whether to keep yours or take FM’s.',
           'Players you added stay even if the export leaves them out. Players you removed stay removed unless you bring them back.',
+          'When the save moves on to a new season, players you added and shortlist targets get a year older, last season’s loans end, and players you added and marked as leaving go. The preview lists it all. If you’re only correcting the season, say so there and nobody changes.',
+          'When someone in the export has the name of a shortlist target, the preview asks whether it’s the same player. If it is, they join the squad, keep their places on the depth chart and come off the shortlist.',
         ],
       },
     ],
@@ -320,6 +322,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
         heading: 'Where your data lives',
         text: [
           'Everything stays in this browser. There are no accounts and nothing is uploaded. Clearing the browser’s site data deletes it, so keep a backup.',
+          'You can have Groundsman open in several tabs. Each one picks up what you change in the others.',
         ],
       },
       {

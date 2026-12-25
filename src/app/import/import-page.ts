@@ -72,6 +72,10 @@ export class ImportPage {
   protected readonly useFm = signal<ReadonlySet<string>>(new Set());
   /** Removed players to bring back, by FM name. */
   protected readonly bringBack = signal<ReadonlySet<string>>(new Set());
+  /** Answers on whether a target is the player in the export, by target id. */
+  protected readonly joined = signal<ReadonlyMap<string, boolean>>(new Map());
+  /** The later season only corrects a wrong one. */
+  protected readonly sameSeason = signal(false);
 
   protected readonly club = signal('');
   /** Typed by the user; until then the name follows the club. */
@@ -99,12 +103,20 @@ export class ImportPage {
   );
   protected readonly saveName = computed(() => this.typedName() ?? this.suggestedName());
 
+  private readonly canBeSeason = computed(() => {
+    const season = this.season();
+    return season !== null && season >= 1900 && season <= 2300;
+  });
+
   protected readonly preview = computed<ImportPreview | null>(() => {
     const loaded = this.loaded();
     return loaded
       ? planImport(loaded.result.players, this.existing(), loaded.result.issues, {
           useFm: this.useFm(),
           bringBack: this.bringBack(),
+          season: this.canBeSeason() ? this.season() : null,
+          sameSeason: this.sameSeason(),
+          joined: this.joined(),
         })
       : null;
   });
@@ -182,9 +194,7 @@ export class ImportPage {
       !!this.preview()?.players.length &&
       this.club().trim() !== '' &&
       (!this.asNew() || this.saveName().trim() !== '') &&
-      this.season() !== null &&
-      this.season()! >= 1900 &&
-      this.season()! <= 2300,
+      this.canBeSeason(),
   );
 
   /** Edits kept as they are, for the footer. */
@@ -194,7 +204,37 @@ export class ImportPage {
 
   protected readonly hasYours = computed(() => {
     const pv = this.preview();
-    return !!pv && (pv.edits.length > 0 || pv.addedKept.length > 0 || pv.removedSeen.length > 0);
+    return !!pv && (!!pv.turn || pv.targetsSeen.length > 0 || this.hasChanged(pv));
+  });
+
+  /** Ids of the targets who join the squad with this import. */
+  protected readonly joining = computed(
+    () => new Set(this.preview()?.targetsSeen.flatMap((t) => (t.same ? [t.target.id] : []))),
+  );
+
+  protected readonly turnLabel = computed(() => seasonLabel(this.season() ?? 0, this.style()));
+
+  /** What the new season does, a line for each kind of change. */
+  protected readonly turnLines = computed(() => {
+    const turn = this.preview()?.turn;
+    if (!turn) return [];
+    const names = (players: Player[]) => players.map((p) => p.name).join(', ');
+    const older = [
+      count(turn.aged.length, 'player who isn’t in this export', 'players who aren’t in this export'),
+      count(turn.targets.length, 'shortlist target', 'shortlist targets'),
+    ].filter(Boolean);
+    if (!turn.applied) return [{ text: 'Ages, loans and players marked as leaving stay as they are.', names: '' }];
+    return [
+      {
+        text: `${turn.years === 1 ? 'A year' : `${turn.years} years`} older: ${older.join(' and ')}.`,
+        names: '',
+        on: older.length,
+      },
+      { text: 'Back from last season’s loan: ', names: names(turn.back), on: turn.back.length },
+      { text: 'Marked as leaving, so they go: ', names: names(turn.gone), on: turn.gone.length },
+      { text: 'Marked as leaving, but still in this export, so they stay: ', names: names(turn.stayed), on: turn.stayed.length },
+      { text: 'No longer a new signing: ', names: names(turn.settled), on: turn.settled.length },
+    ].filter((line) => line.on);
   });
 
   protected readonly footNote = computed(() => {
@@ -204,6 +244,11 @@ export class ImportPage {
     const edits = kept ? ` Your ${kept === 1 ? 'edit is' : `${kept} edits are`} kept.` : '';
     return this.baseNote(preview) + edits;
   });
+
+  /** Players the user added, removed or edited by hand that this import has something to say about. */
+  protected hasChanged(pv: ImportPreview): boolean {
+    return pv.edits.length > 0 || pv.addedKept.length > 0 || pv.removedSeen.length > 0;
+  }
 
   private baseNote(preview: ImportPreview): string {
     if (this.asNew() && this.current()) {
@@ -227,8 +272,7 @@ export class ImportPage {
       untracked(() => {
         const loaded = this.loaded();
         if (id !== openId && loaded && !this.asNew()) {
-          this.useFm.set(new Set());
-          this.bringBack.set(new Set());
+          this.forgetChoices();
           this.prefill(loaded.result);
         }
         openId = id;
@@ -243,6 +287,10 @@ export class ImportPage {
       else next.delete(key);
       return next;
     });
+  }
+
+  protected pickTarget(id: string, same: boolean): void {
+    this.joined.update((map) => new Map(map).set(id, same));
   }
 
   protected toggleBack(name: string): void {
@@ -295,8 +343,14 @@ export class ImportPage {
     this.error.set('');
     this.showAllProblems.set(false);
     this.showUnchanged.set(false);
+    this.forgetChoices();
+  }
+
+  private forgetChoices(): void {
     this.useFm.set(new Set());
     this.bringBack.set(new Set());
+    this.joined.set(new Map());
+    this.sameSeason.set(false);
   }
 
   protected cancel(): void {
@@ -351,7 +405,7 @@ export class ImportPage {
     void this.router.navigate(['/depth-chart']);
   }
 
-  protected positions(p: Player): string {
+  protected positions(p: Pick<Player, 'positions'>): string {
     return (Object.entries(p.positions) as [PositionCode, number][])
       .sort((a, b) => b[1] - a[1])
       .map(([code]) => POSITION_LABEL[code])
@@ -429,4 +483,9 @@ export class ImportPage {
     this.loaded.set(null);
     this.error.set(message);
   }
+}
+
+/** "1 shortlist target", "3 shortlist targets", or nothing for none. */
+function count(n: number, one: string, many: string): string {
+  return n ? `${n} ${n === 1 ? one : many}` : '';
 }

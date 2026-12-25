@@ -4328,7 +4328,8 @@ dialog.editor::backdrop {
 /* ---------- Import: your edits ---------- */
 
 .import.reviewing.has-yours {
-  grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+  /* The questions give way before the lists do; both scroll. */
+  grid-template-rows: auto auto minmax(120px, max-content) minmax(230px, 1fr) auto auto;
 }
 
 .yours {
@@ -4346,6 +4347,10 @@ dialog.editor::backdrop {
   gap: 4px 12px;
   padding: 14px 16px 12px;
   border-bottom: 1px solid var(--line);
+}
+
+.yours > * + .yours-head {
+  border-top: 1px solid var(--line);
 }
 
 .yours-head h2 {
@@ -4562,6 +4567,10 @@ dialog.editor::backdrop {
   .yours-also li > .text-btn {
     grid-column: 2;
     justify-self: start;
+  }
+
+  .yours-head > .text-btn {
+    margin-left: -4px;
   }
 
   .pick b {

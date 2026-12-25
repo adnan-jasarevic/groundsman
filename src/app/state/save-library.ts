@@ -9,6 +9,7 @@ import {
   readSave,
   removeSave,
   storageBytes,
+  storedLibrary,
   StoredPlans,
   writeLibrary,
   writePlans,
@@ -79,8 +80,13 @@ export class SaveLibrary {
     this.summaries.set(this.readSummaries());
   }
 
+  /** The list as the browser has it now, with what another tab added or deleted, and this tab's open save. */
+  private latest(): Library {
+    return { ...this.library(), ...storedLibrary(), activeId: this.library().activeId };
+  }
+
   setActive(id: string): void {
-    this.commit({ ...this.library(), activeId: id });
+    this.commit({ ...this.latest(), activeId: id });
   }
 
   /** Adds saves (an import as a new save, or a restore) and their plans. Returns false if storage refused. */
@@ -90,8 +96,9 @@ export class SaveLibrary {
       ok = writeSave(save) && ok;
       if (plans) ok = writePlans(save.id, plans) && ok;
     }
-    const ids = [...this.library().ids, ...entries.map((e) => e.save.id)];
-    ok = this.commit({ ...this.library(), ids }) && ok;
+    const latest = this.latest();
+    const ids = [...new Set([...latest.ids, ...entries.map((e) => e.save.id)])];
+    ok = this.commit({ ...latest, ids }) && ok;
     this.refresh(entries.map((e) => e.save));
     return this.report(ok);
   }
@@ -110,16 +117,17 @@ export class SaveLibrary {
 
   remove(id: string): void {
     removeSave(id);
-    const ids = this.library().ids.filter((x) => x !== id);
-    const activeId = this.library().activeId === id ? (ids[0] ?? null) : this.library().activeId;
-    this.commit({ ...this.library(), ids, activeId });
+    const latest = this.latest();
+    const ids = latest.ids.filter((x) => x !== id);
+    const activeId = latest.activeId === id ? (ids[0] ?? null) : latest.activeId;
+    this.commit({ ...latest, ids, activeId });
     const next = new Map(this.summaries());
     next.delete(id);
     this.summaries.set(next);
   }
 
   markBackedUp(now = new Date()): void {
-    this.commit({ ...this.library(), lastBackup: localDate(now) });
+    this.commit({ ...this.latest(), lastBackup: localDate(now) });
   }
 
   private commit(library: Library): boolean {

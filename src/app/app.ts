@@ -6,6 +6,7 @@ import { HelpStore } from './help/help-store';
 import { PlayerEditor } from './players/player-editor';
 import { SaveSwitcher } from './saves/save-switcher';
 import { lastBackupText } from './state/backup';
+import { OtherTabs } from './state/other-tabs';
 import { ThemeBar } from './settings/theme-bar';
 import { PlanStore } from './state/plan-store';
 import { SaveLibrary } from './state/save-library';
@@ -31,6 +32,10 @@ export class App {
   protected readonly missing = inject(MissingScreen);
   protected readonly whatsNew = inject(WhatsNewStore);
   protected readonly comingSoon = COMING_SOON;
+
+  constructor() {
+    inject(OtherTabs);
+  }
 
   protected backupText(): string {
     return lastBackupText(this.library.lastBackup());
