@@ -2,16 +2,6 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0 were numbered afterwards from the project's history.
 
-## 0.13.0 - 2026-12-25
-
-- After an update, a window shows what's new since you were last here. It comes up once, when you open the app.
-- Version history lists every version and what changed in it. Find it at the end of the Guide, next to the version number.
-
-## 0.12.0 - 2026-12-25
-
-- With 1 magnet per player, Settings has a choice for the backups: beside the starter or under them.
-- Beside the starter, they now stay there in narrower windows too, instead of moving underneath.
-
 ## 0.11.0 - 2026-12-25
 
 - Groundsman has a new look: a freshly mown and marked pitch, football shirts, and clearer type and colours on every screen.
@@ -20,9 +10,10 @@ Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0
 - Every position keeps its lines in the same order: name, ability, age, potential and contract. Names are never cut off on the pitch.
 - On phones the squad table fits the screen, and the save menu no longer runs off its edge.
 - Settings, behind the gear, has themes. Besides Groundsman there are Tactics Board, with marker pens on white, Old School, with chalk on slate, and Under the Lights, with bright markers on black.
-- Those three draw the depth chart with magnets: 1 per position with the names below it, or 1 per player.
+- Those three draw the depth chart with magnets: 1 per position with the names below it, or 1 per player with the backups beside the starter or under them.
 - On those three, names on the pitch and the lettering in the rest of the app can each be Handwritten or Plain, which is easier to read.
 - Picking a theme tries it on every screen first. It is kept in this browser once you choose to use it.
+- After an update, a window shows what's new since you were last here. Version history, at the end of the Guide, lists every version.
 
 ## 0.10.0 - 2026-12-25
 

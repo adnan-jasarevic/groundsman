@@ -8,7 +8,7 @@ describe('CHANGELOG.md', () => {
   });
 
   it('lists every version once, newest first, each with a real date and something to say', () => {
-    expect(RELEASES.length).toBeGreaterThan(13);
+    expect(RELEASES.length).toBeGreaterThan(12);
     expect(RELEASES.at(-1)!.version).toBe('0.1.0');
     RELEASES.forEach((r, i) => {
       if (i) expect(compareVersions(RELEASES[i - 1].version, r.version)).toBeGreaterThan(0);
@@ -61,8 +61,8 @@ describe('parseChangelog', () => {
 
 describe('releasesSince', () => {
   it('lists every version after the one last seen', () => {
-    const versions = releasesSince('0.10.0').map((r) => r.version);
-    expect(versions.slice(-3)).toEqual(['0.13.0', '0.12.0', '0.11.0']);
+    const versions = releasesSince('0.9.0').map((r) => r.version);
+    expect(versions.slice(-2)).toEqual(['0.11.0', '0.10.0']);
     expect(releasesSince(version)).toEqual([]);
   });
 
