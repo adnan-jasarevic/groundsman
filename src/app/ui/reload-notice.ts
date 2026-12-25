@@ -2,6 +2,7 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  computed,
   DOCUMENT,
   ElementRef,
   inject,
@@ -59,7 +60,9 @@ import { Icon } from './icon';
           } @else {
             <p>This browser isn't storing your changes, so a reload loses them.</p>
             <button type="button" class="btn" (click)="backUp()">
-              <app-icon name="download" />Back up this save
+              <app-icon name="download" />{{
+                several() ? 'Back up all saves' : 'Back up this save'
+              }}
             </button>
           }
         </div>
@@ -83,6 +86,7 @@ export class ReloadNotice {
 
   protected readonly online = signal(navigator.onLine);
   protected readonly backedUp = signal(false);
+  protected readonly several = computed(() => this.library.saves().length > 1);
   private readonly sheet = viewChild.required<ElementRef<HTMLDialogElement>>('sheet');
 
   constructor() {
@@ -90,7 +94,9 @@ export class ReloadNotice {
   }
 
   protected backUp(): void {
-    downloadBackup([this.store.entry()], this.store.save().name);
+    // Changes to the other saves may be in this tab only, too.
+    if (this.several()) downloadBackup(this.store.entries(), null);
+    else downloadBackup([this.store.entry()], this.store.save().name);
     this.backedUp.set(true);
   }
 

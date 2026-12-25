@@ -11,6 +11,7 @@ import { App } from '../app';
 import { MissingScreen } from '../chunk-recovery';
 import { DepthChart } from '../depth-chart/depth-chart';
 import { HelpStore } from '../help/help-store';
+import { forgetRefused } from '../state/browser-storage';
 import { PlanStore, SAVE } from '../state/plan-store';
 import { SaveLibrary } from '../state/save-library';
 import { ReloadNotice } from './reload-notice';
@@ -18,6 +19,7 @@ import { ReloadNotice } from './reload-notice';
 describe('Reload notice', () => {
   beforeEach(() => {
     localStorage.clear();
+    forgetRefused();
     HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
       this.open = true;
     };
@@ -140,13 +142,36 @@ describe('Reload notice', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.confirm-backup')).toBeNull();
 
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Blocked', 'SecurityError');
+    });
     store.savePlayer({ ...FICTIONAL_SAVE.players[0], id: 'm-1', name: 'Marek Sild' });
-    TestBed.inject(SaveLibrary).problem.set('unavailable');
     await fixture.whenStable();
+    expect(TestBed.inject(SaveLibrary).problem()).toBe('unavailable');
     expect(el.textContent).not.toContain('Your saves stay in this browser');
     el.querySelector<HTMLButtonElement>('.confirm-backup button')!.click();
     await fixture.whenStable();
     expect(el.querySelector('.confirm-backup')!.textContent).toContain('Backup file saved');
     expect(await file!.text()).toContain('Marek Sild');
+  });
+
+  it('backs up every save when there are several that exist only in this tab', async () => {
+    const store = TestBed.inject(PlanStore);
+    let file: Blob | undefined;
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
+      file = blob as Blob;
+      return 'blob:x';
+    });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Blocked', 'SecurityError');
+    });
+    for (const id of ['a', 'b'])
+      store.startByHand({ ...FICTIONAL_SAVE, id, name: `Save ${id}`, sample: undefined });
+    const fixture = TestBed.createComponent(ReloadNotice);
+    await fixture.whenStable();
+    button(fixture, 'Back up all saves').click();
+    const { saves } = JSON.parse(await file!.text());
+    expect(saves.map((s: { save: { name: string } }) => s.save.name)).toEqual(['Save a', 'Save b']);
   });
 });

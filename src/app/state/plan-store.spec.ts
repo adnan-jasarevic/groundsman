@@ -3,6 +3,7 @@ import { FICTIONAL_SAVE } from '../../testing/fictional-save';
 import { contractState } from '../domain/projection';
 import { BY_HAND } from '../domain/manual-edits';
 import { Player, PositionCode, SaveFile } from '../domain/models';
+import { forgetRefused } from './browser-storage';
 import { localDate, makeBackup, parseBackup } from './backup';
 import { PlanStore, SAVE } from './plan-store';
 import { SaveLibrary } from './save-library';
@@ -348,6 +349,7 @@ describe('A save started by hand', () => {
       expect(store.save().id).toBe('hand');
     } finally {
       setItem.mockRestore();
+      forgetRefused();
     }
   });
 
