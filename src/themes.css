@@ -594,7 +594,7 @@
     height: 32px;
   }
 
-  [data-board] .switch-panel {
+  [data-board] app-save-switcher .switch-panel {
     right: 0;
     left: auto;
     width: 300px;
