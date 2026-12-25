@@ -85,7 +85,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
           'Pick a formation and how many tiers deep each position goes. Each formation keeps its own plan.',
           'New builds your own formation, starting from the one you have open: pick ten outfield places on FM’s tactics grid, in any shape. The goalkeeper is always there. Your formations are listed under Yours, and Edit changes or deletes them.',
           'Press + on a position to add a player. The list starts with the ones who know the position, and shows where each of them is now.',
-          'Press − beside a name to take the player off that position. On a computer it appears in place of the tier number when you point at the row.',
+          'Press − at the end of a player’s row to take them off that position.',
           'You can also drag players between positions and the bench. The top row is the starter, the next is the backup.',
           'Taking a player off moves everyone below up one tier. To leave a tier open on purpose, such as no starter but a backup, drop the player on a lower open tier. Nobody else moves, and the next player you add with + fills the open tier.',
           'Dragging a player to another position adds them as cover, and they keep their current place too. To move them instead, turn off Drag adds cover, or hold Alt (Option on a Mac) as you drop.',
@@ -102,12 +102,13 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
         ],
       },
       {
-        heading: 'Reading a card',
+        heading: 'Reading the pitch',
         points: [
-          'Each row is one player: tier, name, age, ability (Abl), potential (Pot) and the year the contract ends (Ends).',
+          'After each name come ability, age, potential and the year the contract ends. With a shirt or magnet for each player, their ability is on it. List names every column.',
+          'On Groundsman, starters are yellow, cover is blue and shortlist targets are pink. A red shirt means the position has no starter. The keeper’s has long sleeves and gloves.',
           'Ability and potential are FM’s stars as figures, out of 5. Potential is a range when FM only gives an estimate, such as 3.5–4.0.',
           'Acc, Com, Unc or Awk after a name means the player is only Accomplished, Competent, Unconvincing or Awkward there. Naturals have no mark.',
-          'Narrow cards leave out potential, then age. Select the player to see everything.',
+          'Where positions are close together, potential is left out first, then age and Acc, Com, Unc or Awk. Select the player to see everything.',
         ],
       },
       {
@@ -127,7 +128,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
           {
             mark: 'worn',
             sample: 'No cover',
-            term: 'Worn turf',
+            term: 'One or none',
             text: 'The position has only one player, or nobody, in this season.',
           },
           ...CONTRACT_KEY,
@@ -143,7 +144,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
         heading: 'Side panels',
         points: [
           '“3 deep · 2 in 28/29” on a position counts its players now and two seasons later.',
-          'Cover by season counts the players under contract in each position, season by season. Earth marks one or none.',
+          'Cover by season counts the players under contract in each position, season by season. One is marked amber, nobody red.',
           'The bench lists everyone not in this formation’s plan. Add player adds someone who isn’t in the squad yet.',
         ],
       },
@@ -320,6 +321,26 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
       },
     ],
   },
+
+  settings: {
+    id: 'settings',
+    title: 'Settings',
+    lead: 'Pick how Groundsman looks.',
+    sections: [
+      {
+        heading: 'Themes',
+        points: [
+          'Pick a theme to try it on every screen. It is only kept when you press Use this theme; Go back returns to the one you had.',
+          'Groundsman has Shirts and Mow under it. Shirts can be 1 per position, with the names below, 1 per player, with their ability on it, or Text only. Mow cuts the grass in stripes or checks.',
+          'Tactics Board, Old School and Under the Lights draw the depth chart with magnets. Under the theme, choose 1 per position, with the names below the magnet, or 1 per player, with their ability on it.',
+          'On those boards, Pitch lettering and Other lettering can each be Handwritten or Plain, which is easier to read. You can keep the pitch handwritten and everything else plain.',
+          'Groundsman and the boards each keep their own choices when you switch between them.',
+          'A theme changes how things look, never your squad or your lineups.',
+          'The theme is kept in this browser and is the same for all your saves. Backups do not include it.',
+        ],
+      },
+    ],
+  },
 };
 
 /** Guide sections that belong to no single screen. */
@@ -363,7 +384,7 @@ export const GUIDE_RULES: HelpTopic = {
     {
       heading: 'Cover',
       points: [
-        'A position with one player left has no backup, and one with nobody left is empty. Both are critical flags and show as worn turf.',
+        'A position with one player left has no backup, and one with nobody left is empty. Both are critical flags.',
         'A player can cover more than one position. A shortlist target you place on the depth chart counts as cover too, and is never flagged for age.',
       ],
     },
@@ -379,4 +400,5 @@ export const GUIDE: HelpTopic[] = [
   SCREEN_HELP['shortlist'],
   GUIDE_RULES,
   SCREEN_HELP['saves'],
+  SCREEN_HELP['settings'],
 ];

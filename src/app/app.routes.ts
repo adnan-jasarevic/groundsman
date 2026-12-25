@@ -46,6 +46,11 @@ export const routes: Routes = [
     title: 'Saves & backup · Groundsman',
   },
   {
+    path: 'settings',
+    loadComponent: () => import('./settings/settings-page').then((m) => m.SettingsPage),
+    title: 'Settings · Groundsman',
+  },
+  {
     path: 'guide',
     loadComponent: () => import('./help/guide-page').then((m) => m.GuidePage),
     title: 'Guide · Groundsman',

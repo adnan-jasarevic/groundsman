@@ -166,7 +166,7 @@
                 <span class="best">{{ t.best }}</span><span class="also"> {{ t.others }}</span>
               </td>
               <td class="c-num num">{{ t.age }}</td>
-              <td class="c-num num">{{ t.ability }}</td>
+              <td class="c-num num" [class.gk]="t.player.positions.GK"><span class="ab">{{ t.ability }}</span></td>
               <td class="c-num num dim">{{ t.potential }}</td>
               <td class="sl-prio" [attr.data-priority]="t.priority">
                 {{ t.priority ? priorityLabel[t.priority] : '–' }}

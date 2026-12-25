@@ -1,0 +1,67 @@
+<div class="settings">
+  <header class="topbar">
+    <div class="title">
+      <h1>Settings</h1>
+      <app-help-button topic="settings" />
+    </div>
+  </header>
+
+  <div class="set-body">
+    <fieldset class="set-group">
+      <legend>Theme</legend>
+      <p class="set-lead">
+        Pick one to try it on every screen, then decide. It changes how the app looks, never your
+        plans.
+      </p>
+      <div class="theme-cards">
+        @for (t of all; track t.id) {
+          <div class="theme-item">
+            <label class="theme-card">
+              <app-theme-preview [theme]="t" [look]="themes.look()" />
+              <span class="theme-pick">
+                <input
+                  type="radio"
+                  name="theme"
+                  [value]="t.id"
+                  [checked]="themes.theme().id === t.id"
+                  (change)="themes.tryOut(t.id)"
+                  [attr.aria-describedby]="'theme-about-' + t.id"
+                />
+                <span class="theme-name">{{ t.name }}</span>
+                @if (themes.picked() === t.id) {
+                  <span class="theme-used">In use</span>
+                }
+              </span>
+              <span class="theme-about" [id]="'theme-about-' + t.id">{{ t.about }}</span>
+            </label>
+            @if (themes.theme().id === t.id) {
+              @for (choice of t.board ? boardChoices : pitchChoices; track choice.id) {
+                <fieldset class="magnet-pick">
+                  <legend>{{ choice.name }}</legend>
+                  <div class="view-switch">
+                    @for (o of choice.options; track o.id) {
+                      <label [class.on]="themes.look()[choice.id] === o.id">
+                        <input
+                          type="radio"
+                          [name]="choice.id"
+                          [value]="o.id"
+                          [checked]="themes.look()[choice.id] === o.id"
+                          (change)="tryOut(t.id, choice.id, o.id)"
+                        />{{ o.name }}
+                      </label>
+                    }
+                  </div>
+                </fieldset>
+              }
+            }
+          </div>
+        }
+      </div>
+    </fieldset>
+
+    <p class="set-note">
+      The theme is kept in this browser and is the same for all your saves. Backups don't include
+      it.
+    </p>
+  </div>
+</div>

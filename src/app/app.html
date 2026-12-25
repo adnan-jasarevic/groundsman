@@ -1,6 +1,8 @@
+<app-theme-bar />
 <div class="shell">
   <nav class="rail" aria-label="Main">
     <p class="wordmark">Groundsman</p>
+    <a class="icon-btn rail-gear" routerLink="/settings" routerLinkActive="on" ariaCurrentWhenActive="page" aria-label="Settings" title="Settings"><app-icon name="gear" [size]="18" /></a>
     @if (store.hasSave()) {
       <app-save-switcher />
       <a class="btn rail-import" routerLink="/import" routerLinkActive="on" ariaCurrentWhenActive="page">Import</a>

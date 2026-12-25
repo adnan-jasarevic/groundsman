@@ -1,0 +1,262 @@
+/* A lineup in miniature. The theme's attributes sit on it, so its colours are its own. */
+.tp {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 232px;
+  overflow: hidden;
+  border-radius: 8px;
+  outline: 1px solid var(--line);
+  background: var(--shell);
+  color: var(--chalk);
+  font: 500 13px/1.3 var(--ui);
+}
+
+.tp-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  background: var(--rail);
+  border-bottom: 1px solid var(--line);
+}
+
+.tp[data-board] .tp-bar {
+  background: var(--bar);
+  border-color: var(--bar-edge);
+  color: var(--bar-text);
+}
+
+.tp-shape {
+  margin-right: auto;
+  font: 600 17px/1 var(--cond);
+}
+
+.tp[data-board] .tp-shape {
+  font: var(--big-w) 16px/1 var(--big);
+}
+
+.tp[data-theme='blackboard'] .tp-shape {
+  font-size: 19px;
+}
+
+.tp-ctl {
+  width: 30px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--raise);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.tp-ctl.on {
+  background: var(--turf-a);
+  box-shadow: none;
+}
+
+.tp-pitch {
+  position: relative;
+  display: block;
+  min-height: 0;
+  background: repeating-linear-gradient(var(--pitch-a) 0 28px, var(--pitch-b) 28px 56px);
+}
+
+.tp[data-mow='checks'] .tp-pitch {
+  background:
+    repeating-linear-gradient(90deg, var(--check-b) 0 28px, transparent 0 56px) 50% 0,
+    repeating-linear-gradient(var(--check-b) 0 28px, transparent 0 56px),
+    var(--check-a);
+}
+
+.tp-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #e6f1e6;
+  stroke-width: 2;
+}
+
+.tp-lines path {
+  vector-effect: non-scaling-stroke;
+}
+
+.tp[data-board] .tp-lines {
+  stroke: var(--board-line);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.tp-spot {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  translate: -50% 0;
+}
+
+.tp-spot[data-at='top'] {
+  top: 8px;
+  left: 50%;
+}
+
+.tp-spot[data-at='left'] {
+  top: 54%;
+  left: 23%;
+}
+
+.tp-spot[data-at='right'] {
+  top: 54%;
+  left: 77%;
+}
+
+/* Magnets, or shirts (groundsman.css) */
+.tp-mag {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 42%, var(--mag-red) 0 58%, var(--mag-red-edge) 78%);
+  box-shadow:
+    0 1px 1px rgb(0 0 0 / 35%),
+    0 3px 6px rgb(0 0 0 / 28%);
+  color: #fff;
+  font: 700 13px/1 var(--ui);
+}
+
+.tp-name {
+  font: var(--hand-w) 17px/18px var(--hand);
+}
+
+.tp[data-magnets='one'] .tp-name[data-pen='start'] {
+  padding: 0 5px;
+  border-radius: 2px;
+  background: linear-gradient(
+    175deg,
+    transparent 12%,
+    var(--pen-start-back) 16% 84%,
+    transparent 88%
+  );
+  color: var(--pen-start);
+}
+
+.tp-name[data-pen='cover'] {
+  color: var(--pen-cover);
+}
+
+.tp-name[data-pen='target'] {
+  color: var(--pen-target);
+}
+
+.tp[data-magnets='each'] .tp-spot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tp[data-magnets='each'] .tp-spot:not([data-at='top']) {
+  gap: 8px;
+}
+
+.tp-player {
+  display: grid;
+  justify-items: center;
+}
+
+.tp-player:not([data-pen='start']) .tp-mag {
+  width: 26px;
+  height: 26px;
+  font-size: 12.5px;
+  background: radial-gradient(circle at 50% 42%, var(--mag-blue) 0 58%, var(--mag-blue-edge) 78%);
+}
+
+.tp-player[data-pen='target'] .tp-mag {
+  background: radial-gradient(
+    circle at 50% 42%,
+    var(--mag-yellow) 0 58%,
+    var(--mag-yellow-edge) 78%
+  );
+  color: #1c2230;
+}
+
+.tp-tray {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 22px;
+  padding: 0 10px;
+  background: var(--tray);
+}
+
+.tp-tray span {
+  width: 34px;
+  height: 9px;
+  border-radius: 3px 5px 5px 3px;
+  background: #f4f1e8;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 40%);
+}
+
+.tp-tray .on {
+  background: var(--turf-b);
+}
+
+.tp[data-theme='blackboard'] .tp-tray .on {
+  background: var(--pen-start);
+}
+
+/* Shirts, with the names the size they have on the pitch. */
+.tp[data-shirts] .tp-name {
+  font: 600 14.5px/18px var(--cond);
+}
+
+.tp[data-shirts] .tp-name[data-pen='start'] {
+  padding: 0;
+  background: none;
+  color: var(--pen-start);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.tp[data-shirts='one'] .tp-mag {
+  --wide: 40px;
+  --mag: #fff;
+  --mag-edge: #22703f;
+}
+
+.tp[data-shirts='each'] .tp-mag {
+  --wide: 44px;
+  --mag: var(--mag-red);
+  --mag-edge: var(--mag-red-edge);
+}
+
+.tp[data-shirts='each'] .tp-player:not([data-pen='start']) .tp-mag {
+  --wide: 36px;
+  --mag: var(--mag-blue);
+  --mag-edge: var(--mag-blue-edge);
+  width: 36px;
+  height: auto;
+  background: none;
+}
+
+.tp[data-shirts='each'] .tp-player[data-pen='target'] .tp-mag {
+  --mag: var(--mag-target);
+  --mag-edge: var(--mag-target-edge);
+}
+
+.tp-label {
+  color: var(--pen-head);
+  font: 700 17px/21px var(--big);
+}
+
+.tp[data-shirts='each'] [data-pen='start'] .tp-name {
+  color: var(--pen-start);
+}
+
+.tp[data-shirts='each'] [data-pen='cover'] .tp-name {
+  color: var(--pen-cover);
+}
+
+.tp[data-shirts='each'] [data-pen='target'] .tp-name {
+  color: var(--pen-target);
+}

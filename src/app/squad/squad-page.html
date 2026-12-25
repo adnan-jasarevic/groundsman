@@ -106,13 +106,13 @@
               </th>
             </tr>
             @for (p of section.players; track p.id) {
-              <tr [class.left]="store.contractOf(p) === 'left'">
+              <tr [class.left]="store.contractOf(p) === 'left'" [class.gk]="p.positions.GK">
                 <th scope="row">
                   <span class="nm">{{ p.name }}<small> {{ p.nationality || (p.added ? '' : '–') }}@if (p.added) { {{ p.nationality ? '· ' : '' }}added by you }</small></span>
                 </th>
                 <td class="c-pos"><span class="best">{{ best(p) }}</span> <span class="also"> {{ others(p) }}</span></td>
                 <td class="c-num num" [class.ageing]="isAgeing(age(p))">{{ age(p) }}</td>
-                <td class="c-num num">{{ rating(p.ability) }}</td>
+                <td class="c-num num"><span class="ab" [attr.data-rank]="rank(p)">{{ rating(p.ability) }}</span></td>
                 <td class="c-num num c-pot dim">{{ potentialText(p) }}</td>
                 <td class="c-bar"><app-ability-bar [ability]="p.ability" [potential]="p.potential" [potentialMax]="p.potentialMax" /></td>
                 <td><span class="yr" [attr.data-state]="store.contractOf(p)">{{ contractYear(p) }}</span></td>

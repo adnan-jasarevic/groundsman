@@ -1,0 +1,2059 @@
+/*
+ * The depth chart, in every theme. Rules that start with :root are shared; a board's own start with
+ * [data-board], and Groundsman's shirts and grass are in groundsman.css.
+ * data-magnets="one": a magnet or shirt for each position, the names written under it.
+ * data-magnets="each": one for each player.
+ */
+[data-board] {
+  --tint: rgb(var(--chalk-rgb) / 7%);
+  --land: color-mix(in srgb, var(--pen-head) 20%, var(--shell));
+  --mag-grey: #59636f;
+  --mag-grey-edge: #434c57;
+  --mag-shade: 0 1px 1px rgb(var(--shade-rgb) / 0.35), 0 4px 8px rgb(var(--shade-rgb) / 0.24);
+  --mag-lift: 0 2px 2px rgb(var(--shade-rgb) / 0.3), 0 10px 16px rgb(var(--shade-rgb) / 0.32);
+  --mag-ink: #fff;
+  --around: 146px;
+  --w-abl: 23px;
+  --w-age: 18px;
+  --w-pot: 45px;
+  --w-con: 42px;
+  --name: 17.5px;
+  --start: 15.5px;
+}
+
+[data-board][data-magnets='one'] {
+  --mag-target: var(--mag-green);
+  --mag-target-edge: var(--mag-green-edge);
+  --mag-target-text: #fff;
+}
+
+[data-board][data-magnets='each'] {
+  --mag-target: var(--mag-yellow);
+  --mag-target-edge: var(--mag-yellow-edge);
+  --mag-target-text: #1c2230;
+  --start: 17px;
+}
+
+[data-theme='blackboard'] {
+  --mag-shade: 0 1px 1px rgb(0 0 0 / 0.5), 0 5px 9px rgb(0 0 0 / 0.42);
+  --mag-grey: #626c69;
+  --mag-grey-edge: #4d5653;
+  --name: 18.5px;
+  --start: 20px;
+}
+
+[data-theme='blackboard'][data-magnets='each'] {
+  --start: 21px;
+}
+
+/* Print is wider than chalk. */
+[data-theme='blackboard'][data-pitch-lettering='plain'] {
+  --name: 17.5px;
+  --start: 17.5px;
+}
+
+[data-theme='markerboard'] {
+  --mag-shade: 0 1px 1px rgb(0 0 0 / 0.6), 0 5px 10px rgb(0 0 0 / 0.55);
+}
+
+/* ---------- The board and its lines ---------- */
+
+[data-board] .board {
+  grid-template-rows: auto 1fr auto;
+}
+
+[data-board] .pitch-wrap {
+  padding: 4px 6px 10px 16px;
+}
+
+:root .pitch {
+  /* What one position needs, over the share of the pitch between two rows. */
+  --need: calc(56px + var(--tiers) * 24px);
+  height: calc(100vh - var(--bar-h, 0px) - var(--around));
+  min-height: calc(var(--need) / var(--closest));
+}
+
+app-board-lines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+app-board-lines svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--board-line);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-theme='blackboard'] app-board-lines svg {
+  stroke-width: 3.4;
+  opacity: 0.75;
+  mask-image: var(--grain, none);
+}
+
+/* ---------- A position ---------- */
+
+:root .slot {
+  --w: min(272px, calc((100% - 40px) * var(--span, 25) / 100 - 6px));
+  border: 0;
+  border-radius: 8px;
+  background: none;
+}
+
+:root .slot-head {
+  position: relative;
+  border: 0;
+  letter-spacing: 0;
+}
+
+/* The magnets show how deep a position is; the words stay for screen readers. */
+:root .slot-head :is(.depth, .tag) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+:root .slot .add-here {
+  color: var(--chalk-3);
+}
+
+:root .slot .add-here:hover {
+  background: var(--tint);
+  color: var(--chalk);
+}
+
+:root .dragging .add-here {
+  visibility: hidden;
+}
+
+:root :is(.slot, .dl-group).over {
+  outline-color: var(--pen-head);
+  outline-offset: 4px;
+}
+
+:root .fate {
+  top: calc(100% + 8px);
+}
+
+/* ---------- A player's line ---------- */
+
+:root .tiers {
+  min-height: 0;
+}
+
+:root :is(.tier, .empty) {
+  margin: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+:root .tier .chip {
+  --mag: var(--mag-blue);
+  --mag-edge: var(--mag-blue-edge);
+  --mag-text: var(--mag-ink);
+  --pen: var(--pen-cover);
+  position: static;
+  min-height: 0;
+  border-radius: 5px;
+  color: var(--chalk);
+  font: 540 13px/1.3 var(--ui);
+  letter-spacing: 0;
+}
+
+:root .tier .chip[data-tier='starter'] {
+  --mag: var(--mag-red);
+  --mag-edge: var(--mag-red-edge);
+  --pen: var(--pen-start);
+}
+
+:root .tier .chip.target {
+  --mag: var(--mag-target);
+  --mag-edge: var(--mag-target-edge);
+  --mag-text: var(--mag-target-text);
+  --pen: var(--pen-target);
+}
+
+/* Gone by this season, or away on loan: rubbed out rather than faded, so it can still be read. */
+:root .tier .chip:is(.left, .away) {
+  --mag: var(--mag-grey);
+  --mag-edge: var(--mag-grey-edge);
+  --pen: var(--chalk-3);
+  filter: none;
+  opacity: 1;
+}
+
+:root .chip.left .nm {
+  text-decoration: line-through;
+}
+
+:root .chip > .t,
+:root .chip .name > .icon {
+  display: none;
+}
+
+:root .tier .chip:is(.left, .away) :is(.age, .pot, .contract),
+[data-magnets='one'] .tier .chip:is(.left, .away) .abl {
+  color: var(--chalk-3);
+}
+
+/* A year on a filled tag keeps the ink that can be read on it. */
+[data-shirts] .tier .chip.away .contract[data-state='warning'] {
+  color: var(--ink);
+}
+
+[data-shirts] .tier .chip.away .contract[data-state='critical'] {
+  color: #fff;
+}
+
+:root .tier .chip :is(.age, .pot) {
+  color: var(--chalk-2);
+  font-weight: 540;
+}
+
+:root .tier .chip .age.old {
+  color: var(--amber-text);
+  font-weight: 700;
+}
+
+:root .tier .chip .pot.range {
+  font-size: 12.5px;
+}
+
+:root .tier .chip .name {
+  padding: 0;
+  font-size: inherit;
+}
+
+:root .chip .nm,
+:root .dl-name .nm,
+:root .row-name {
+  font-family: var(--hand);
+  font-weight: var(--hand-w);
+}
+
+/* Room for the tails of letters, which the box would cut off. */
+:root :is(.chip, .dl-name) .nm,
+:root .panel-title > span:first-child {
+  margin-bottom: -5px;
+  padding-bottom: 5px;
+}
+
+:root .chip .nm {
+  color: var(--pen);
+  font-size: var(--name);
+  line-height: 22px;
+  mask-image: var(--letter-grain, none);
+}
+
+:root .chip[data-tier='starter'] .nm {
+  font-family: var(--big);
+  font-size: var(--start);
+}
+
+:root .chip .fam {
+  font: 600 12.5px var(--ui);
+}
+
+:root .tier .chip .ts {
+  position: static;
+  align-self: center;
+  translate: none;
+  visibility: visible;
+}
+
+:root .chip.selected,
+:root .chip:hover {
+  background: var(--tint);
+}
+
+:root .chip.selected {
+  box-shadow: 0 0 0 2px var(--focus);
+}
+
+/* Contracts: underlined with two years left, circled in the last. */
+:root .tier .chip .contract {
+  display: inline;
+  padding: 0 3px;
+  font: 540 12.5px/16px var(--ui);
+  letter-spacing: 0;
+}
+
+[data-board]
+  :is(.board, .drag-shield)
+  .contract:is([data-state='warning'], [data-state='critical']) {
+  padding: 0 3px;
+  background: none;
+  font-weight: 700;
+  line-height: 15px;
+}
+
+[data-board] :is(.board, .drag-shield) .contract[data-state='warning'] {
+  border-bottom: 2px solid var(--amber);
+  border-radius: 0;
+  color: var(--amber-text);
+}
+
+[data-board] :is(.board, .drag-shield) .contract[data-state='critical'] {
+  border: 2px solid var(--red);
+  border-radius: 55% 45% 60% 40% / 60% 50% 50% 55%;
+  color: var(--red-strong-text);
+}
+
+:root .tier .chip.target .contract {
+  color: var(--pen-target);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+[data-board][data-magnets='each'] .tier .chip.target .contract {
+  color: var(--amber-text);
+}
+
+:root .take-off {
+  inset: 0 0 auto auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  color: var(--chalk-3);
+  opacity: 1;
+}
+
+:root .take-off:hover {
+  background: var(--red-fill);
+  color: #fff;
+}
+
+/* ---------- Open places ---------- */
+
+:root .slot .empty {
+  display: flex;
+  min-height: 0;
+  padding: 0;
+  outline: 0;
+  color: var(--chalk-3);
+  font: 500 13px/1.2 var(--ui);
+}
+
+:root .slot .empty > .t {
+  display: none;
+}
+
+:root .slot .empty .open {
+  gap: 6px;
+  color: var(--chalk-3);
+  font: var(--hand-w) 16px/22px var(--hand);
+}
+
+:root .slot .empty .open:hover {
+  color: var(--pen-head);
+}
+
+/* A dashed ring with a plus in it, the size of the magnet that would go there. */
+:root .slot .empty .open::before,
+:root .slot .empty .drop-hint::before {
+  content: '';
+  flex: none;
+  box-sizing: border-box;
+  width: var(--ring, 18px);
+  height: var(--ring, 18px);
+  border: 1.5px dashed;
+  border-radius: 50%;
+  background:
+    linear-gradient(currentcolor, currentcolor) center / 9px 1.5px no-repeat,
+    linear-gradient(currentcolor, currentcolor) center / 1.5px 9px no-repeat;
+}
+
+:root .slot .empty .add-word {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+:root .slot .empty[data-tier='starter'] .open {
+  color: var(--red-strong-text);
+  font-family: var(--big);
+}
+
+[data-theme='blackboard'] .slot .empty .open {
+  font-size: 17.5px;
+}
+
+:root .pitch.dragging .empty .drop-hint {
+  align-items: center;
+  gap: 6px;
+  color: var(--chalk-2);
+}
+
+:root .pitch.dragging .slot:not(.over) .empty .drop-hint {
+  display: flex;
+}
+
+/* ---------- Magnets ---------- */
+
+[data-magnets='one'] .pos-mag,
+[data-magnets='each'] .tier .abl,
+:root .row-abl,
+:root .dl-row .abl {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  flex: none;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 42%, var(--mag) 0 58%, var(--mag-edge) 78%);
+  box-shadow: var(--mag-shade);
+  color: var(--mag-text, #fff);
+  font: 700 13px/1 var(--ui);
+  letter-spacing: 0;
+  transition: box-shadow 0.15s;
+}
+
+:root [data-drag]:hover :is(.abl, .row-abl),
+:root .drag-ghost :is(.abl, .row-abl) {
+  box-shadow: var(--mag-lift);
+}
+
+/* ---------- One magnet for each position ---------- */
+
+[data-magnets='one'] .slot-head {
+  display: grid;
+  justify-content: center;
+  width: 44px;
+  min-height: 0;
+  margin: 0 auto 2px;
+  padding: 0;
+}
+
+[data-magnets='one'] .slot-head > .pos-mag {
+  --mag: var(--mag-red);
+  --mag-edge: var(--mag-red-edge);
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  font: 700 15.5px/14px var(--ui);
+}
+
+[data-magnets='one'] .pos-mag small {
+  font: 650 12.5px/12px var(--ui);
+}
+
+[data-board][data-magnets='one'] .no-starter .pos-mag {
+  border: 3px dashed var(--red);
+  background: var(--shell);
+  box-shadow: none;
+  color: var(--red-strong-text);
+}
+
+[data-magnets='one'] .slot > .add-here {
+  top: 9px;
+  right: auto;
+  left: calc(50% + 24px);
+  width: 26px;
+  height: 26px;
+}
+
+[data-magnets='one'] .slot .fit {
+  position: absolute;
+  top: 14px;
+  left: 50px;
+}
+
+[data-magnets='one'] .tier .chip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--w-abl) var(--w-age) var(--w-pot) var(--w-con) 20px;
+  gap: 0 4px;
+  align-items: center;
+  padding: 0;
+  text-align: center;
+}
+
+[data-magnets='one'] .chip .name {
+  grid-column: 1;
+}
+
+[data-magnets='one'] .chip :is(.abl, .age, .pot, .contract) {
+  display: block;
+  grid-row: 1;
+  justify-self: center;
+  text-align: center;
+}
+
+[data-magnets='one'] .tier .chip .abl {
+  grid-column: 2;
+  box-shadow: none;
+  color: var(--chalk);
+  font-size: 13.5px;
+  font-weight: 750;
+}
+
+[data-magnets='one'] .chip .age {
+  grid-column: 3;
+}
+
+[data-magnets='one'] .chip .pot {
+  grid-column: 4;
+}
+
+[data-magnets='one'] .tier .chip .contract {
+  grid-column: 5;
+}
+
+[data-magnets='one'] :is(.tier, .slot .empty) {
+  height: 24px;
+}
+
+[data-magnets='one'] .tier .chip {
+  height: 23px;
+}
+
+[data-magnets='one'] .chip[data-tier='starter']:not(.left, .away, .target) .nm {
+  margin: 0 0 0 -5px;
+  padding: 0 5px;
+  border-radius: 2px;
+  background: linear-gradient(
+    175deg,
+    transparent 14%,
+    var(--pen-start-back) 18% 84%,
+    transparent 88%
+  );
+}
+
+/* Widths of a row in em of the row itself, 14px on a board, so a theme with narrower letters can move them all. */
+/* Narrower: potential goes first, then age; both stay in the details, the list and the squad. */
+@container card (max-width: 16.786em) {
+  [data-magnets='one'] .tier .chip {
+    grid-template-columns: minmax(0, 1fr) var(--w-abl) var(--w-age) var(--w-con) 18px;
+  }
+
+  [data-magnets='one'] .tier .chip .pot {
+    display: none;
+  }
+
+  [data-magnets='one'] .tier .chip .contract {
+    grid-column: 4;
+  }
+}
+
+@container card (max-width: 16.786em) {
+  [data-magnets='one']:not([data-theme='blackboard']) .chip[data-tier='starter'] .nm {
+    font-size: 14.5px;
+  }
+}
+
+@container card (max-width: 15.358em) {
+  :root .chip .fam {
+    margin-left: 3px;
+  }
+}
+
+/* A dotted line under the name marks a player out of position, as on the narrowest cards. */
+@container card (max-width: 14.286em) {
+  :root .tight .chip .fam {
+    display: none;
+  }
+
+  :root .tight .chip .name:has(.fam) .nm {
+    text-decoration: underline dotted;
+    text-underline-offset: 2px;
+  }
+
+  [data-magnets='one']:not([data-theme='blackboard']) .chip[data-tier='starter'] .nm {
+    font-size: 13.5px;
+  }
+}
+
+@container card (max-width: 11.786em) {
+  [data-magnets='each'] .chip:has(.range) .century {
+    display: none;
+  }
+
+  [data-magnets='each'] .chip:has(.range) .contract:has(.century)::before {
+    content: '’';
+  }
+}
+
+@container card (min-width: 8.072em) and (max-width: 11.786em) {
+  [data-magnets='each']:not([data-theme='blackboard']) .chip[data-tier='starter'] .nm {
+    font-size: 14.5px;
+  }
+}
+
+@container card (max-width: 13.215em) {
+  [data-magnets='one'] .tier .chip {
+    grid-template-columns: minmax(0, 1fr) var(--w-abl) 28px 18px;
+  }
+
+  [data-magnets='one'] .tier .chip :is(.age, .century) {
+    display: none;
+  }
+
+  [data-magnets='one'] .tier .chip .contract {
+    grid-column: 3;
+  }
+
+  [data-magnets='one'] .tier .chip.target .contract {
+    display: none;
+  }
+}
+
+/* ---------- A magnet for each player ---------- */
+
+/* The magnets carry the colour here, so the names are all in one pen. */
+[data-board][data-magnets='each'] .tier .chip:not(.left, .away) {
+  --pen: var(--chalk);
+}
+
+[data-magnets='each'] {
+  .pitch {
+    /* The label, then the starter over their cover. */
+    --need: calc(92px + (var(--tiers) - 1) * 38px);
+  }
+
+  .slot {
+    --w: min(268px, calc((100% - 40px) * var(--span, 25) / 100 - 6px));
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .tiers {
+    grid-column: 1 / -1;
+  }
+
+  .chip .century {
+    display: inline;
+  }
+
+  .chip .contract:has(.century)::before {
+    content: none;
+  }
+
+  .slot-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    width: max-content;
+    max-width: 100%;
+    min-height: 24px;
+    margin: 0;
+    padding: 3px 4px 0 2px;
+    font: var(--big-w) 15px/20px var(--big);
+    color: var(--pen-head);
+  }
+
+  .pos-mag {
+    mask-image: var(--letter-grain, none);
+    overflow: hidden;
+  }
+
+  .pos-mag :is(b, small) {
+    font: inherit;
+  }
+
+  .pos-mag small::before {
+    content: ' (';
+  }
+
+  .pos-mag small::after {
+    content: ')';
+  }
+
+  .slot .add-here {
+    position: static;
+    width: 26px;
+    height: 24px;
+  }
+
+  .tier .chip {
+    display: grid;
+    grid-template-columns: 31px auto auto minmax(0, 1fr);
+    gap: 0 5px;
+    padding: 1px 0;
+  }
+
+  .tier .abl {
+    grid-row: 1 / span 2;
+    grid-column: 1;
+    width: 31px;
+    height: 31px;
+  }
+
+  .tier .chip .abl {
+    color: var(--mag-text);
+  }
+
+  .chip .name {
+    grid-row: 1;
+    grid-column: 2 / -1;
+    margin-right: 22px;
+    line-height: 19px;
+  }
+
+  .chip .nm {
+    line-height: 19px;
+  }
+
+  .chip :is(.age, .pot, .contract) {
+    display: block;
+    grid-row: 2;
+    justify-self: start;
+    font-size: 12.5px;
+    line-height: 16px;
+    text-align: left;
+  }
+
+  .tier .chip .contract {
+    margin-left: -3px;
+  }
+
+  .chip .pot::before {
+    content: '·';
+    margin-right: 5px;
+    color: var(--chalk-3);
+  }
+
+  /* The dot sits outside the ring or underline that marks a contract. */
+  .chip .pot::after {
+    content: '·';
+    margin-left: 5px;
+    color: var(--chalk-3);
+  }
+
+  .tier {
+    min-height: 38px;
+  }
+
+  .slot .empty {
+    --ring: 31px;
+    min-height: 38px;
+    align-items: center;
+  }
+
+  .tier:has([data-tier='starter']) {
+    min-height: 56px;
+  }
+
+  .chip[data-tier='starter'] {
+    grid-template-columns: 50px auto auto minmax(0, 1fr);
+    align-content: center;
+  }
+
+  .chip[data-tier='starter'] .abl {
+    width: 50px;
+    height: 50px;
+    font-size: 18px;
+  }
+
+  .chip[data-tier='starter'] :is(.name, .nm) {
+    line-height: 24px;
+  }
+
+  .slot .empty[data-tier='starter'] {
+    --ring: 50px;
+    min-height: 56px;
+  }
+
+  .slot .empty[data-tier='starter'] :is(.open, .drop-hint)::before {
+    border-width: 3px;
+    background-size:
+      16px 2.5px,
+      2.5px 16px;
+  }
+}
+
+/* Wide enough for the cover beside the starter: 1040px on a board. In em of .pitch-wrap, because
+   narrower letters need less, and a theme can say so there. */
+@container board (min-width: 74.285em) {
+  [data-magnets='each'] .pitch:not(:has(.slot.tight)) {
+    --need: calc(30px + max(96px, (var(--tiers) - 1) * 42px));
+
+    .slot-head {
+      margin-left: 22px;
+    }
+
+    .tiers {
+      grid-template-columns: var(--lead, 112px) minmax(0, 1fr);
+      column-gap: 4px;
+      align-items: center;
+    }
+
+    .tiers > :first-child {
+      grid-row: 1 / span calc(var(--tiers) - 1);
+      align-self: start;
+      min-height: 94px;
+    }
+
+    .tiers > :not(:first-child) {
+      grid-column: 2;
+      min-height: 42px;
+    }
+
+    .tiers > .tier:first-child .take-off {
+      top: 24px;
+    }
+
+    .chip[data-tier='starter'] {
+      grid-template-columns: minmax(0, 1fr) auto auto auto minmax(0, 1fr);
+      column-gap: 4px;
+    }
+
+    .chip[data-tier='starter'] .abl {
+      grid-area: 1 / 1 / 2 / -1;
+      justify-self: center;
+    }
+
+    .chip[data-tier='starter'] .name {
+      grid-area: 2 / 1 / 3 / -1;
+      justify-content: center;
+      margin: 0;
+      min-width: 0;
+      max-width: var(--lead, 112px);
+    }
+
+    .chip[data-tier='starter'] :is(.age, .pot, .contract) {
+      grid-row: 3;
+    }
+
+    .chip[data-tier='starter'] .age {
+      grid-column: 2;
+    }
+
+    .chip[data-tier='starter'] .pot {
+      grid-column: 3;
+    }
+
+    .chip[data-tier='starter'] .contract {
+      grid-column: 4;
+    }
+
+    /* A potential range needs the room of the century. */
+    .chip[data-tier='starter']:has(.range) .century {
+      display: none;
+    }
+
+    .chip[data-tier='starter']:has(.range) .contract:has(.century)::before {
+      content: '’';
+    }
+
+    .empty[data-tier='starter'] :is(.open, .drop-hint) {
+      flex-direction: column;
+      gap: 0;
+      width: var(--lead, 112px);
+      padding-top: 3px;
+    }
+  }
+}
+
+:root .pitch-wrap {
+  container: board / inline-size;
+}
+
+/* ---------- Carrying a player ---------- */
+
+:root .drag-ghost {
+  height: auto;
+  background: var(--raise);
+  box-shadow:
+    0 0 0 1px var(--edge),
+    0 12px 20px -8px rgb(var(--shade-rgb) / 0.5);
+}
+
+:root .drag-ghost .chip {
+  height: 100%;
+}
+
+:root :is(.landing, .landing.dl-row) {
+  border-radius: 6px;
+  background: var(--land);
+}
+
+:root .landing :is(.t, .age, .pot, .fam, .dl-state, .dl-pos) {
+  color: var(--chalk-2);
+}
+
+:root .bench-drop {
+  border-color: var(--rule);
+}
+
+:root .bench-drop.over {
+  border-color: var(--pen-head);
+  background: color-mix(in srgb, var(--shell) 70%, transparent);
+}
+
+/* Over the tray, so the hint covers no player. */
+[data-board] .drag-hint {
+  bottom: 15px;
+}
+
+[data-board] .bench-drop p {
+  top: calc(100vh - 136px);
+}
+
+@media (max-width: 1100px) {
+  [data-board] .drag-hint {
+    bottom: 76px;
+  }
+}
+
+/* ---------- The title and the controls ---------- */
+
+[data-board] .board > .topbar {
+  border: 0;
+}
+
+@media (min-width: 761px) {
+  [data-board] .board > .topbar {
+    gap: 8px 12px;
+    padding: 12px 20px 6px 18px;
+  }
+
+  /* The formation is what is on the board, so it is the title in sight. */
+  [data-board] .board > .topbar .title {
+    order: 2;
+    margin-left: auto;
+  }
+
+  [data-board] .board > .topbar h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+[data-board] .controls .field.inline:first-child {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+[data-board] .controls .field.inline:first-child > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+[data-board] .controls .field.inline:first-child select {
+  max-width: 300px;
+  field-sizing: content;
+  padding: 2px 28px 2px 2px;
+  background-position: right 6px center;
+  background-size: 16px;
+  color: var(--pen-head);
+  font: var(--big-w) 26px/34px var(--big);
+  text-overflow: ellipsis;
+}
+
+[data-theme='blackboard'] .controls .field.inline:first-child select {
+  font-size: 31px;
+}
+
+[data-board] .controls .field.inline {
+  font-size: 12.5px;
+}
+
+[data-board] .controls option,
+[data-board] .controls optgroup {
+  font: 500 15px var(--ui);
+  color: var(--chalk);
+}
+
+:root .view-switch {
+  overflow: hidden;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+:root .view-switch label {
+  border-radius: 0;
+  font: 560 14px/1.15 var(--ui);
+}
+
+:root .view-switch label.on {
+  background: var(--chalk);
+  color: var(--ink);
+}
+
+@media (min-width: 761px) and (max-width: 1100px) {
+  /* "3 tiers" says it without its label. */
+  :root .controls .field.inline > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  :root .controls .field.inline {
+    padding-left: 0;
+  }
+
+  :root .controls .btn .icon {
+    display: none;
+  }
+}
+
+/* A switch, since it stays on. */
+:root .btn.ghost.cover-mode {
+  gap: 8px;
+  border-color: transparent;
+  background: none;
+  color: var(--chalk);
+}
+
+:root .cover-mode .icon {
+  display: none;
+}
+
+:root .cover-mode::before {
+  content: '';
+  width: 32px;
+  height: 18px;
+  border-radius: 9px;
+  background:
+    radial-gradient(circle, #fff 0 6.5px, transparent 7px) 0 0 / 18px 18px no-repeat,
+    #6c7682;
+  transition: background-position 0.15s var(--ease-out);
+}
+
+:root .cover-mode[aria-pressed='true']::before {
+  background-color: var(--turf-a);
+  background-position: 14px 0;
+}
+
+/* ---------- The tray at the foot of the board ---------- */
+
+.tray {
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 62px;
+  padding: 0 20px;
+  border-top: 1px solid var(--bar-edge);
+  background: var(--tray);
+  color: var(--bar-text);
+}
+
+.tray .scrubber {
+  flex: none;
+  background: none;
+  gap: 12px;
+  margin: 0;
+  overflow: visible;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* A marker pen for each season: a cap, then the barrel with the year on it. */
+.tray .scrubber label,
+.tray .scrubber label:nth-child(odd) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 16px 0 44px;
+  border-radius: 5px 14px 14px 5px;
+  background: linear-gradient(90deg, var(--cap) 34px, var(--pen-body) 34px);
+  box-shadow: 0 2px 4px rgb(var(--shade-rgb) / 0.35);
+  color: var(--pen-text);
+  transition: translate 0.15s var(--ease-out);
+}
+
+.tray .scrubber label {
+  --cap: #59636f;
+  --pen-body: #fff;
+  --pen-text: #1c2230;
+}
+
+.tray .scrubber label:hover {
+  translate: 0 -2px;
+  color: var(--pen-text);
+}
+
+.tray .scrubber label.on {
+  --cap: #153d7a;
+  --pen-body: #1f56a8;
+  --pen-text: #fff;
+}
+
+.tray .scrubber label:has(input:focus-visible) {
+  outline-offset: 2px;
+}
+
+.tray .scrubber :is(.season, .now) {
+  font: 620 14px/1 var(--ui);
+  letter-spacing: 0;
+  text-transform: lowercase;
+}
+
+[data-theme='markerboard'] .tray .scrubber label {
+  --cap: #6c7682;
+  --pen-body: #2a3038;
+  --pen-text: #f1f3f5;
+}
+
+[data-theme='markerboard'] .tray .scrubber label.on {
+  --cap: #3f86cf;
+  --pen-body: #86c1ff;
+  --pen-text: #10151b;
+}
+
+/* Sticks of chalk on the ledge. */
+[data-theme='blackboard'] .tray .scrubber {
+  gap: 16px;
+}
+
+[data-theme='blackboard'] .tray .scrubber label {
+  height: 26px;
+  padding: 0 14px;
+  border-radius: 4px 7px 7px 4px;
+  background: linear-gradient(#fffdf6, #e9e4d6 60%, #c9c3b3);
+  --pen-text: #2a2620;
+}
+
+[data-theme='blackboard'] .tray .scrubber label.on {
+  background: linear-gradient(#ffeb9c, #ffdc62 60%, #dcb53d);
+}
+
+/* What changed, with Undo as the eraser: felt under a grip. */
+.tray .notice {
+  position: static;
+  flex: 1 1 0;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font-size: 14px;
+}
+
+.tray .notice > span {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.tray .notice .text-btn {
+  flex: none;
+  height: 36px;
+  padding: 0 16px 10px;
+  border-radius: 5px;
+  background: linear-gradient(#3b4452 0 68%, #7d8895 68%);
+  box-shadow: 0 2px 4px rgb(var(--shade-rgb) / 0.35);
+  color: #fff;
+  font: 600 14px/26px var(--ui);
+  text-decoration: none;
+}
+
+.tray .notice .text-btn:hover {
+  background: linear-gradient(#1c2230 0 68%, #7d8895 68%);
+}
+
+[data-theme='markerboard'] .tray .notice .text-btn {
+  background: linear-gradient(#59636f 0 68%, #d9dee3 68%);
+}
+
+[data-theme='markerboard'] .tray .notice .text-btn:hover {
+  background: linear-gradient(#66717e 0 68%, #d9dee3 68%);
+}
+
+[data-theme='blackboard'] .tray .notice .text-btn {
+  background: linear-gradient(#c79a6b 0 68%, #3b3f3e 68%);
+  color: #22160c;
+}
+
+[data-theme='blackboard'] .tray .notice .text-btn:hover {
+  background: linear-gradient(#d8ac7d 0 68%, #3b3f3e 68%);
+}
+
+.board-key {
+  flex: 0 1 auto;
+  max-width: 520px;
+  font-size: 13.5px;
+  line-height: 1.3;
+}
+
+:is(.tray:has(.notice.fresh), .board:has(.drag-hint)) .board-key {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .board-key {
+    display: none;
+  }
+}
+
+/* ---------- Beside the board ---------- */
+
+:root .side {
+  gap: 20px;
+  padding: 8px 20px 20px 16px;
+  border: 0;
+  background: none;
+}
+
+:root .panel-title {
+  margin-bottom: 7px;
+  color: var(--pen-head);
+  font: var(--big-w) 18px/1.1 var(--big);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+[data-theme='blackboard'] .panel-title {
+  font-size: 22px;
+}
+
+:root .panel-title > span:first-child {
+  mask-image: var(--letter-grain, none);
+}
+
+:root .panel-add {
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  font: 560 13px/1.2 var(--ui);
+  letter-spacing: 0;
+}
+
+:root .panel-title .count {
+  font: 600 13px var(--ui);
+}
+
+:root .side small {
+  font-size: 12.5px;
+}
+
+:root :is(.cover th, .cover td) {
+  height: 22px;
+  border: 0;
+  font: 560 13px var(--ui);
+}
+
+:root .cover thead th {
+  padding-bottom: 3px;
+  border-bottom: 2px solid var(--board-line);
+  font-size: 12.5px;
+  letter-spacing: 0;
+}
+
+:root .cover + .hint {
+  margin-top: 6px;
+}
+
+[data-board] .cover tbody th,
+[data-board] .side .cover tbody th small {
+  font: var(--hand-w) 17px/20px var(--hand);
+  color: var(--chalk);
+}
+
+[data-board] .cover td span {
+  min-width: 0;
+  padding: 0 3px;
+  border-radius: 0;
+  background: none;
+  line-height: 17px;
+}
+
+[data-board] .cover td[data-n='1'] span {
+  border-bottom: 2px solid var(--amber);
+  background: none;
+  color: var(--amber-text);
+  font-weight: 700;
+  line-height: 15px;
+}
+
+[data-board] .cover td[data-n='0'] span {
+  min-width: 24px;
+  border: 2px solid var(--red);
+  border-radius: 50% 45% 55% 48%;
+  background: none;
+  color: var(--red-strong-text);
+  font-weight: 750;
+  line-height: 15px;
+}
+
+:root .flags {
+  gap: 3px;
+}
+
+:root .board .flags li {
+  position: relative;
+  padding: 0 0 0 16px;
+  background: none;
+  color: var(--chalk);
+  font: var(--hand-w) 17px/21px var(--hand);
+}
+
+:root .board .flags li::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--amber);
+}
+
+:root .board .flags li[data-severity='critical'] {
+  color: var(--red-strong-text);
+}
+
+:root .board .flags li[data-severity='critical']::before {
+  background: var(--red);
+}
+
+:root .flags li .icon {
+  display: none;
+}
+
+:root .row-btn,
+:root .target-row .row-btn,
+:root .target-row .row-btn.placed {
+  grid-template-columns: 31px minmax(0, 1fr) auto auto;
+  gap: 8px;
+  margin: 0;
+  padding: 3px 4px;
+  border: 0;
+}
+
+:root .row-btn:hover {
+  background: var(--tint);
+}
+
+:root .row-btn.left {
+  filter: none;
+  opacity: 1;
+}
+
+:root .row-btn.left .row-name {
+  color: var(--chalk-3);
+}
+
+:root .row-name {
+  font-size: 18px;
+  line-height: 19px;
+}
+
+:root .row-name small {
+  font: 500 12.5px/16px var(--ui);
+}
+
+:root .row-btn > .icon {
+  display: none;
+}
+
+/* The ability is the magnet before the name; what else it held follows the name. */
+:root .row-fig {
+  display: contents;
+}
+
+:root .row-abl {
+  --mag: var(--mag-grey);
+  --mag-edge: var(--mag-grey-edge);
+  order: -1;
+  width: 31px;
+  height: 31px;
+}
+
+:root .target-row .row-abl,
+:root .drag-ghost.target-row .row-abl {
+  --mag: var(--mag-target);
+  --mag-edge: var(--mag-target-edge);
+  --mag-text: var(--mag-target-text);
+}
+
+:root .row-fig small {
+  font: 560 12.5px var(--ui);
+  color: var(--chalk-2);
+}
+
+:root .row-btn .contract {
+  font: 560 12.5px/16px var(--ui);
+  letter-spacing: 0;
+}
+
+:root .detail-head h2 {
+  color: var(--pen-head);
+  font: var(--big-w) 23px/1.1 var(--big);
+  letter-spacing: 0;
+}
+
+[data-theme='blackboard'] .detail-head h2 {
+  font-size: 28px;
+}
+
+:root .detail h3 {
+  color: var(--pen-head);
+  font: var(--big-w) 16px/1.1 var(--big);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+[data-theme='blackboard'] .detail h3 {
+  font-size: 20px;
+}
+
+:root .facts {
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+:root .facts dt {
+  font-size: 12.5px;
+}
+
+:root .tips {
+  margin: 4px 0 10px;
+  background: var(--panel);
+}
+
+/* ---------- The list ---------- */
+
+:root .depth-list {
+  min-height: calc(100vh - var(--bar-h, 0px) - 142px);
+}
+
+:root .dl-cols {
+  font: 620 12.5px var(--ui);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+:root .dl-group {
+  background: var(--panel);
+}
+
+:root .dl-head {
+  align-items: center;
+  color: var(--pen-head);
+  font: var(--big-w) 17px/1.2 var(--big);
+  letter-spacing: 0;
+}
+
+[data-theme='blackboard'] .dl-head {
+  font-size: 21px;
+}
+
+:root .dl-head .twin {
+  color: inherit;
+  font-weight: 400;
+}
+
+:root .dl-head :is(.depth, .fit) {
+  font-size: 13px;
+}
+
+:root .dl-row {
+  background: none;
+  color: var(--chalk-2);
+  font: 540 14px/1.2 var(--ui);
+}
+
+:root .dl-row + .dl-row {
+  border-color: var(--hair, var(--line));
+}
+
+:root :is(.dl-row:hover, .dl-row.selected) {
+  background: var(--tint);
+}
+
+:root .dl-row:is(.left, .away) {
+  filter: none;
+  opacity: 1;
+}
+
+:root .dl-row.left .nm {
+  text-decoration: line-through;
+}
+
+:root .dl-row:is(.left, .away) .nm {
+  color: var(--chalk-3);
+}
+
+:root .dl-name .nm {
+  font-size: 19px;
+  line-height: 24px;
+  mask-image: var(--letter-grain, none);
+}
+
+:root .dl-name > .icon {
+  display: none;
+}
+
+:root :is(.dl-name .fam, .dl-row .t) {
+  font-size: 12.5px;
+}
+
+:root .dl-row .abl {
+  --mag: var(--mag-blue);
+  --mag-edge: var(--mag-blue-edge);
+  justify-self: end;
+  width: 29px;
+  height: 29px;
+}
+
+:root :is(.dl-row:first-child, .drag-ghost.first) .abl {
+  --mag: var(--mag-red);
+  --mag-edge: var(--mag-red-edge);
+}
+
+:root .dl-row.target .abl {
+  --mag: var(--mag-target);
+  --mag-edge: var(--mag-target-edge);
+  --mag-text: var(--mag-target-text);
+}
+
+:root .dl-row:is(.left, .away) .abl {
+  --mag: var(--mag-grey);
+  --mag-edge: var(--mag-grey-edge);
+  --mag-text: var(--mag-ink);
+}
+
+:root .dl-empty .open {
+  font: var(--hand-w) 17px/22px var(--hand);
+}
+
+:root .dl-empty.gap:first-child .open {
+  color: var(--red-strong-text);
+}
+
+:root .dl-empty.gap:not(:first-child) .open {
+  color: var(--chalk-3);
+}
+
+:root .dl-contract .target-text {
+  font-size: 13px;
+}
+
+:root .depth-list.dragging .dl-empty {
+  outline-color: var(--rule);
+}
+
+/* ---------- On a phone ---------- */
+
+@media (max-width: 760px) {
+  :root .pitch-wrap {
+    gap: 10px;
+    padding: 6px;
+  }
+
+  /* The whole pitch again, not the list of cards: names here, the rest in the sheet under it. */
+  :root .pitch {
+    --need: calc(42px + var(--tiers) * 19px);
+    position: relative;
+    display: block;
+    height: calc(var(--need) / var(--closest));
+    min-height: 0;
+    padding: 0;
+  }
+
+  [data-magnets='each'] .pitch {
+    --need: 78px;
+  }
+
+  :root app-board-lines svg {
+    stroke-width: 2.1;
+  }
+
+  :root .slot {
+    position: absolute;
+    top: calc(var(--y) * 1%);
+    left: calc(var(--x) * 1%);
+    width: min(120px, calc(var(--span, 25) * 1% - 2px));
+    translate: -50% 0;
+    cursor: pointer;
+  }
+
+  :root .slot :is(.add-here, .take-off, .fit, .ts, .fam),
+  :root .slot .chip :is(.age, .pot, .contract) {
+    display: none;
+  }
+
+  /* A tap anywhere picks the position; a hold on a name still picks the player up. */
+  :root .slot :is(.chip, .open) {
+    pointer-events: none;
+  }
+
+  :root .slot-head {
+    padding: 0;
+  }
+
+  /* As wide as what is written, so the lines are only wiped there. */
+  :root .slot .tiers {
+    grid-template-columns: minmax(0, 1fr);
+    width: max-content;
+    max-width: 100%;
+    margin: 0 auto;
+  }
+
+  :root .pitch .tier {
+    display: block;
+    container: none;
+  }
+
+  :root .slot .chip .name:has(.fam) .nm {
+    text-decoration: none;
+  }
+
+  :root .pitch .tier .chip,
+  :root .pitch .empty {
+    min-height: 0;
+  }
+
+  :root .slot .empty .open {
+    justify-content: center;
+    width: 100%;
+    font-size: 16px;
+    line-height: 19px;
+  }
+
+  :root .slot .empty[data-tier='starter'] .open {
+    font-family: var(--hand);
+    font-size: 17px;
+  }
+
+  :root .slot :is(.name, .nm) {
+    justify-content: center;
+  }
+
+  [data-magnets='one'] .slot-head,
+  [data-magnets='one'] .slot-head > .pos-mag {
+    width: 36px;
+  }
+
+  [data-magnets='one'] .slot-head > .pos-mag {
+    height: 36px;
+    font-size: 13.5px;
+    line-height: 12px;
+  }
+
+  [data-magnets='one'] .in-sheet .pos-mag {
+    outline: 3px solid var(--pen-head);
+    outline-offset: 2px;
+  }
+
+  [data-magnets='one'] .slot :is(.tier, .empty) {
+    height: 19px;
+  }
+
+  [data-magnets='one'] .slot .tier .chip {
+    display: flex;
+    justify-content: center;
+    height: 19px;
+  }
+
+  [data-magnets='one'] .slot .chip .abl {
+    display: none;
+  }
+
+  [data-magnets='one'] .slot .chip:not([data-tier='starter']) .nm {
+    margin: 0 0 -5px;
+  }
+
+  [data-magnets='one'] .slot .chip .nm {
+    font-family: var(--hand);
+    font-size: 16px;
+    line-height: 19px;
+  }
+
+  [data-magnets='one'] .slot .chip[data-tier='starter'] .nm {
+    font-size: 18px;
+  }
+
+  [data-magnets='one'] .slot .empty .open::before {
+    display: none;
+  }
+
+  [data-magnets='one'] .slot .chip[data-tier='starter'] .nm {
+    margin: 0;
+  }
+
+  [data-magnets='one'] .tight .chip[data-tier='starter'] .nm {
+    padding: 0 2px;
+    font-size: 15.5px;
+  }
+
+  :root .slot .empty .drop-hint {
+    justify-content: center;
+    width: 100%;
+    font-size: 0;
+  }
+
+  /* Leans in from the edge its position is near, so it stays on the screen. */
+  :root .slot .fate {
+    max-width: 340px;
+    white-space: normal;
+    translate: calc(var(--x) * -1%) 0;
+  }
+
+  /* A finger carries only the name, and on a magnet for each player the magnet. */
+  :root .drag-ghost.tier {
+    width: max-content !important;
+    height: auto !important;
+    min-height: 0;
+    padding: 5px 12px 5px 6px;
+    border-radius: 24px;
+    container: none;
+  }
+
+  :root .drag-ghost.tier .chip {
+    display: flex;
+    gap: 7px;
+    height: auto;
+    padding: 0;
+  }
+
+  :root .drag-ghost.tier .chip :is(.fam, .ts, .age, .pot, .contract),
+  [data-magnets='one'] .drag-ghost.tier .chip .abl,
+  :root .drag-ghost.tier .take-off {
+    display: none;
+  }
+
+  :root .drag-ghost.tier .chip .name {
+    margin: 0;
+  }
+
+  :root .drag-ghost.tier .chip .abl {
+    order: -1;
+    width: 31px;
+    height: 31px;
+    font-size: 13px;
+  }
+
+  [data-magnets='each'] .slot {
+    display: block;
+
+    .slot-head {
+      position: absolute;
+      inset: 0;
+      width: auto;
+      min-height: 0;
+    }
+
+    /* The whole position is the button; the magnet already says who is there. */
+    .pos-mag {
+      width: 100%;
+      height: 100%;
+      padding: 0;
+      border: 0;
+      border-radius: 8px;
+      background: none;
+      color: transparent;
+      mask-image: none;
+    }
+
+    .tiers {
+      position: relative;
+      display: flex;
+      flex-wrap: wrap;
+      width: 100%;
+      justify-content: center;
+      gap: 3px 4px;
+      pointer-events: none;
+    }
+
+    :is(.tier, .empty) {
+      width: 9px;
+      min-height: 9px;
+      height: 9px;
+      container: none;
+      pointer-events: auto;
+    }
+
+    .tier .chip:not([data-tier='starter']) {
+      width: 9px;
+      height: 9px;
+      padding: 0;
+      border-radius: 50%;
+      background: var(--mag);
+    }
+
+    .chip:not([data-tier='starter']) > *,
+    .empty:not([data-tier='starter']) .open {
+      font-size: 0;
+      display: none;
+    }
+
+    .empty:not([data-tier='starter']) {
+      border: 1.5px dashed var(--chalk-3);
+      border-radius: 50%;
+    }
+
+    :is(.tier:has([data-tier='starter']), .empty[data-tier='starter']) {
+      width: 100%;
+      height: 60px;
+      min-height: 60px;
+    }
+
+    .tier .chip[data-tier='starter'] {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: center;
+      padding: 0;
+    }
+
+    .chip[data-tier='starter'] .abl {
+      grid-area: 1 / 1;
+      width: 40px;
+      height: 40px;
+      font-size: 15.5px;
+    }
+
+    .chip[data-tier='starter'] .name {
+      grid-area: 2 / 1;
+      max-width: 100%;
+      margin: 0;
+    }
+
+    .chip[data-tier='starter'] .nm {
+      font-family: var(--hand);
+      font-size: 17px;
+      line-height: 19px;
+    }
+
+    .empty[data-tier='starter'] {
+      --ring: 40px;
+    }
+
+    .empty[data-tier='starter'] :is(.open, .drop-hint) {
+      flex-direction: column;
+      gap: 0;
+      width: 100%;
+    }
+  }
+
+  [data-magnets='each'] .pitch.dragging .slot .empty:not([data-tier='starter']) .drop-hint {
+    display: none;
+  }
+
+  [data-magnets='each'] .in-sheet .chip[data-tier='starter'] .abl,
+  [data-magnets='each'] .in-sheet .empty[data-tier='starter'] .open::before {
+    outline: 3px solid var(--pen-head);
+    outline-offset: 2px;
+  }
+
+  /* ---------- The position in full ---------- */
+
+  :root .depth-list {
+    min-height: 0;
+  }
+
+  :root .board-sheet {
+    margin: 0 6px;
+  }
+
+  :root .board-sheet .dl-head {
+    min-height: 46px;
+    padding: 12px 88px 8px 12px;
+    font-size: 18px;
+  }
+
+  [data-theme='blackboard'] .board-sheet .dl-head {
+    font-size: 22px;
+  }
+
+  :root .board-sheet .add-here {
+    top: 6px;
+    right: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    width: auto;
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--edge);
+    background: var(--field);
+    color: var(--chalk);
+    font: 560 14px var(--ui);
+  }
+
+  :root .board-sheet .add-here::after {
+    content: 'Add';
+  }
+
+  :root .board-sheet .dl-row {
+    grid-template-columns: 34px auto auto auto minmax(0, 1fr) 104px;
+    gap: 0 5px;
+    min-height: 52px;
+    padding: 4px 4px 4px 12px;
+    font-size: 13px;
+  }
+
+  :root .board-sheet .dl-row > .t {
+    display: none;
+  }
+
+  :root .board-sheet .dl-row .abl {
+    grid-area: 1 / 1 / 3 / 2;
+    justify-self: start;
+    width: 34px;
+    height: 34px;
+    font-size: 14px;
+  }
+
+  :root .board-sheet .dl-name {
+    grid-area: 1 / 2 / 2 / 6;
+    justify-self: start;
+    max-width: 100%;
+    padding: 0;
+    align-self: end;
+  }
+
+  :root .board-sheet .dl-row > :is(.num:not(.abl), .dl-contract) {
+    display: block;
+    grid-row: 2;
+    align-self: start;
+    font-weight: 540;
+    line-height: 17px;
+  }
+
+  :root .board-sheet .dl-row > .num:not(.abl, .pot)::before {
+    content: 'Age ';
+  }
+
+  :root .board-sheet .dl-row > .pot::before {
+    content: '· potential ';
+  }
+
+  :root .board-sheet .dl-row > .dl-contract::before {
+    content: '· ';
+  }
+
+  :root .board-sheet .dl-actions {
+    grid-area: 1 / 6 / 3 / 7;
+  }
+
+  :root .board-sheet .dl-empty .open {
+    grid-area: 1 / 1 / 3 / -1;
+  }
+
+  :root .board-sheet .dl-empty .drop-hint {
+    grid-area: 1 / 1 / 3 / -1;
+  }
+
+  [data-board] .controls .field.inline:first-child select {
+    max-width: none;
+    font-size: 21px;
+  }
+
+  /* The formation and the view first, then the buttons. */
+  :root .controls .field.inline:first-child {
+    order: -2;
+    flex: 1 1 200px;
+  }
+
+  :root .controls .view-switch {
+    order: -1;
+  }
+
+  :root .controls .field.inline:not(:first-child) {
+    flex: 0 1 auto;
+    padding: 0;
+  }
+
+  :root .controls .field.inline:not(:first-child) > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  :root .controls .autosave {
+    margin-left: auto;
+  }
+
+  [data-theme='blackboard'] .controls .field.inline:first-child select {
+    font-size: 25px;
+  }
+
+  /* The formation is the title, as on a wide screen, so help moves in beside the seasons. */
+  :root .board > .topbar > .title {
+    flex: none;
+    order: 1;
+  }
+
+  :root .board > .topbar h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  :root .board > .topbar > .scrubber {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  :root .board > .topbar > .flag-strip {
+    order: 2;
+  }
+
+  :root .topbar > .scrubber {
+    background: var(--field);
+    box-shadow: 0 0 0 1px var(--edge);
+  }
+
+  :root .topbar > .scrubber label {
+    background: none;
+  }
+
+  :root .topbar > .scrubber label.on {
+    background: var(--chalk);
+    color: var(--ink);
+  }
+
+  :root .topbar > .scrubber .season {
+    font: 560 14px/1.2 var(--ui);
+  }
+
+  :root .flag-strip {
+    background: var(--panel);
+  }
+
+  :root .flag-strip-title {
+    color: var(--pen-head);
+    font: var(--big-w) 17px/1.1 var(--big);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  :root .flag-strip-counts span {
+    font: 600 12.5px/1 var(--ui);
+    letter-spacing: 0;
+  }
+
+  :root .side {
+    padding: 14px 16px;
+  }
+}

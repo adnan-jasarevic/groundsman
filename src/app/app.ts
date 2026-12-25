@@ -6,6 +6,7 @@ import { HelpStore } from './help/help-store';
 import { PlayerEditor } from './players/player-editor';
 import { SaveSwitcher } from './saves/save-switcher';
 import { lastBackupText } from './state/backup';
+import { ThemeBar } from './settings/theme-bar';
 import { PlanStore } from './state/plan-store';
 import { SaveLibrary } from './state/save-library';
 import { COMING_SOON } from './ui/coming-soon';
@@ -15,7 +16,7 @@ import { ReloadNotice } from './ui/reload-notice';
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, SaveSwitcher, PlayerEditor, HelpPanel, ReloadNotice],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, SaveSwitcher, PlayerEditor, HelpPanel, ReloadNotice, ThemeBar],
   templateUrl: './app.html',
 })
 export class App {

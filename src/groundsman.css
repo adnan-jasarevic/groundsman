@@ -1,0 +1,685 @@
+/*
+ * Groundsman's own: the shirts, the painted pitch, and where its type needs less room than a board's.
+ * Colours are the first thing in styles.css. data-shirts="one", "each" or "text"; data-mow="stripes" or "checks".
+ */
+[data-shirts] {
+  /* The shirts: starter, cover, target, everyone else, and the position. Named after the magnets they stand in for. */
+  --mag-red: #ffdb3d;
+  --mag-red-edge: #1d2a35;
+  --mag-blue: #8fc7f7;
+  --mag-blue-edge: #1c4a78;
+  --mag-target: #ffb1d8;
+  --mag-target-edge: #7d2358;
+  --mag-target-text: #16202a;
+  --mag-grey: #c9d3da;
+  --mag-grey-edge: #46545f;
+  --mag-ink: #16202a;
+
+  --tint: rgb(var(--chalk-rgb) / 7%);
+  --land: #0f4524;
+  --around: 142px;
+  --w-abl: 21px;
+  --w-age: 16px;
+  --w-pot: 38px;
+  --w-con: 35px;
+  --name: 14.5px;
+  --start: 16px;
+
+  /* One drawing, 64 by 56: the body, its trim and a fold of shadow. A keeper has long sleeves and gloves. */
+  --shirt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 56'%3E%3Cpath d='M22 4.5C26 9 38 9 42 4.5L50 7.5C54 9.3 56 12.5 58 16.5L63 28 53 32.5 49 25C48.6 34 48.8 43 49.5 52.5 38 55 26 55 14.5 52.5 15.200 43 15.400 34 15 25L11 32.500 1 28 6 16.500C8 12.500 10 9.300 14 7.500Z'/%3E%3C/svg%3E");
+  --trim: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 56'%3E%3Cpath d='M22 4.5C26 9 38 9 42 4.5L44.2 5.3C39.5 12.2 24.5 12.2 19.8 5.3ZM1 28 2.3 25 12.5 29.6 11 32.5ZM63 28 61.7 25 51.5 29.6 53 32.5Z'/%3E%3C/svg%3E");
+  --fold: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 56'%3E%3Cpath fill='%230b1a24' fill-opacity='.13' d='M49 25C48.6 34 48.8 43 49.5 52.5 46.5 53.2 44 53.6 41 54 44.5 45 45 34 43.5 24 46 21 47.5 16 47.8 11.5 49.3 15 49.8 20 49 25ZM15 25C16 19.5 15.8 14 14.2 10.5 13.9 15 13.5 19 12.3 27.500L11 32.5Z'/%3E%3C/svg%3E");
+  --seam: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 56'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1.8' stroke-dasharray='4.5 3' d='M22 4.500C26 9 38 9 42 4.500L50 7.500C54 9.300 56 12.500 58 16.500L63 28 53 32.500 49 25C48.600 34 48.800 43 49.500 52.500 38 55 26 55 14.500 52.500 15.200 43 15.400 34 15 25L11 32.500 1 28 6 16.500C8 12.500 10 9.300 14 7.500Z'/%3E%3C/svg%3E");
+}
+
+[data-shirts] .gk {
+  --shirt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 56'%3E%3Cpath d='M22 4.5C26 9 38 9 42 4.5L50 7.5C49.5 14 49 20 49 25 48.6 34 48.8 43 49.5 52.5 38 55 26 55 14.5 52.5 15.2 43 15.4 34 15 25 15 20 14.5 14 14 7.500Z'/%3E%3C/svg%3E");
+  --trim: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 56'%3E%3Cpath d='M22 4.5C26 9 38 9 42 4.5L44.2 5.3C39.5 12.2 24.5 12.2 19.8 5.3ZM50 7.5C54.5 9.3 56.5 13 57.8 18.500L63 48.5C61.5 51 57 52 55 49.5L48 24ZM14 7.5C9.500 9.3 7.5 13 6.2 18.5L1 48.5C2.5 51 7 52 9 49.500L16 24Z'/%3E%3C/svg%3E");
+  /* Dark sleeves, white gloves. */
+  --sleeves: linear-gradient(#24313d 76%, #f4f7f5 0);
+}
+
+/* ---------- Shirts ---------- */
+
+[data-shirts='one'] .pos-mag,
+[data-shirts='each'] .tier .abl,
+[data-shirts]:not([data-shirts='text']) :is(.row-abl, .dl-row .abl, .ab, .crest),
+.tp[data-shirts]:not([data-shirts='text']) .tp-mag {
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  place-items: center;
+  align-content: center;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--wide, 36px);
+  height: auto;
+  aspect-ratio: 64 / 56;
+  padding: 2px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 1.5px 1.5px rgb(4 16 10 / 45%));
+  color: var(--mag-text, var(--mag-ink));
+  font: 700 13px/1 var(--cond);
+  letter-spacing: 0;
+  text-shadow: none;
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background:
+      var(--fold) center / 100% 100% no-repeat,
+      var(--mag, var(--mag-grey));
+    mask: var(--shirt) center / 100% 100% no-repeat;
+  }
+
+  &::after {
+    background: var(--sleeves, var(--mag-edge, var(--mag-grey-edge)));
+    mask-image: var(--trim);
+  }
+}
+
+[data-shirts] [data-drag]:hover :is(.abl, .row-abl),
+[data-shirts] .drag-ghost :is(.abl, .row-abl) {
+  box-shadow: none;
+}
+
+[data-shirts='one'] .slot-head > .pos-mag,
+[data-shirts]:not([data-shirts='text']) .crest {
+  --mag: #fff;
+  --mag-edge: #22703f;
+}
+
+[data-shirts='text'] .crest {
+  background: var(--turf-a);
+}
+
+[data-shirts] .ab[data-rank='start'] {
+  --mag: var(--mag-red);
+  --mag-edge: var(--mag-red-edge);
+}
+
+[data-shirts] .ab[data-rank='cover'] {
+  --mag: var(--mag-blue);
+  --mag-edge: var(--mag-blue-edge);
+}
+
+[data-shirts] .sl-t .ab {
+  --mag: var(--mag-target);
+  --mag-edge: var(--mag-target-edge);
+}
+
+/* Without shirts the ability is a plain figure. */
+[data-shirts='text'] :is(.row-abl, .dl-row .abl) {
+  display: block;
+  width: auto;
+  height: auto;
+  background: none;
+  box-shadow: none;
+  color: var(--chalk);
+  font: 700 15px/1.2 var(--cond);
+}
+
+/* ---------- One shirt for each position ---------- */
+
+[data-shirts='one'] .slot-head,
+[data-shirts='one'] .slot-head > .pos-mag {
+  --wide: 54px;
+  width: 54px;
+  height: auto;
+  font: 700 15px/13px var(--cond);
+}
+
+[data-shirts='one'] .pos-mag small {
+  font: 700 12.5px/12px var(--cond);
+}
+
+[data-shirts='one'] .no-starter .pos-mag {
+  --mag: #9c1a27;
+  --mag-edge: #ffc3bc;
+  color: #fff;
+}
+
+[data-shirts='one'][data-magnets] .slot.no-starter .slot-head .pos-mag::after {
+  background: var(--mag-edge);
+  mask-image: var(--seam);
+}
+
+[data-shirts='one'] .slot > .add-here {
+  left: calc(50% + 28px);
+}
+
+[data-magnets='one'][data-shirts] .slot .fit {
+  left: 60px;
+}
+
+[data-shirts='one'] .pitch {
+  --need: calc(60px + var(--tiers) * 24px);
+}
+
+/* ---------- Text only ---------- */
+
+[data-shirts='text'] .slot-head {
+  width: max-content;
+}
+
+[data-shirts='text'] .slot-head > .pos-mag {
+  display: block;
+  width: auto;
+  height: auto;
+  border-radius: 4px;
+  background: none;
+  box-shadow: none;
+  color: var(--pen-head);
+  font: 700 21px/27px var(--big);
+}
+
+[data-shirts='text'] .pos-mag small {
+  font: inherit;
+}
+
+[data-shirts='text'] .pos-mag small::before {
+  content: ' (';
+}
+
+[data-shirts='text'] .pos-mag small::after {
+  content: ')';
+}
+
+[data-shirts='text'] .slot > .add-here {
+  top: 1px;
+  left: calc(50% + 46px);
+}
+
+[data-magnets='one'][data-shirts='text'] .slot .fit {
+  top: 5px;
+  left: calc(100% + 8px);
+}
+
+/* ---------- Open places ---------- */
+
+[data-shirts] .slot .empty .open {
+  color: var(--chalk-2);
+  font: 540 13.5px/20px var(--ui);
+}
+
+[data-shirts] .slot .empty .open:hover {
+  color: #fff;
+}
+
+[data-shirts] .slot .empty :is(.open, .drop-hint)::before {
+  width: 11px;
+  height: 11px;
+  border: 0;
+  border-radius: 0;
+}
+
+/* The shirt that would hang there, in outline. */
+[data-shirts='each'] .slot .empty :is(.open, .drop-hint)::before {
+  width: var(--wide, 42px);
+  height: auto;
+  aspect-ratio: 64 / 56;
+  background: currentcolor;
+  mask:
+    var(--seam) center / 100% 100% no-repeat,
+    linear-gradient(#000, #000) center / 11px 1.5px no-repeat,
+    linear-gradient(#000, #000) center / 1.5px 11px no-repeat;
+}
+
+/* Missing altogether: red, like every other problem. */
+[data-shirts] .slot .empty[data-tier='starter'] .open {
+  width: max-content;
+  padding: 0 9px 0 7px;
+  border-radius: 4px;
+  background: var(--red-fill);
+  color: #fff;
+  font: 680 13.5px/21px var(--ui);
+}
+
+[data-shirts='each'] .slot .empty[data-tier='starter'] .open {
+  padding: 0;
+  background: none;
+  color: #ffdcd8;
+
+  &::before {
+    background:
+      linear-gradient(#fff, #fff) center / 15px 2px no-repeat,
+      linear-gradient(#fff, #fff) center / 2px 15px no-repeat,
+      #b01e2c;
+    mask: var(--shirt) center / 100% 100% no-repeat;
+  }
+}
+
+/* ---------- The painted pitch ---------- */
+
+[data-shirts] app-board-lines svg {
+  stroke: #e6f1e6;
+  stroke-width: 2.5;
+  stroke-linecap: butt;
+}
+
+[data-shirts] app-board-lines .net {
+  stroke-width: 1;
+  opacity: 0.45;
+}
+
+[data-shirts] .pitch-wrap {
+  gap: 6px;
+  padding: 8px 4px 8px 16px;
+  /* The width at which cover moves beside the starter follows from this: 940px here. */
+  font-size: 12.65px;
+}
+
+[data-shirts] .pitch-wrap > * {
+  font-size: 14px;
+}
+
+/* Brighter than on the page around it, to be read on grass. */
+[data-shirts] .pitch {
+  --chalk-2: #e6efe9;
+  --chalk-3: #dfe9e2;
+  --amber-text: #ffe6a8;
+}
+
+@media (min-width: 761px) {
+  /* The letters are narrow, so columns only drop out of a row that is narrower still: 218px and 172px. */
+  [data-shirts] :is(.slot, .tier) {
+    font-size: 13px;
+  }
+
+  /* A name is never cut off: "Acc" gives way first (it is in the details too), then long names get smaller. */
+  [data-shirts] .tier .chip .name {
+    flex-wrap: wrap;
+    height: 22px;
+    overflow: hidden;
+  }
+
+  [data-shirts] .tier .chip .nm {
+    --fit: calc((100cqi - var(--taken)) / (var(--len) * 0.47));
+    max-width: 100%;
+    font: 600 clamp(12.5px, var(--fit), var(--name)) / 22px var(--hand);
+  }
+
+  /* Very long names take two lines where even the smallest letters are too wide. */
+  [data-shirts] .tier .chip.long .name {
+    align-items: center;
+    height: auto;
+    max-height: 28px;
+  }
+
+  [data-shirts] .tier .chip.long .fam {
+    display: none;
+  }
+
+  [data-magnets='one'][data-shirts] .tier .chip.long .nm {
+    text-align: left;
+  }
+
+  [data-shirts] .tier .chip.long .nm {
+    margin: 0;
+    padding: 0;
+    line-height: 12px;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  [data-shirts] .tier .chip[data-tier='starter'] .nm {
+    margin: 0;
+    padding: 0 0 5px;
+    font-size: clamp(12.5px, var(--fit), var(--start));
+    font-weight: 700;
+  }
+
+  [data-shirts] .chip .fam {
+    color: var(--chalk-2);
+    font-family: var(--cond);
+  }
+
+  [data-shirts] .tier .chip :is(.age, .pot, .contract, .abl) {
+    font-family: var(--cond);
+  }
+
+  [data-shirts='each'] .tier .chip .contract {
+    margin-left: -1px;
+  }
+
+  [data-magnets='one'][data-shirts] .tier {
+    --taken: 146px;
+  }
+
+  @container card (max-width: 16.786em) {
+    [data-magnets='one'][data-shirts] .tier .chip {
+      --taken: 106px;
+    }
+  }
+
+  @container card (max-width: 13.215em) {
+    [data-magnets='one'][data-shirts] .tier .chip {
+      --taken: 79px;
+    }
+  }
+
+  [data-shirts='each'] .tier .chip[data-tier] .abl {
+    width: var(--wide);
+    height: auto;
+  }
+
+  [data-shirts='each'] {
+    --lead: 90px;
+
+    .tier {
+      --taken: 58px;
+    }
+
+    .tier .chip,
+    .tier .chip[data-tier='starter'] {
+      column-gap: 4px;
+    }
+
+    .tier .chip:not([data-tier='starter']) {
+      --wide: 35px;
+      grid-template-columns: 35px auto auto minmax(0, 1fr);
+    }
+
+    .tier .chip:not([data-tier='starter']) .name {
+      height: 19px;
+      margin-right: 18px;
+    }
+
+    .tier .chip:not([data-tier='starter']) .nm {
+      line-height: 19px;
+    }
+
+    .chip[data-tier='starter'] {
+      --wide: 56px;
+      grid-template-columns: 56px auto auto minmax(0, 1fr);
+    }
+
+    .tier:has([data-tier='starter']) {
+      --taken: 82px;
+    }
+
+    .tier .chip[data-tier='starter'] .abl {
+      font-size: 17px;
+    }
+
+    .slot .empty {
+      --ring: 37px;
+    }
+
+    .slot .empty[data-tier='starter'] {
+      --wide: 56px;
+    }
+
+    .take-off {
+      width: 18px;
+    }
+  }
+
+  /* The narrowest cards, five beside each other. */
+  @container card (max-width: 11em) {
+    [data-magnets='one'][data-shirts] .tier .chip {
+      --taken: 62px;
+      grid-template-columns: minmax(0, 1fr) 19px 23px 14px;
+      column-gap: 2px;
+    }
+
+    [data-magnets='one'][data-shirts] .tier .contract {
+      padding: 0 1px;
+    }
+
+    [data-magnets='one'][data-shirts] .take-off {
+      width: 15px;
+    }
+
+    [data-shirts='text'] .slot-head > .pos-mag {
+      font-size: 16.5px;
+    }
+
+    [data-shirts='text'] .slot > .add-here {
+      left: calc(50% + 32px);
+    }
+
+    [data-shirts='each'] .tight .tier .chip:not([data-tier='starter']) {
+      --wide: 32px;
+      grid-template-columns: 32px auto auto minmax(0, 1fr);
+      column-gap: 2px;
+    }
+
+    [data-shirts='each'] .tight .tier .chip[data-tier='starter'] {
+      --taken: 61px;
+      --wide: 42px;
+      grid-template-columns: 42px auto auto minmax(0, 1fr);
+      column-gap: 2px;
+    }
+
+    [data-shirts='each'] .tight .tier .chip[data-tier='starter'] .abl {
+      font-size: 14px;
+    }
+
+    [data-shirts='each'] .tight .chip .pot::before {
+      margin-right: 2px;
+    }
+
+    [data-shirts='each'] .tight .chip .pot::after {
+      margin-left: 2px;
+    }
+
+    [data-shirts='each'] .tight .tier .chip .contract {
+      padding: 0 1px;
+      margin-left: 0;
+    }
+  }
+
+  @container board (min-width: 74.285em) {
+    [data-shirts='each'] .pitch:not(:has(.slot.tight)) .tiers > .tier:first-child .take-off {
+      top: 15px;
+    }
+
+    [data-shirts='each'] .pitch:not(:has(.slot.tight)) .tier:has([data-tier='starter']) {
+      --taken: 0px;
+    }
+  }
+}
+
+/* ---------- Around the pitch ---------- */
+
+[data-shirts] .scrubber label {
+  align-content: center;
+}
+
+.shirt-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+  font-size: 13px;
+  color: var(--chalk-3);
+}
+
+.shirt-key span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--chalk-2);
+}
+
+.shirt-key span::before {
+  content: '';
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  background: var(--mag-red);
+}
+
+.shirt-key [data-pen='cover']::before {
+  background: var(--mag-blue);
+}
+
+.shirt-key [data-pen='target']::before {
+  background: var(--mag-target);
+}
+
+[data-shirts] .panel-title,
+[data-shirts] .dl-head,
+[data-shirts] .detail h3 {
+  font-size: 15.5px;
+}
+
+[data-shirts] .board .flags li {
+  font: 540 13.5px/18px var(--ui);
+}
+
+[data-shirts] .board .flags li::before {
+  top: 5px;
+  border-radius: 2px;
+}
+
+[data-shirts] .row-name {
+  font-size: 14.5px;
+  line-height: 17px;
+}
+
+[data-shirts] .dl-name .nm {
+  font-size: 15.5px;
+}
+
+[data-shirts] .dl-empty .open {
+  font-size: 14px;
+}
+
+@media (max-width: 760px) {
+  [data-shirts] .slot .tier .chip .nm {
+    max-width: none;
+    font-size: clamp(12.5px, 100cqi / (var(--len) * 0.5), 16px);
+  }
+
+  [data-shirts] .slot .tier .chip[data-tier='starter'] .nm {
+    font-size: clamp(12.5px, 100cqi / (var(--len) * 0.5), 17px);
+  }
+
+  [data-shirts] .pitch .chip.long .nm {
+    overflow: visible;
+    letter-spacing: -0.03em;
+  }
+
+  [data-shirts] .pitch-wrap {
+    padding: 6px;
+  }
+
+  [data-shirts] app-board-lines svg {
+    stroke-width: 1.8;
+  }
+
+  [data-shirts='one'] .slot-head,
+  [data-shirts='one'] .slot-head > .pos-mag {
+    width: 46px;
+    font: 700 13.5px/12px var(--cond);
+  }
+
+  /* Round the shirt that is open below, not round its box. */
+  [data-shirts='one'] .in-sheet .pos-mag,
+  [data-shirts='each'] .in-sheet .chip[data-tier='starter'] .abl {
+    outline: 0;
+    filter: drop-shadow(2px 0 #0c141b) drop-shadow(-2px 0 #0c141b) drop-shadow(0 2px #ffdf4a)
+      drop-shadow(0 -2px #ffdf4a) drop-shadow(2px 0 #ffdf4a) drop-shadow(-2px 0 #ffdf4a);
+  }
+
+  [data-shirts='text'] .in-sheet .pos-mag {
+    outline-offset: 0;
+  }
+
+  [data-shirts='text'] .slot-head > .pos-mag {
+    font-size: 18px;
+  }
+
+  [data-shirts='text'] .tight .slot-head > .pos-mag,
+  [data-shirts='text'] .slot.tight .slot-head > .pos-mag {
+    font-size: 14px;
+  }
+}
+
+/* The pitch gets the whole width sooner than on a board, with the panels under it. */
+@media (min-width: 1101px) and (max-width: 1240px) {
+  [data-shirts] .bench-dock {
+    display: flex;
+  }
+
+  [data-shirts] .drag-hint {
+    bottom: 76px;
+  }
+
+  [data-shirts] .work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-shirts] .side {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    align-items: start;
+  }
+}
+
+@media (min-width: 761px) and (max-width: 1100px) {
+  /* Four seasons beside the menu, without scrolling sideways. */
+  [data-shirts] .tl-wrap {
+    padding-inline: 12px;
+  }
+
+  [data-shirts] .tl-grid {
+    min-width: 0;
+  }
+
+  [data-shirts] .tl-grid :is(th, td) {
+    padding-inline: 5px;
+  }
+
+  [data-shirts] .tl-grid .tl-pos {
+    width: 104px;
+  }
+
+  [data-shirts] .tl-cell {
+    padding-inline: 4px;
+  }
+
+  [data-shirts] .tl-line {
+    grid-template-columns: 9px minmax(0, 1fr) 16px 20px auto;
+    gap: 3px;
+    font-size: 14px;
+  }
+
+  [data-shirts] .tl-nm {
+    white-space: normal;
+  }
+
+  [data-shirts] .tl-yr {
+    padding: 0 3px;
+    font-size: 13px;
+  }
+}
+
+[data-shirts] .spot:not(.on) {
+  color: var(--chalk);
+}
+
+/* ---------- The menu ---------- */
+
+[data-shirts] :is(.rail-backup, .field.inline > span) {
+  font-size: 12.5px;
+}
+
+[data-shirts] .rail .wordmark {
+  font: 700 18px/1 var(--big);
+}
+
+/* Seen from a board, the preview keeps its own type. */
+.tp[data-theme='groundsman'] .tp-pitch {
+  --hand: var(--cond);
+  --big: 'Instrument Wide', 'Instrument Sans', system-ui, sans-serif;
+}

@@ -1,9 +1,10 @@
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
   ElementRef,
   inject,
@@ -35,11 +36,13 @@ import { isGap, openText, playersOf } from '../domain/tiers';
 import { HelpButton } from '../help/help-button';
 import { MAX_TIERS, MIN_TIERS, PlanStore, tierName } from '../state/plan-store';
 import { SaveLibrary } from '../state/save-library';
+import { ThemeStore } from '../state/theme';
 import { Icon, IconName } from '../ui/icon';
 import { potentialText, rating } from '../ui/figures';
 import { ReloadNotice } from '../ui/reload-notice';
 import { FormationEditor } from '../formations/formation-editor';
 import { AddToPosition } from './add-to-position';
+import { BoardLines } from './board-lines';
 import { PlanDrag, PlanDragState, PlanDrop } from './plan-drag';
 import { PlayerChip, STATUS_ICON } from './player-chip';
 import { PlayerDetail } from './player-detail';
@@ -63,15 +66,16 @@ interface TierRow {
 }
 
 const BENCH = 'bench';
-/** A card's header and column headings, in px. */
-const CARD_HEAD = 51;
+const PHONE = '(max-width: 760px)';
 const TIPS_KEY = 'groundsman.depthTips';
 
 @Component({
   selector: 'app-depth-chart',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    NgTemplateOutlet,
     PlanDrag,
+    BoardLines,
     PlayerChip,
     PlayerDetail,
     Icon,
@@ -86,11 +90,17 @@ const TIPS_KEY = 'groundsman.depthTips';
     class: 'page',
     '(window:keydown)': 'altHeld.set($event.altKey)',
     '(window:keyup)': 'altHeld.set($event.altKey)',
+    '(click)': 'tap($event)',
   },
 })
 export class DepthChart {
   protected readonly store = inject(PlanStore);
   protected readonly library = inject(SaveLibrary);
+  private readonly themes = inject(ThemeStore);
+  /** One magnet or shirt per position, or one per player. */
+  protected readonly magnets = this.themes.magnets;
+  /** A tactics board rather than grass. */
+  protected readonly board = computed(() => this.themes.theme().board);
   protected readonly presets = computed(() => this.store.formations().filter((f) => !f.custom));
   protected readonly customs = computed(() => this.store.formations().filter((f) => f.custom));
   protected readonly tierChoices = Array.from({ length: MAX_TIERS - MIN_TIERS + 1 }, (_, i) => MIN_TIERS + i);
@@ -136,7 +146,9 @@ export class DepthChart {
   /** Takes a player off one position, and moves focus to the position's add button since theirs is gone. */
   protected takeOff(p: Player, slotId: string): void {
     this.store.move(p.id, slotId, null, 0);
-    this.host.nativeElement.querySelector<HTMLElement>(`[data-drop="${slotId}"] .add-here`)?.focus();
+    // On a phone the position is there twice; the one in the sheet is the one with buttons.
+    const add = this.host.nativeElement.querySelectorAll<HTMLElement>(`[data-drop="${slotId}"] .add-here`);
+    [...add].at(-1)?.focus();
   }
 
   /** Transfer status as a tag in the list, while it applies: in the save's current season. */
@@ -184,6 +196,70 @@ export class DepthChart {
     // The dragged copy lives outside this component, so mark the page for its plus badge.
     const root = inject(DOCUMENT).documentElement;
     effect(() => root.classList.toggle('drag-copy', this.copying()));
+    const phone = inject(DOCUMENT).defaultView?.matchMedia?.(PHONE);
+    if (phone) {
+      const update = () => this.phone.set(phone.matches);
+      update();
+      phone.addEventListener('change', update);
+      inject(DestroyRef).onDestroy(() => phone.removeEventListener('change', update));
+    }
+  }
+
+  /** On a phone the pitch only shows names, and the sheet under it holds one position in full. */
+  protected readonly phone = signal(false);
+  /** Beside a board on a wider screen, the seasons and Undo lie in a tray at its foot. */
+  protected readonly tray = computed(() => this.board() && !this.phone());
+  private readonly sheetId = signal<string | null>(null);
+  /** The position in that sheet: the one tapped last, or the first. */
+  protected readonly sheetSlot = computed(() => {
+    if (!this.phone() || this.view() !== 'pitch') return null;
+    const slots = this.orderedSlots();
+    return slots.find((slot) => slot.id === this.sheetId()) ?? slots[0];
+  });
+
+  /** Tapping anywhere on a position, on a phone, opens it in the sheet. */
+  protected tap(event: Event): void {
+    if (!this.phone()) return;
+    const id = (event.target as Element).closest<HTMLElement>('.slot')?.dataset['drop'];
+    if (!id) return;
+    this.sheetId.set(id);
+    afterNextRender(
+      () => this.host.nativeElement.querySelector('.board-sheet')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }),
+      { injector: this.injector },
+    );
+  }
+
+  /** A position as it fits on a magnet or a shirt: "AM" over "L", "D" over "CL". */
+  protected boardCode(slot: FormationSlot): { main: string; side: string } {
+    const [main, place = ''] = POSITION_LABEL[slot.position].replace(')', '').split(' (');
+    const twin = this.twin(slot);
+    const side = SIDE_SHORT[twin] ?? twin;
+    if (!side) return { main, side: main === 'ST' ? '' : place };
+    return { main, side: place === 'C' && main !== 'ST' && side.length === 1 && side !== 'C' ? `C${side}` : side };
+  }
+
+  /** An open tier, where the plus beside it already says it can be filled. */
+  protected boardOpen(tier: number): string {
+    if (tier === 0) return openText(0);
+    const text = this.phone() ? 'open' : tierName(tier);
+    return this.board() ? text : text[0].toUpperCase() + text.slice(1);
+  }
+
+  /** What the lines behind the positions have to be drawn again for. */
+  protected readonly boardLayout = computed(() => {
+    const { shirts, pitchLettering } = this.themes.look();
+    return [this.store.formationId(), this.store.tiers(), this.board(), this.magnets(), shirts, pitchLettering, this.phone()].join();
+  });
+
+  /** The headings are shirts: one per position, or on a phone the starter's. */
+  protected readonly underShirts = computed(() => {
+    const { shirts } = this.themes.look();
+    return !this.board() && (shirts === 'one' || (shirts === 'each' && this.phone()));
+  });
+
+  /** Drawn in a keeper's shirt. */
+  protected keeps(p: Player): boolean {
+    return !!p.positions.GK;
   }
 
   /** How the depth chart works, shown until the user has read it once. */
@@ -255,10 +331,7 @@ export class DepthChart {
     [...this.store.formation().slots].sort((a, b) => a.y - b.y || a.x - b.x),
   );
 
-  /** Tall enough that the deepest card still clears the one below it, wherever two rows are closest. */
-  protected readonly pitchMin = computed(() =>
-    Math.round((CARD_HEAD + this.store.tiers() * 28 + 4) / closestRows(this.store.formation())),
-  );
+  protected readonly closest = computed(() => closestRows(this.store.formation()));
 
   /** Edit the current custom formation, or start a new one from the current preset. */
   protected editFormation(): void {
@@ -273,8 +346,7 @@ export class DepthChart {
       const players = this.players(slot);
       return {
         id: slot.id,
-        label: POSITION_LABEL[slot.position],
-        twin: this.twin(slot),
+        code: this.boardCode(slot),
         counts: this.store
           .seasons()
           .map((season) => players.filter((p) => contractState(p, season, style, this.store.baseSeason()) !== 'left').length),
@@ -324,7 +396,8 @@ export class DepthChart {
     });
   }
 
-  protected openText = openText;
+  /** Values handed to a template have no type of their own. */
+  protected readonly asSlot = (slot: FormationSlot) => slot;
   protected tierName = tierName;
 
   /** "left" / "right" / "centre" for twin positions, shown on the phone list. */

@@ -62,4 +62,11 @@ In development builds, the app opens on a sample squad based on Manchester Unite
 
 ## Credits
 
-The app uses the [Barlow](https://github.com/jpt/barlow) and Barlow Condensed typefaces by Jeremy Tribby, self-hosted from `public/fonts` under the SIL Open Font License 1.1. The licence text is in `public/fonts/OFL.txt`.
+The app uses the [Instrument Sans](https://github.com/Instrument/instrument-sans) typeface by the Instrument Sans Project Authors, self-hosted from `public/fonts` under the SIL Open Font License 1.1 (`instrument-sans-OFL.txt`).
+
+The Tactics Board, Old School and Under the Lights themes use these typefaces, also self-hosted from `public/fonts`:
+
+- [Permanent Marker](https://fonts.google.com/specimen/Permanent+Marker) by Font Diner, under the Apache License 2.0 (`permanent-marker-LICENSE.txt`)
+- [Caveat Brush](https://fonts.google.com/specimen/Caveat+Brush) by Impallari Type, under the SIL Open Font License 1.1 (`caveat-brush-OFL.txt`)
+- [Patrick Hand](https://fonts.google.com/specimen/Patrick+Hand) by Patrick Wagesreiter, under the SIL Open Font License 1.1 (`patrick-hand-OFL.txt`)
+- [Hanken Grotesk](https://github.com/marcologous/hanken-grotesk) by the Hanken Grotesk Project Authors, under the SIL Open Font License 1.1 (`hanken-grotesk-OFL.txt`)

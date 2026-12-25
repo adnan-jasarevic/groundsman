@@ -2,6 +2,18 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0 were numbered afterwards from the project's history.
 
+## 0.11.0 - 2026-12-25
+
+- Groundsman has a new look: a freshly mown and marked pitch, football shirts, and clearer type and colours on every screen.
+- Its shirts can be 1 per position with the names below it, 1 per player, or left out for text only. The grass can be mown in stripes or checks.
+- On a phone, the depth chart is a whole pitch with the names on it. Tap a position to see it in full underneath.
+- Every position keeps its lines in the same order: name, ability, age, potential and contract. Names are never cut off on the pitch.
+- On phones the squad table fits the screen, and the save menu no longer runs off its edge.
+- Settings, behind the gear, has themes. Besides Groundsman there are Tactics Board, with marker pens on white, Old School, with chalk on slate, and Under the Lights, with bright markers on black.
+- Those three draw the depth chart with magnets: 1 per position with the names below it, or 1 per player.
+- On those three, names on the pitch and the lettering in the rest of the app can each be Handwritten or Plain, which is easier to read.
+- Picking a theme tries it on every screen first. It is kept in this browser once you choose to use it.
+
 ## 0.10.0 - 2026-12-25
 
 - A tier can be left open above others, such as no starter but a backup and a 3rd choice: drop a player on a lower open tier, or pick that tier under Move. Adding a player fills the open tier first, and a position without a starter is flagged.

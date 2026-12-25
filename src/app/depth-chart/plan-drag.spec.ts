@@ -43,6 +43,25 @@ describe('placeAt', () => {
     expect(placeAt(zones, 50, 87, backup)).toEqual(backup);
     expect(placeAt(zones, 50, 92, backup)).toEqual({ zone: 'st', index: 2 });
   });
+
+  it('gives the nearest magnet when a position lays them side by side', () => {
+    // The starter on the left, two covers one above the other on the right.
+    const magnets: Zone[] = [
+      {
+        id: 'st',
+        box: box(0, 0, 260, 120),
+        places: [box(0, 24, 112, 94), box(116, 24, 144, 42), box(116, 76, 144, 42)],
+      },
+    ];
+    expect(placeAt(magnets, 50, 100, null)).toEqual({ zone: 'st', index: 0 });
+    expect(placeAt(magnets, 180, 40, null)).toEqual({ zone: 'st', index: 1 });
+    expect(placeAt(magnets, 180, 100, null)).toEqual({ zone: 'st', index: 2 });
+    expect(placeAt(magnets, 180, 5, null)).toEqual({ zone: 'st', index: 1 });
+    // Just past the starter's edge it still holds; further on the cover takes over.
+    const starter = { zone: 'st', index: 0 };
+    expect(placeAt(magnets, 115, 40, starter)).toEqual(starter);
+    expect(placeAt(magnets, 125, 40, starter)).toEqual({ zone: 'st', index: 1 });
+  });
 });
 
 @Component({
