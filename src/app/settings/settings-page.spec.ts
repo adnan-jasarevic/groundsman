@@ -4,7 +4,7 @@ import { FICTIONAL_SAVE } from '../../testing/fictional-save';
 import { App } from '../app';
 import { routes } from '../app.routes';
 import { SAVE } from '../state/plan-store';
-import { DEFAULT_THEME, THEME_KEY, THEMES, ThemeId } from '../state/theme';
+import { DEFAULT_THEME, LEAVERS_KEY, THEME_KEY, THEMES, ThemeId } from '../state/theme';
 
 describe('Settings', () => {
   const root = document.documentElement;
@@ -167,6 +167,20 @@ describe('Settings', () => {
     expect(localStorage.getItem('groundsman.mow')).toBe('checks');
     await choose(app, 'theme', 'whiteboard');
     expect([radios('shirts'), radios('mow')]).toEqual([0, 0]);
+  });
+
+  it('stores how players who have left are shown at once, for every theme', async () => {
+    const app = await open();
+    const checked = () =>
+      app.el.querySelector<HTMLInputElement>('input[name="leavers"]:checked')!.value;
+    expect(checked()).toBe('grey');
+    await choose(app, 'leavers', 'hidden');
+    expect(localStorage.getItem(LEAVERS_KEY)).toBe('hidden');
+    expect(app.el.querySelector('.try-text')).toBeNull();
+    for (const t of THEMES) {
+      await choose(app, 'theme', t.id);
+      expect(checked(), t.id).toBe('hidden');
+    }
   });
 
   it('keeps the theme and the magnets once they are used', async () => {

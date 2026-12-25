@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, ViewEncapsulation } from '@angular/core';
 import { HelpButton } from '../help/help-button';
-import { Look, Theme, ThemeId, THEMES, ThemeStore } from '../state/theme';
+import { Leavers, Look, Theme, ThemeId, THEMES, ThemeStore } from '../state/theme';
 import { ThemePreview } from './theme-preview';
 
 /** Something to choose under a theme, stored and written on the page by its id. */
@@ -32,6 +32,10 @@ const LETTERING = [
 export class SettingsPage {
   protected readonly themes = inject(ThemeStore);
   protected readonly all = THEMES;
+  protected readonly leavers: { id: Leavers; name: string }[] = [
+    { id: 'grey', name: 'Greyed out' },
+    { id: 'hidden', name: 'Hidden' },
+  ];
   private readonly boardChoices: Choice[] = [
     { id: 'magnets', name: 'Magnets', options: PER },
     {

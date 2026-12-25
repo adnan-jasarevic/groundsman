@@ -355,6 +355,23 @@ describe('Tutorial', () => {
       expect(stored()).toBe(before);
     });
 
+    it('hides players who have left as the user does, and puts that back', async () => {
+      await withSave('/season-timeline');
+      const themes = TestBed.inject(ThemeStore);
+      themes.setLeavers('hidden');
+      const before = stored();
+      await play('season-timeline');
+      expect(themes.leavers()).toBe('hidden');
+      expect(el.querySelector('.tl-out')).toBeNull();
+      themes.setLeavers('grey');
+      await fixture.whenStable();
+      expect(el.querySelector('.tl-out')).not.toBeNull();
+      button('Skip')!.click();
+      await closed('/season-timeline');
+      expect(themes.leavers()).toBe('hidden');
+      expect(stored()).toBe(before);
+    });
+
     it('takes nothing typed on a screen into the tutorial, or out of it', async () => {
       await withSave('/squad');
       const search = () => el.querySelector<HTMLInputElement>('.squad-tools input')!;

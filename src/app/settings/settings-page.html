@@ -59,9 +59,31 @@
       </div>
     </fieldset>
 
+    <fieldset class="set-group">
+      <legend>Players who have left</legend>
+      <p class="set-lead" id="leavers-about">
+        Hidden leaves an empty place on the depth chart and season timeline once they’re gone. Your
+        lineups stay the same.
+      </p>
+      <div class="view-switch">
+        @for (o of leavers; track o.id) {
+          <label [class.on]="themes.leavers() === o.id">
+            <input
+              type="radio"
+              name="leavers"
+              [value]="o.id"
+              [checked]="themes.leavers() === o.id"
+              (change)="themes.setLeavers(o.id)"
+              aria-describedby="leavers-about"
+            />{{ o.name }}
+          </label>
+        }
+      </div>
+    </fieldset>
+
     <p class="set-note">
-      The theme is kept in this browser and is the same for all your saves. Backups don't include
-      it.
+      Settings are kept in this browser and are the same for all your saves. Backups don't include
+      them.
     </p>
   </div>
 </div>

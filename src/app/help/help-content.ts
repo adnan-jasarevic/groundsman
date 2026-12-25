@@ -92,7 +92,8 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
           'Without a mouse, select a player and use Move here or Also cover in their details.',
           'On a phone the pitch shows the names. Hold one for a moment to drag that player, or tap a position to see it in full under the pitch.',
           'Switch between Pitch and List at the top. The list shows each position in depth order with more detail, and its arrow buttons move a player up or down, or to the bench. It suits phones best.',
-          'Pick a season along the top to see the plan as it stands then. Players whose contracts have ended drop off, and so do transfer-listed players and those agreed to leave once this season is over.',
+          'Pick a season along the top to see the plan as it stands then. Players whose contracts have ended no longer count, and neither do transfer-listed players and those agreed to leave once this season is over. They are greyed out, or hidden if you choose that in Settings.',
+          'A hidden player’s place looks empty, but your lineup still has them there for the seasons before. If you put someone in it, the hidden player moves down a tier or drops out, and the message names them.',
           'Players out on loan stay on their cards but don’t count as cover this season. They are back the season after.',
           'A small mark beside a name shows the transfer status this season: an arrow out for transfer listed or leaving, two arrows for loan listed or out on loan, a plus for a new signing. Select the player for the full status.',
           'Until you change a formation’s lineup yourself, it follows the squad: players you add take the places they fit. After that, new players start on the bench.',
@@ -211,7 +212,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
         heading: 'How to read it',
         points: [
           'Positions run down the side and seasons across the top. Each cell lists who is left to play there, in the order of your depth chart, with any tier you left open above them.',
-          'Players drop off once their contracts end, and their ages go up each season.',
+          'Players drop off once their contracts end, and Out names them. If Settings hides players who have left, their tier is open instead, without a name. Ages go up each season.',
           'Not in the plan lists players who have no place in the formation.',
           'The plan comes from your depth chart. Change the formation, the lineup or the order there.',
           'On a phone each season shows a count. Tap a row for the names.',
@@ -351,7 +352,20 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
           'On those boards, Pitch lettering and Other lettering can each be Handwritten or Plain, which is easier to read. You can keep the pitch handwritten and everything else plain.',
           'Groundsman and the boards each keep their own choices when you switch between them.',
           'A theme changes how things look, never your squad or your lineups.',
-          'The theme is kept in this browser and is the same for all your saves. Backups do not include it.',
+        ],
+      },
+      {
+        heading: 'Players who have left',
+        points: [
+          'Greyed out keeps players on the depth chart in the seasons after they leave, marked Left. The season timeline names them after Out.',
+          'Hidden shows their place as empty on both screens, and leaves them off the bench. Everyone below stays on their own tier.',
+          'This changes only what you see, in the seasons after a player leaves. The players keep their places in your lineups. Players out on loan are always shown.',
+        ],
+      },
+      {
+        heading: 'Where it is kept',
+        text: [
+          'Settings are kept in this browser and are the same for all your saves. Backups do not include them.',
         ],
       },
     ],

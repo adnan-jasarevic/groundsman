@@ -181,6 +181,8 @@ export class DepthChart implements OnDestroy {
 
   /** Alt (Option) is down: a drop does the opposite of the Drag adds cover switch. */
   protected readonly altHeld = signal(false);
+  /** Without the players hidden in the season shown. */
+  protected readonly bench = computed(() => this.store.bench().filter((p) => !this.store.hides(p)));
   /** The drag in progress, kept up to date by the drag directive. */
   protected readonly drag = signal<PlanDragState | null>(null);
   protected readonly dragged = computed(() => this.store.byId().get(this.drag()?.id ?? '') ?? null);
@@ -298,10 +300,12 @@ export class DepthChart implements OnDestroy {
     // Only a tier this drop leaves open, not one that was open already.
     const opened = ids.findIndex((id, i) => isGap(id) && !(i < current.length && isGap(current[i])));
     if (opened >= 0) start += ` · leaves no ${tierName(opened)}`;
+    const moved = this.store.hiddenMoves(current, ids);
+    if (moved) start += ` · ${moved}`;
     const pushed = pushedId ? this.store.byId().get(pushedId) : undefined;
     if (!pushed) return start;
     const elsewhere = Object.entries(this.store.plan().slots).some(([id, ids]) => id !== zone && ids.includes(pushed.id));
-    return `${start} · ${shortName(pushed)} ${elsewhere ? 'out of this position' : pushed.target ? 'off the plan' : 'to the bench'}`;
+    return `${start} · ${this.store.nameOf(pushed)} ${elsewhere ? 'out of this position' : pushed.target ? 'off the plan' : 'to the bench'}`;
   }
 
   /** How well the dragged player knows a position: a hint on its card, never a limit. */
@@ -393,12 +397,13 @@ export class DepthChart implements OnDestroy {
     return playersOf(this.store.plan().slots[slot.id] ?? []).map((id) => this.store.byId().get(id)!);
   }
 
-  /** A card's rows, one per tier: how it is, or while a drag is over it, how it would look after the drop. */
+  /** A card's rows, one per tier, open where the player is hidden this season: how it is, or while a drag is over it, how it would look after the drop. */
   protected rows(slot: FormationSlot): TierRow[] {
     const landing = this.landing();
     const ids = landing?.slotId === slot.id ? landing.ids : (this.store.plan().slots[slot.id] ?? []);
     return Array.from({ length: Math.max(this.store.tiers(), ids.length) }, (_, tier) => {
-      const player = this.store.byId().get(ids[tier]) ?? null;
+      const known = this.store.byId().get(ids[tier]);
+      const player = known && !this.store.hides(known) ? known : null;
       return { tier, player, key: player?.id ?? `open-${tier}` };
     });
   }

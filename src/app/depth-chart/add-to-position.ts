@@ -13,7 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { Familiarity, FAMILIARITY_LABEL, Player, POSITION_LABEL } from '../domain/models';
-import { ageAt, familiarityFor, isAgeing, shortName } from '../domain/projection';
+import { ageAt, familiarityFor, isAgeing } from '../domain/projection';
 import { PlanStore, tierName } from '../state/plan-store';
 import { potentialText, rating } from '../ui/figures';
 import { fold } from '../ui/fold';
@@ -105,9 +105,7 @@ interface Candidate {
             @if (!groups()[0].rows.length && !groups()[1].rows.length) {
               <p class="none">
                 {{
-                  query().trim()
-                    ? 'Nobody by that name is left to add.'
-                    : 'Everyone you have is already in this position.'
+                  query().trim() ? 'Nobody by that name is left to add.' : 'Nobody is left to add.'
                 }}
               </p>
             }
@@ -268,12 +266,13 @@ export class AddToPosition {
     if (!slot) return '';
     const current = this.store.plan().slots[slot.id] ?? [];
     const tier = this.store.addingTier() ?? this.store.nextTier(slot.id);
-    const text = `Goes in as ${tierName(tier)}. Anyone already in the plan keeps their other place too.`;
     // The new player's id only has to differ from everyone on the card.
-    const { pushed } = this.store.placeIn(current, 'new', tier);
+    const { ids, pushed } = this.store.placeIn(current, 'new', tier);
+    const moved = this.store.hiddenMoves(current, ids);
+    const text = `Goes in as ${tierName(tier)}. ${moved && `${moved}. `}Anyone already in the plan keeps their other place too.`;
     const out = pushed && this.store.byId().get(pushed);
     return out
-      ? `All ${this.store.tiers()} tiers are taken, so ${shortName(out)} drops out. ${text}`
+      ? `All ${this.store.tiers()} tiers are taken, so ${this.store.nameOf(out)} drops out. ${text}`
       : text;
   });
 
@@ -287,7 +286,7 @@ export class AddToPosition {
     const here = new Set(this.store.plan().slots[slot.id] ?? []);
     const query = plain(this.query());
     const rows = [...this.store.byId().values()]
-      .filter((p) => !here.has(p.id) && plain(p.name).includes(query))
+      .filter((p) => !here.has(p.id) && !this.store.hides(p) && plain(p.name).includes(query))
       .map((p) => this.candidate(p, familiarityFor(p, slot.position)))
       .sort(
         (a, b) =>
