@@ -1,15 +1,17 @@
 {
   "name": "groundsman",
-  "version": "0.12.0",
+  "version": "0.9.0",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
+    "postbuild": "node -e \"fs.copyFileSync('dist/groundsman/3rdpartylicenses.txt', 'dist/groundsman/browser/3rdpartylicenses.txt')\"",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "lint": "ng lint"
   },
   "private": true,
+  "license": "UNLICENSED",
   "packageManager": "npm@11.20.0",
   "dependencies": {
     "@angular/common": "^22.3.0",

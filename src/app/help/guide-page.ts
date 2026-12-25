@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { version } from '../../../package.json';
 import { GUIDE } from './help-content';
 import { HelpTopicBody } from './help-topic';
@@ -8,7 +9,7 @@ import { TutorialList } from '../tutorial/tutorial-list';
 @Component({
   selector: 'app-guide-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HelpTopicBody, TutorialList],
+  imports: [RouterLink, HelpTopicBody, TutorialList],
   template: `<div class="guide">
     <header class="topbar">
       <h1>Guide</h1>
@@ -49,7 +50,10 @@ import { TutorialList } from '../tutorial/tutorial-list';
         <p class="guide-note">
           Groundsman is an unofficial fan project. It is not affiliated with or endorsed by Sports
           Interactive or SEGA.
-          <span>Version {{ version }}</span>
+          <span
+            >Version {{ version }}
+            <a class="text-btn" routerLink="/guide/versions">Version history</a></span
+          >
         </p>
       </div>
     </div>

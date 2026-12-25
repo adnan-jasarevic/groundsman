@@ -55,5 +55,10 @@ export const routes: Routes = [
     loadComponent: () => import('./help/guide-page').then((m) => m.GuidePage),
     title: 'Guide · Groundsman',
   },
+  {
+    path: 'guide/versions',
+    loadComponent: () => import('./whats-new/versions-page').then((m) => m.VersionsPage),
+    title: 'Version history · Groundsman',
+  },
   { path: '**', redirectTo: '' },
 ];

@@ -72,4 +72,6 @@
 } @error {
   @if (tutorial.playing()) { <app-reload-notice (dismissed)="tutorial.playing.set(null)" /> }
 }
+<!-- After an update. If it can't load it stays quiet, and tries again when the app is next opened. -->
+@defer (when whatsNew.due()) { <app-whats-new-window /> } @error {}
 @if (missing.url(); as url) { <app-reload-notice [url]="url" (dismissed)="missing.url.set(null)" /> }
