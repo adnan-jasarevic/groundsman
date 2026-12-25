@@ -1,3 +1,12 @@
+import {
+  firstLineup,
+  isExtraLineup,
+  isObject,
+  isPlan,
+  LineupSet,
+  readExtraPlans,
+  readSets,
+} from '../domain/lineups';
 import { DepthPlan, SaveFile } from '../domain/models';
 import { allItems, getItem, removeItem, setItem } from './browser-storage';
 
@@ -6,6 +15,19 @@ import { allItems, getItem, removeItem, setItem } from './browser-storage';
 export interface StoredPlans {
   formationId: string;
   tiers: number;
+  /** By lineup id, which for a formation's first lineup is the formation's own id. */
+  plans: Record<string, DepthPlan>;
+  /** By formation id. Absent for a formation with just its first lineup. */
+  lineups?: Record<string, LineupSet>;
+}
+
+/**
+ * The lineups added next to the first ones. They have a key of their own
+ * because a tab still running a version without them rewrites the plans key
+ * with only what it knows, and never touches this one.
+ */
+interface StoredLineups {
+  sets: Record<string, LineupSet>;
   plans: Record<string, DepthPlan>;
 }
 
@@ -22,6 +44,7 @@ const LIBRARY_KEY = 'groundsman.library';
 const LEGACY_SAVE_KEY = 'groundsman.save';
 const saveKey = (id: string) => `groundsman.save.${id}`;
 const plansKey = (id: string) => `groundsman.plans.${id}`;
+const lineupsKey = (id: string) => `groundsman.lineups.${id}`;
 
 const EMPTY: Library = { activeId: null, ids: [], lastBackup: null };
 
@@ -82,12 +105,55 @@ export function writeSave(save: SaveFile): boolean {
 }
 
 export function readPlans(id: string): StoredPlans | null {
-  const plans = read<unknown>(plansKey(id));
-  return isPlans(plans) ? plans : null;
+  const stored = read<unknown>(plansKey(id));
+  if (!isPlans(stored)) return null;
+  const { sets, plans } = readLineups(id);
+  if (!Object.keys(sets).length) return stored;
+  return { ...stored, plans: { ...stored.plans, ...plans }, lineups: sets };
 }
 
-export function writePlans(id: string, plans: StoredPlans): boolean {
-  return write(plansKey(id), plans);
+/**
+ * Stores a save's plans. `known` holds the lineups this tab has had open; any
+ * others in storage were added in another tab since, and are kept.
+ */
+export function writePlans(id: string, plans: StoredPlans, known?: ReadonlySet<string>): boolean {
+  const { lineups = {}, ...rest } = plans;
+  const all = Object.entries(plans.plans);
+  const first = Object.fromEntries(all.filter(([key]) => !isExtraLineup(key)));
+  const own = { sets: lineups, plans: Object.fromEntries(all.filter(([k]) => isExtraLineup(k))) };
+  const extra =
+    known && getItem(plansKey(id)) !== null ? withUnknown(own, readLineups(id), known) : own;
+  let ok = true;
+  if (Object.keys(extra.sets).length) ok = write(lineupsKey(id), extra);
+  else removeItem(lineupsKey(id));
+  return write(plansKey(id), { ...rest, plans: first }) && ok;
+}
+
+function readLineups(id: string): StoredLineups {
+  const stored = read<Partial<StoredLineups>>(lineupsKey(id));
+  const sets = readSets(stored?.sets);
+  return { sets, plans: readExtraPlans(stored?.plans, sets) };
+}
+
+function withUnknown(
+  own: StoredLineups,
+  stored: StoredLineups,
+  known: ReadonlySet<string>,
+): StoredLineups {
+  const sets = { ...own.sets };
+  const plans = { ...own.plans };
+  for (const [formationId, set] of Object.entries(stored.sets)) {
+    const added = set.list.filter((l) => isExtraLineup(l.id) && !known.has(l.id));
+    if (!added.length) continue;
+    const first = set.list.filter((l) => l.id === formationId);
+    const mine = sets[formationId] ?? {
+      ...firstLineup(formationId),
+      ...(first[0] && { list: first }),
+    };
+    sets[formationId] = { ...mine, list: [...mine.list, ...added] };
+    for (const { id } of added) if (stored.plans[id]) plans[id] = stored.plans[id];
+  }
+  return { sets, plans };
 }
 
 /** Whether stored or restored plans have the shape the planner relies on. */
@@ -97,24 +163,15 @@ export function isPlans(value: unknown): value is StoredPlans {
     typeof value['formationId'] === 'string' &&
     typeof value['tiers'] === 'number' &&
     isObject(value['plans']) &&
-    Object.values(value['plans']).every(
-      (plan) =>
-        isObject(plan) &&
-        isObject(plan['slots']) &&
-        Object.values(plan['slots']).every(
-          (ids) => Array.isArray(ids) && ids.every((id) => typeof id === 'string'),
-        ),
-    )
+    // Extra lineups are checked one by one, so a bad one doesn't take the others with it.
+    Object.entries(value['plans']).every(([id, plan]) => isExtraLineup(id) || isPlan(plan))
   );
-}
-
-export function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 export function removeSave(id: string): void {
   removeItem(saveKey(id));
   removeItem(plansKey(id));
+  removeItem(lineupsKey(id));
 }
 
 /** Rough size of Groundsman's data in this browser, in bytes (UTF-16, two per character). */

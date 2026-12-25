@@ -6,6 +6,9 @@
     </div>
     <p class="tl-plan">
       From your <a routerLink="/depth-chart">depth chart</a>: <b>{{ store.formation().name }}</b>,
+      @if (store.lineupName(); as lineup) {
+        <b>{{ lineup }}</b>,
+      }
       {{ store.tiers() }} tiers
     </p>
     <ul class="tl-legend" aria-label="Key">

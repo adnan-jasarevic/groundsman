@@ -1,5 +1,6 @@
+import { isExtraLineup, isObject, readExtraPlans, readSets } from '../domain/lineups';
 import { SaveFile } from '../domain/models';
-import { isObject, isPlans, newSaveId, StoredPlans } from './save-storage';
+import { isPlans, newSaveId, StoredPlans } from './save-storage';
 
 /** One save with its depth charts, as it travels in a backup file. */
 export interface BackupEntry {
@@ -10,7 +11,8 @@ export interface BackupEntry {
 export interface BackupFile {
   app: 'groundsman';
   kind: 'backup';
-  version: 1;
+  /** 2 when a save has several lineups, so a version that would drop them says to reload instead. */
+  version: 1 | 2;
   exportedAt: string;
   saves: BackupEntry[];
 }
@@ -24,7 +26,8 @@ export function localDate(now = new Date()): string {
 }
 
 export function makeBackup(saves: BackupEntry[], now = new Date()): BackupFile {
-  return { app: 'groundsman', kind: 'backup', version: 1, exportedAt: now.toISOString(), saves };
+  const version = saves.some((s) => s.plans?.lineups) ? 2 : 1;
+  return { app: 'groundsman', kind: 'backup', version, exportedAt: now.toISOString(), saves };
 }
 
 /** "groundsman-backup-2026-11-25.json", or "groundsman-harju-athletic-2026-11-25.json" for one save. */
@@ -52,7 +55,7 @@ export function parseBackup(text: string): BackupEntry[] {
   if (!isObject(data) || data['app'] !== 'groundsman' || data['kind'] !== 'backup') {
     throw new BackupError(NOT_A_BACKUP);
   }
-  if (typeof data['version'] !== 'number' || data['version'] > 1) {
+  if (typeof data['version'] !== 'number' || data['version'] > 2) {
     throw new BackupError(
       'This backup was made by a newer Groundsman. Reload the page and try again.',
     );
@@ -67,7 +70,7 @@ export function parseBackup(text: string): BackupEntry[] {
     const save = entry['save'];
     return {
       save: { ...save, name: save.name || save.club, dataNote: save.dataNote ?? '' },
-      plans: isPlans(entry['plans']) ? entry['plans'] : null,
+      plans: isPlans(entry['plans']) ? tidyLineups(entry['plans']) : null,
     };
   });
 }
@@ -171,6 +174,14 @@ function isRuleSet(value: unknown): boolean {
     ) &&
     typeof value['freeClubOnly'] === 'boolean'
   );
+}
+
+/** The plans with only the lineups that can be read; the formations' first plans stay as they are. */
+function tidyLineups({ lineups, ...stored }: StoredPlans): StoredPlans {
+  const sets = readSets(lineups);
+  const first = Object.entries(stored.plans).filter(([id]) => !isExtraLineup(id));
+  const plans = { ...Object.fromEntries(first), ...readExtraPlans(stored.plans, sets) };
+  return { ...stored, plans, ...(Object.keys(sets).length ? { lineups: sets } : {}) };
 }
 
 /** "Never backed up", "Backed up today", "Last backup yesterday", "Last backup 12 days ago". */

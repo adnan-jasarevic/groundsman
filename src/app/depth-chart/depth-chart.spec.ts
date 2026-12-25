@@ -152,6 +152,19 @@ describe('Depth chart position cards', () => {
       expect(row.querySelector('.dl-state')!.textContent).toBe('Gone');
     });
 
+    it('shows ability and potential as stars, with the figures', async () => {
+      const ranged = store.save().players.find((p) => p.name === 'Ben Hughes')!;
+      store.savePlayer({ ...ranged, potential: 3.5, potentialMax: 4 });
+      const { el } = await openList();
+      const row = el.querySelector('section.dl-group[aria-label="AM (R)"]')!;
+      const hughes = [...row.querySelectorAll('.dl-row')][1];
+      const text = (selector: string) =>
+        [...hughes.querySelectorAll(`app-stars ${selector}`)].map((s) => s.textContent);
+      expect(text('.fig')).toEqual(['2.5', '3.5–4.0']);
+      expect(text('.sr-only')).toEqual(['Ability 2.5', 'Potential 3.5 to 4.0']);
+      expect(hughes.querySelector('.abl')).toBeNull();
+    });
+
     it('reorders with the up and down buttons and benches with the bench button', async () => {
       const { el, fixture } = await openList();
       const [first, second] = store.plan().slots['st'];
@@ -288,6 +301,74 @@ describe('Depth chart position cards', () => {
     it('remembers the cover switch', () => {
       store.setCoverMode(false);
       expect(localStorage.getItem('groundsman.dragAddsCover')).toBe('off');
+    });
+  });
+
+  describe('lineup menu', () => {
+    async function openMenu() {
+      const opened = await open();
+      const { el, fixture } = opened;
+      const button = el.querySelector<HTMLButtonElement>('.lu-open')!;
+      const click = async (selector: string) => {
+        el.querySelector<HTMLElement>(selector)!.click();
+        await fixture.whenStable();
+      };
+      await click('.lu-open');
+      return { ...opened, button, click };
+    }
+
+    it('adds a lineup, names it on the button, and switches back', async () => {
+      const { el, fixture, button, click } = await openMenu();
+      expect(button.textContent).toContain('Lineups');
+      expect(button.getAttribute('aria-expanded')).toBe('true');
+      expect(el.querySelector('.lu-panel')!.textContent).not.toContain('Delete');
+
+      await click('.lu-new');
+      const input = el.querySelector<HTMLInputElement>('#lu-name')!;
+      expect(input.value).toBe('Lineup 2');
+      input.value = '  Cup   team ';
+      input.dispatchEvent(new Event('input'));
+      el.querySelector('.lu-form')!.dispatchEvent(new Event('submit'));
+      await fixture.whenStable();
+      expect(el.querySelector('.lu-panel')).toBeNull();
+      expect(el.querySelector('.lu-open b')!.textContent).toBe('Cup team');
+
+      await click('.lu-open');
+      const rows = [...el.querySelectorAll<HTMLButtonElement>('.switch-save')].filter((b) =>
+        b.closest('.lu-panel'),
+      );
+      expect(rows.map((b) => b.getAttribute('aria-current'))).toEqual([null, 'true']);
+      rows[0].click();
+      await fixture.whenStable();
+      expect(store.lineup().name).toBe('First choice');
+      expect(store.notice()).toBe('Switched to First choice');
+    });
+
+    it('refuses a name the formation already has, and an empty one', async () => {
+      store.addLineup('Cup team', 'empty');
+      const { el, fixture, click } = await openMenu();
+      await click('.lu-rename');
+      const input = el.querySelector<HTMLInputElement>('#lu-name')!;
+      for (const [name, problem] of [
+        ['first choice', 'already has a first choice'],
+        [' ', 'Give the lineup a name'],
+      ]) {
+        input.value = name;
+        input.dispatchEvent(new Event('input'));
+        el.querySelector('.lu-form')!.dispatchEvent(new Event('submit'));
+        await fixture.whenStable();
+        expect(el.querySelector('#lu-problem')!.textContent).toContain(problem);
+      }
+      expect(store.lineup().name).toBe('Cup team');
+    });
+
+    it('closes on Escape', async () => {
+      const { el, fixture } = await openMenu();
+      el.querySelector('.lu-new')!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+      await fixture.whenStable();
+      expect(el.querySelector('.lu-panel')).toBeNull();
     });
   });
 });

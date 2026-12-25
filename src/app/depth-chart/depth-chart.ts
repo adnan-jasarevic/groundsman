@@ -41,9 +41,11 @@ import { ThemeStore } from '../state/theme';
 import { Icon, IconName } from '../ui/icon';
 import { potentialText, rating } from '../ui/figures';
 import { ReloadNotice } from '../ui/reload-notice';
+import { Stars } from '../ui/stars';
 import { FormationEditor } from '../formations/formation-editor';
 import { AddToPosition } from './add-to-position';
 import { BoardLines } from './board-lines';
+import { LineupMenu } from './lineup-menu';
 import { PlanDrag, PlanDragState, PlanDrop } from './plan-drag';
 import { PlayerChip, STATUS_ICON } from './player-chip';
 import { PlayerDetail } from './player-detail';
@@ -77,6 +79,8 @@ const TIPS_KEY = 'groundsman.depthTips';
     FormationEditor,
     AddToPosition,
     ReloadNotice,
+    LineupMenu,
+    Stars,
   ],
   templateUrl: './depth-chart.html',
   host: {
@@ -236,7 +240,7 @@ export class DepthChart {
   /** What the lines behind the positions have to be drawn again for. */
   protected readonly boardLayout = computed(() => {
     const { shirts, pitchLettering, cover } = this.themes.look();
-    return [this.store.formationId(), this.store.tiers(), this.board(), this.magnets(), shirts, pitchLettering, cover, this.phone()].join();
+    return [this.store.formationId(), this.deepest(), this.board(), this.magnets(), shirts, pitchLettering, cover, this.phone()].join();
   });
 
   /** The headings are shirts: one per position, or on a phone the starter's. */
@@ -317,6 +321,11 @@ export class DepthChart {
   /** Slots in reading order: attack to goal, left to right. Used by the phone list. */
   protected readonly orderedSlots = computed(() =>
     [...this.store.formation().slots].sort((a, b) => a.y - b.y || a.x - b.x),
+  );
+
+  /** How many tiers the pitch needs room for: a lineup made at a greater depth keeps its extra ones. */
+  protected readonly deepest = computed(() =>
+    Math.max(this.store.tiers(), ...Object.values(this.store.plan().slots).map((ids) => ids.length)),
   );
 
   protected readonly closest = computed(() => closestRows(this.store.formation()));
