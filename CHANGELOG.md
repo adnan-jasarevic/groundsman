@@ -2,6 +2,13 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0 were numbered afterwards from the project's history.
 
+## 0.9.2 - 2026-12-25
+
+- A formation can have several lineups, such as a first choice and a cup team. Add, rename, delete and switch between them under Lineups on the depth chart. The one you have now becomes First choice.
+- The depth chart's list shows ability and potential as stars, with the figure beside them. The uncertain part of a potential range is only outlined, and a missing rating says Unknown.
+- On phones, the list shows potential too.
+- Editing a custom formation can be undone when it moves players to the bench.
+
 ## 0.9.1 - 2026-12-25
 
 - On phones, cover players are shown by name when you use 1 shirt or magnet per player, and you can drag them on the pitch.
