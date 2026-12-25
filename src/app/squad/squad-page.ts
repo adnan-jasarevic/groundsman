@@ -85,10 +85,10 @@ export class SquadPage {
   protected readonly group = signal<Group | 'all'>('all');
   protected readonly sort = signal<{ key: SortKey; dir: 1 | -1 } | null>(null);
 
-  /** An import moves the season on by itself, so this is only for saves without one. */
+  /** For squads kept up by hand, also after a first import. A later import into the same season ages nobody twice. */
   protected readonly canStartNext = computed(() => {
-    const { players, shortlist } = this.store.save();
-    return this.store.keptByHand() && players.length + shortlist.length > 0;
+    const { players, shortlist, sample } = this.store.save();
+    return !sample && players.length + shortlist.length > 0;
   });
   protected readonly startingNext = signal(false);
 

@@ -690,20 +690,15 @@ export class PlanStore {
     return stored;
   }
 
-  /** Without an export, the user says when the next season starts. */
-  readonly keptByHand = computed(
-    () => this.hasSave() && !this.save().sample && this.save().dataNote === BY_HAND,
-  );
-
   /**
-   * Moves a save kept by hand on to `next`, the same save a season later.
+   * Moves the save on to `next`, the same save a season later, without an import.
    * Players who go come off every lineup; everyone else keeps their places.
    */
   startSeason(next: SaveFile, goneIds: string[]): void {
     const save = this.save();
     const season = this.season();
     const previousPlans = this.plans();
-    this.commitSave({ ...next, dataAsOf: localDate() });
+    this.commitSave({ ...next, dataAsOf: this.editedOn(save) });
     this.plans.set(withoutPlayers(previousPlans, goneIds));
     this.season.set(next.currentSeason);
     if (goneIds.includes(this.selectedId() ?? '')) this.selectedId.set(null);
@@ -789,9 +784,7 @@ export class PlanStore {
     const players = before
       ? save.players.map((p) => (p.id === player.id ? next : p))
       : [...save.players, next];
-    // A squad kept by hand is as fresh as its last entry; an imported one as its export.
-    const dataAsOf = save.dataNote === BY_HAND ? localDate() : save.dataAsOf;
-    this.commitSave({ ...save, dataAsOf, players });
+    this.commitSave({ ...save, dataAsOf: this.editedOn(save), players });
     this.editing.set(another && !before ? 'new' : null);
     if (before) {
       this.say(`${shortName(next)} saved`);
@@ -800,6 +793,11 @@ export class PlanStore {
     const place = this.slotsOf(next.id)[0];
     const where = place ? ` at ${this.slotLabel(place.slotId)}, ${tierName(place.tier)}` : ', on the bench';
     this.say(`${shortName(next)} added to the squad${where}`);
+  }
+
+  /** The date of the data after a hand edit: today for a squad kept by hand, its export's for an imported one. */
+  private editedOn(save: SaveFile): string {
+    return save.dataNote === BY_HAND ? localDate() : save.dataAsOf;
   }
 
   setRules(rules: RuleSet[]): void {

@@ -171,7 +171,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
         heading: 'How to use it',
         points: [
           'Pick a season along the top. Ages, contracts and the summary follow it.',
-          'In a save without an export, press Start next season when your game moves on. Everyone gets a year older, shortlist targets too, last season’s loans end, and players marked as leaving go. It lists all of that before you confirm, and Undo takes it back. After an import, the next import moves the season on instead.',
+          'Press Start next season when your game moves on and you don’t have a new export. Everyone gets a year older, shortlist targets too, last season’s loans end, and players marked as leaving go. It lists all of that before you confirm, and Undo takes it back. You can still import later: nobody gets older twice.',
           'Players whose contract is over stay in the squad, shown as gone, until you give them a new contract or remove them.',
           'Find a player by name, or show one group of positions at a time.',
           'Sort by player, age, ability, potential or contract with the column headings.',
@@ -371,7 +371,7 @@ export const GUIDE_RULES: HelpTopic = {
       heading: 'Seasons',
       points: [
         'Plans run over the current season and the three after it.',
-        'An import moves a save on to a new season. Without an export, press Start next season on the Squad screen.',
+        'An import moves a save on to a new season. Without a new export, press Start next season on the Squad screen.',
         'Split seasons (2026/27) turn over at the end of July, so a contract ending 30 June 2027 lasts until the end of 2026/27. Seasons in one year turn over at the new year.',
       ],
     },

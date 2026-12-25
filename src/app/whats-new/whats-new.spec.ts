@@ -147,6 +147,8 @@ describe("What's new", () => {
       keepSave();
       const { fixture, dialog, store } = await openApp();
       close(dialog()!);
+      // A dialog tells of its closing a moment later.
+      await vi.waitFor(() => expect(store.open()).toBe(false));
       await fixture.whenStable();
       expect(dialog()!.open).toBe(false);
       expect([store.open(), store.due()]).toEqual([false, false]);

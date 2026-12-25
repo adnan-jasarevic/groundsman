@@ -13,7 +13,7 @@ import { namesLine, nextSeason, turnLines } from '../domain/new-season';
 import { PlanStore } from '../state/plan-store';
 import { Icon } from '../ui/icon';
 
-/** Lists what the next season changes in a save kept by hand, and starts it. */
+/** Lists what the next season changes when no import says so, and starts it. */
 @Component({
   selector: 'app-next-season',
   changeDetection: ChangeDetectionStrategy.OnPush,

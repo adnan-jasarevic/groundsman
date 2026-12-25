@@ -5,6 +5,7 @@ import { App } from '../app';
 import { routes } from '../app.routes';
 import { BY_HAND } from '../domain/manual-edits';
 import { Player, SaveFile } from '../domain/models';
+import { planImport } from '../import/import-plan';
 import { forgetRefused } from '../state/browser-storage';
 import { localDate } from '../state/backup';
 import { PlanStore, SAVE } from '../state/plan-store';
@@ -94,18 +95,54 @@ describe('Start next season', () => {
     forgetRefused();
   });
 
-  it('is only there for a save kept by hand with somebody in it', async () => {
+  it('is there for any save of your own with somebody in it', async () => {
     const page = await open();
     expect(button(page)!.textContent).toBe('Start next season');
-    for (const over of [
-      { dataNote: 'Imported from x.csv' },
-      { sample: true },
-      { players: [], shortlist: [] },
-    ]) {
+    for (const over of [{ sample: true }, { players: [], shortlist: [] }]) {
       store.save.set({ ...hand, ...over });
       await page.fixture.whenStable();
       expect(button(page)).toBeNull();
     }
+    store.save.set({ ...hand, dataNote: 'Imported from x.csv' });
+    await page.fixture.whenStable();
+    expect(button(page)).not.toBeNull();
+  });
+
+  it('works on an imported save, and an import into that season ages nobody again', async () => {
+    const imported: SaveFile = {
+      ...hand,
+      dataNote: 'Imported from x.csv',
+      players: [
+        player('fm', { added: undefined, age: 25, fm: { age: 24 } }),
+        player('typed'),
+        player('sold', {
+          added: undefined,
+          transferStatus: 'leaving',
+          fm: { transferStatus: null },
+        }),
+      ],
+    };
+    store.save.set(imported);
+    const page = await open();
+    await ask(page);
+    await press(page, 'submit');
+    const save = store.save();
+    expect(save.dataAsOf).toBe(hand.dataAsOf);
+    expect(save.players.map((p) => [p.id, p.age, p.fm])).toEqual([
+      ['fm', 26, { age: 25 }],
+      ['typed', 21, undefined],
+    ]);
+
+    const row = { name: 'Player fm', age: 26, positions: { ST: 4 as const } };
+    const choices = { useFm: new Set<string>(), bringBack: new Set<string>(), season: 2027 };
+    const next = planImport([row], save, [], choices);
+    expect(next.turn).toBeNull();
+    expect(next.edits).toEqual([]);
+    expect(next.players.map((p) => [p.id, p.age])).toEqual([
+      ['fm', 26],
+      ['typed', 21],
+    ]);
+    expect(next.shortlist[0].age).toBe(21);
   });
 
   it('lists what will change first, and changes nothing on Cancel', async () => {
