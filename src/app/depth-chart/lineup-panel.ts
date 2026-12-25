@@ -19,8 +19,9 @@ type Panel = 'list' | 'new' | 'rename';
   selector: 'app-lineup-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon],
+  host: { '(window:resize)': 'place()' },
   template: `
-    <div class="switch-panel lu-panel" id="lineup-panel">
+    <div class="switch-panel lu-panel" id="lineup-panel" [class.leftwards]="leftwards()">
       @if (panel() === 'list') {
         <ul class="switch-saves" [attr.aria-label]="'Lineups for ' + store.formation().name">
           @for (l of store.lineups(); track l.id) {
@@ -179,6 +180,14 @@ type Panel = 'list' | 'new' | 'rename';
       gap: 8px;
     }
 
+    @media (min-width: 761px) {
+      .switch-panel.lu-panel.leftwards {
+        right: 0;
+        left: auto;
+        transform-origin: top right;
+      }
+    }
+
     @media (max-width: 760px) {
       .switch-panel.lu-panel {
         right: 0;
@@ -200,6 +209,21 @@ export class LineupPanel {
   protected readonly name = signal('');
   protected readonly from = signal<'copy' | 'empty'>('copy');
   protected readonly problem = signal('');
+
+  /** Opens to the left, where there's no room on the right of the button. */
+  protected readonly leftwards = signal(false);
+
+  constructor() {
+    afterNextRender(() => this.place());
+  }
+
+  protected place(): void {
+    const { nativeElement } = this.host;
+    const button = nativeElement.parentElement!.getBoundingClientRect();
+    const panel = nativeElement.querySelector<HTMLElement>('.lu-panel')!;
+    const room = nativeElement.ownerDocument.documentElement.clientWidth;
+    this.leftwards.set(button.left + panel.offsetWidth > room - 8);
+  }
 
   protected many(): boolean {
     return this.store.lineups().length > 1;
