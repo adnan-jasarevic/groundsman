@@ -9,6 +9,7 @@ import {
 import { DEV_SAVE } from '../data/dev-save';
 import { BY_HAND, fmName, recordEdit } from '../domain/manual-edits';
 import { buildFormation, FORMATIONS, slotLabel } from '../domain/formations';
+import { firstLineup, isPlainSet, Lineup, LineupSet, newLineupId } from '../domain/lineups';
 import {
   CustomFormation,
   DepthPlan,
@@ -79,7 +80,12 @@ export class PlanStore {
   private readonly stored = readPlans(this.save().id);
   readonly formationId = signal(this.stored?.formationId ?? FORMATIONS[0].id);
   readonly tiers = signal(this.stored?.tiers ?? DEFAULT_TIERS);
+  /** Every lineup the user has arranged, by lineup id: all formations, not just what's on screen. */
   private readonly plans = signal<Record<string, DepthPlan>>(this.stored?.plans ?? {});
+  /** Formations with more than their first lineup, or with that one renamed. */
+  private readonly lineupSets = signal<Record<string, LineupSet>>(this.stored?.lineups ?? {});
+  /** Lineups this tab has had, so it never drops one that another tab added. */
+  private known = lineupIds(this.lineupSets());
 
   readonly selectedId = signal<string | null>(null);
   /** When on, dragging a player to another position adds them as cover instead of moving them. Remembered in this browser. */
@@ -107,6 +113,13 @@ export class PlanStore {
     () => this.formations().find((f) => f.id === this.formationId()) ?? FORMATIONS[0],
   );
 
+  /** This formation's lineups; there is always at least one. */
+  readonly lineups = computed(() => this.setOf(this.formationId()).list);
+  readonly lineupId = computed(() => this.setOf(this.formationId()).open);
+  readonly lineup = computed(() => this.lineups().find((l) => l.id === this.lineupId())!);
+  /** The open lineup's name where it needs saying: empty for people who only keep one. */
+  readonly lineupName = computed(() => (this.lineups().length > 1 ? this.lineup().name : ''));
+
   /** The formation open in the formation sheet: a custom formation's id, 'new', or null when closed. */
   readonly editingFormation = signal<string | null>(null);
 
@@ -117,16 +130,16 @@ export class PlanStore {
   });
 
   readonly plan = computed<DepthPlan>(() => {
-    const existing = this.plans()[this.formationId()];
+    const existing = this.plans()[this.lineupId()];
     if (existing) return knownOnly(existing, this.byId());
     return autoAssign(this.formation(), this.save().players, this.tiers());
   });
 
   /**
-   * True once the user has arranged this formation by hand. Until then the plan
+   * True once the user has arranged this lineup by hand. Until then the plan
    * is worked out from the squad, so players added one by one find their own places.
    */
-  readonly arranged = computed(() => this.formationId() in this.plans());
+  readonly arranged = computed(() => this.lineupId() in this.plans());
 
   readonly placedIds = computed(() => new Set(playersOf(Object.values(this.plan().slots).flat())));
 
@@ -181,7 +194,7 @@ export class PlanStore {
   constructor() {
     effect(() => {
       if (!this.hasSave()) return;
-      this.library.putPlans(this.save().id, this.storedPlans());
+      this.library.putPlans(this.save().id, this.storedPlans(), this.known);
     });
     effect((onCleanup) => {
       const says = this.notice();
@@ -207,7 +220,25 @@ export class PlanStore {
   }
 
   private storedPlans(): StoredPlans {
-    return { formationId: this.formationId(), tiers: this.tiers(), plans: this.plans() };
+    const lineups = this.lineupSets();
+    return {
+      formationId: this.formationId(),
+      tiers: this.tiers(),
+      plans: this.plans(),
+      ...(Object.keys(lineups).length ? { lineups } : {}),
+    };
+  }
+
+  private setOf(formationId: string): LineupSet {
+    return this.lineupSets()[formationId] ?? firstLineup(formationId);
+  }
+
+  private putSet(formationId: string, set: LineupSet): void {
+    this.lineupSets.update((sets) => {
+      const next = { ...sets, [formationId]: set };
+      if (isPlainSet(formationId, set)) delete next[formationId];
+      return next;
+    });
   }
 
   slotsOf(playerId: string): { slotId: string; tier: number }[] {
@@ -232,12 +263,74 @@ export class PlanStore {
     const formation = this.formations().find((f) => f.id === id);
     if (!formation) return;
     this.formationId.set(id);
-    this.say(`Formation changed to ${formation.name}`);
+    this.say(`Formation changed to ${formation.name}${this.lineupName() ? `, ${this.lineupName()}` : ''}`);
+  }
+
+  /** Opens another lineup of this formation. */
+  openLineup(id: string): void {
+    const set = this.setOf(this.formationId());
+    const lineup = set.list.find((l) => l.id === id);
+    if (!lineup || id === set.open) return;
+    this.putSet(this.formationId(), { ...set, open: id });
+    this.say(`Switched to ${lineup.name}`);
   }
 
   /**
-   * Adds or updates a custom formation and switches to it. Players in
-   * positions the formation no longer has go back to the bench.
+   * Adds a lineup to this formation and opens it: a copy of the one on screen,
+   * or with every position open. Either way it counts as arranged by the user,
+   * so it stays as it was made when the squad changes.
+   */
+  addLineup(name: string, from: 'copy' | 'empty'): void {
+    const formationId = this.formationId();
+    const set = this.setOf(formationId);
+    const lineup: Lineup = { id: newLineupId(), name };
+    const slots = from === 'copy' ? this.plan().slots : {};
+    this.known.add(lineup.id);
+    this.plans.update((plans) => ({
+      ...plans,
+      [lineup.id]: {
+        formationId,
+        tiers: this.tiers(),
+        slots: Object.fromEntries(this.formation().slots.map((s) => [s.id, [...(slots[s.id] ?? [])]])),
+      },
+    }));
+    this.putSet(formationId, { open: lineup.id, list: [...set.list, lineup] });
+    this.say(`${name} added and open`);
+  }
+
+  renameLineup(name: string): void {
+    const set = this.setOf(this.formationId());
+    const list = set.list.map((l) => (l.id === set.open ? { ...l, name } : l));
+    this.putSet(this.formationId(), { ...set, list });
+    this.say(`Lineup renamed to ${name}`);
+  }
+
+  /** Deletes the open lineup and opens the one before it, with an undo. A formation's last one stays. */
+  deleteLineup(): void {
+    const formationId = this.formationId();
+    const set = this.setOf(formationId);
+    if (set.list.length < 2) return;
+    const at = set.list.findIndex((l) => l.id === set.open);
+    const { name } = set.list[at];
+    const previous = this.plans();
+    const list = set.list.filter((l) => l.id !== set.open);
+    const open = list[Math.max(0, at - 1)];
+    this.putSet(formationId, { open: open.id, list });
+    this.plans.update((plans) => {
+      const next = { ...plans };
+      delete next[set.open];
+      return next;
+    });
+    this.say(`${name} deleted, ${open.name} is open`, () => {
+      this.plans.set(previous);
+      this.putSet(formationId, set);
+      this.say(`${name} is back`);
+    });
+  }
+
+  /**
+   * Adds or updates a custom formation and switches to it. In every lineup,
+   * players in positions the formation no longer has go back to the bench.
    */
   saveFormation(custom: CustomFormation): void {
     const save = this.save();
@@ -247,40 +340,66 @@ export class PlanStore {
       ...save,
       formations: existed ? list.map((f) => (f.id === custom.id ? custom : f)) : [...list, custom],
     });
-    const plan = this.plans()[custom.id];
-    if (plan) {
-      const keep = new Set(custom.cells);
-      const slots = Object.fromEntries(Object.entries(plan.slots).filter(([id]) => keep.has(id) || id === 'gk'));
-      this.plans.update((plans) => ({ ...plans, [custom.id]: { ...plan, slots } }));
+    const keep = new Set([...custom.cells, 'gk']);
+    const previousPlans = this.plans();
+    const next = { ...previousPlans };
+    let dropped = 0;
+    for (const { id } of this.setOf(custom.id).list) {
+      const plan = next[id];
+      if (!plan) continue;
+      const slots = Object.entries(plan.slots);
+      if (slots.some(([slot, ids]) => !keep.has(slot) && playersOf(ids).length)) dropped++;
+      next[id] = { ...plan, slots: Object.fromEntries(slots.filter(([slot]) => keep.has(slot))) };
     }
+    this.plans.set(next);
+    const previousId = this.formationId();
     this.formationId.set(custom.id);
     this.editingFormation.set(null);
-    this.say(existed ? `${custom.name} saved` : `${custom.name} added and in use`);
+    const text = existed ? `${custom.name} saved` : `${custom.name} added and in use`;
+    if (!dropped) {
+      this.say(text);
+      return;
+    }
+    const where = this.lineups().length > 1 ? ` in ${dropped} of its ${this.lineups().length} lineups` : '';
+    this.say(`${text}. Players in the places you took off left them${where}`, () => {
+      this.commitSave(save);
+      this.plans.set(previousPlans);
+      this.formationId.set(previousId);
+      this.say(`${custom.name} is as it was`);
+    });
   }
 
-  /** Deletes a custom formation and its plan, with an undo. */
+  /** Deletes a custom formation and all its lineups, with an undo. */
   deleteFormation(id: string): void {
     const save = this.save();
     const custom = save.formations?.find((f) => f.id === id);
     if (!custom) return;
     const previousPlans = this.plans();
     const previousId = this.formationId();
+    const set = this.setOf(id);
     this.commitSave({ ...save, formations: save.formations!.filter((f) => f.id !== id) });
     this.plans.update((plans) => {
       const next = { ...plans };
-      delete next[id];
+      for (const lineup of set.list) delete next[lineup.id];
       return next;
     });
+    this.putSet(id, firstLineup(id));
     if (previousId === id) this.formationId.set(FORMATIONS[0].id);
     this.editingFormation.set(null);
-    this.say(`${custom.name} deleted`, () => {
+    const lineups = set.list.length > 1 ? ` and its ${set.list.length} lineups` : '';
+    this.say(`${custom.name}${lineups} deleted`, () => {
       this.commitSave(save);
       this.plans.set(previousPlans);
+      this.putSet(id, set);
       this.formationId.set(previousId);
       this.say(`${custom.name} is back`);
     });
   }
 
+  /**
+   * Sets how deep positions go. Only the open lineup is cut to fit: a deeper
+   * one keeps everyone, and shows them, so nobody is lost where it can't be seen.
+   */
   setTiers(tiers: number): void {
     const next = Math.min(MAX_TIERS, Math.max(MIN_TIERS, tiers));
     const placed = this.placedIds().size;
@@ -305,6 +424,8 @@ export class PlanStore {
     let text = `Depth set to ${next} tiers`;
     if (dropped) text += `, ${dropped} ${dropped === 1 ? 'player' : 'players'} moved to the bench`;
     if (closed) text += '. Players moved up into open tiers to fit';
+    const deeper = this.lineups().filter((l) => l.id !== this.lineupId() && depthOf(this.plans()[l.id]) > next);
+    if (deeper.length) text += `. ${deeper.map((l) => l.name).join(', ')} ${deeper.length === 1 ? 'keeps' : 'keep'} everyone`;
     this.say(
       text,
       dropped || closed
@@ -429,7 +550,7 @@ export class PlanStore {
   }
 
   resetPlan(): void {
-    const id = this.formationId();
+    const id = this.lineupId();
     const previous = this.plans()[id];
     this.plans.update((plans) => {
       const next = { ...plans };
@@ -437,7 +558,7 @@ export class PlanStore {
       return next;
     });
     this.say(
-      'Plan rebuilt from the squad',
+      `${this.lineupName() || 'Plan'} rebuilt from the squad`,
       previous
         ? () => {
             this.plans.update((plans) => ({ ...plans, [id]: previous }));
@@ -449,7 +570,7 @@ export class PlanStore {
 
   /**
    * Stores an import. As a new save it opens with a fresh depth chart; as an
-   * update, players who left come off every plan and everyone else keeps their
+   * update, players who left come off every lineup and everyone else keeps their
    * places. Returns false if the browser refused to store it.
    */
   applyImport(save: SaveFile, leavingIds: string[], asNew: boolean): boolean {
@@ -579,7 +700,7 @@ export class PlanStore {
     );
   }
 
-  /** Takes a player out of the squad and every plan. A re-import leaves them out too. */
+  /** Takes a player out of the squad and every lineup. A re-import leaves them out too. */
   removePlayer(id: string): void {
     const save = this.save();
     const player = save.players.find((p) => p.id === id);
@@ -614,7 +735,7 @@ export class PlanStore {
     this.say(before ? `${shortName(target)} saved` : `${shortName(target)} added to the shortlist`);
   }
 
-  /** Takes a target off the shortlist and every plan. */
+  /** Takes a target off the shortlist and every lineup. */
   removeTarget(id: string): void {
     const save = this.save();
     const target = save.shortlist.find((t) => t.id === id);
@@ -689,6 +810,8 @@ export class PlanStore {
     this.formationId.set(stored?.formationId ?? FORMATIONS[0].id);
     this.tiers.set(stored?.tiers ?? DEFAULT_TIERS);
     this.plans.set(stored?.plans ?? {});
+    this.lineupSets.set(stored?.lineups ?? {});
+    this.known = lineupIds(this.lineupSets());
     this.selectedId.set(null);
     this.closeAdd();
     this.say('');
@@ -713,7 +836,7 @@ export class PlanStore {
     for (const id of Object.keys(slots)) slots[id] = trimTiers(slots[id]);
     this.plans.update((plans) => ({
       ...plans,
-      [this.formationId()]: { formationId: this.formationId(), tiers, slots },
+      [this.lineupId()]: { formationId: this.formationId(), tiers, slots },
     }));
   }
 }
@@ -727,6 +850,15 @@ function readCoverMode(): boolean {
   } catch {
     return true;
   }
+}
+
+function lineupIds(sets: Record<string, LineupSet>): Set<string> {
+  return new Set(Object.values(sets).flatMap((set) => set.list.map((l) => l.id)));
+}
+
+/** The most tiers any position of a plan goes. */
+function depthOf(plan: DepthPlan | undefined): number {
+  return Math.max(0, ...Object.values(plan?.slots ?? {}).map((ids) => ids.length));
 }
 
 /** A stored plan without ids that no longer belong to anyone, so tiers count only people. */

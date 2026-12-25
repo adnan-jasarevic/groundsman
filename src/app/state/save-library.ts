@@ -95,8 +95,9 @@ export class SaveLibrary {
     return this.report(ok);
   }
 
-  putPlans(id: string, plans: StoredPlans): boolean {
-    return this.report(writePlans(id, plans));
+  /** `known`: the lineups this tab has seen, so ones added in another tab are kept. */
+  putPlans(id: string, plans: StoredPlans, known?: ReadonlySet<string>): boolean {
+    return this.report(writePlans(id, plans, known));
   }
 
   remove(id: string): void {
