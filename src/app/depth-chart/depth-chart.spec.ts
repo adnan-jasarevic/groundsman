@@ -209,7 +209,7 @@ describe('Depth chart position cards', () => {
     store.applyImport({ ...mine, id: 'sold', players }, [], true);
     store.setSeason(2027);
     const { el, fixture } = await open();
-    const said = card(el, 'ST (C)').querySelector('.chip')!.getAttribute('aria-label')!;
+    const said = card(el, 'ST').querySelector('.chip')!.getAttribute('aria-label')!;
     expect(said).toContain('no longer at the club');
     expect(said).not.toContain('contract ended');
     const list = el.querySelector<HTMLInputElement>('.view-switch input[value="list"]')!;
