@@ -1,0 +1,143 @@
+import { fmName, fmValue } from '../domain/manual-edits';
+import { Player } from '../domain/models';
+import { ImportedPlayer } from './parse-squad';
+
+/**
+ * A name as it is compared: accents in one Unicode form, and without quote
+ * marks, which exports write and drop in different ways.
+ */
+export function nameKey(name: string): string {
+  return name.normalize('NFC').replace(/"/g, '');
+}
+
+export interface RowMatches {
+  /** The stored player each row belongs to. Rows without one are new, or left out. */
+  stored: Map<ImportedPlayer, Player>;
+  /** Rows of players the user removed by hand. */
+  removed: Set<ImportedPlayer>;
+}
+
+/** More people than this with one name are matched in order: trying every way takes too long. */
+const MOST_NAMESAKES = 6;
+const NOT_THEM = 1000;
+
+/**
+ * Finds the stored player for each export row by name. A name only one row and
+ * one stored player have is a match whatever else changed. Between namesakes
+ * the closest by age and positions go together, whatever order the rows are in.
+ *
+ * The save knows removed players by name only, so rows go to the players still
+ * in the squad first, and each removal leaves out one of the rows left over.
+ * If nothing tells those apart, the oldest is taken to be the removed one.
+ */
+export function matchRows(
+  rows: ImportedPlayer[],
+  players: Player[],
+  removed: string[],
+  /** Names with a row that couldn't be read. */
+  skipped: string[],
+): RowMatches {
+  const out: RowMatches = { stored: new Map(), removed: new Set() };
+  const rowsBy = groupBy(rows, (r) => nameKey(r.name));
+  const playersBy = groupBy(players, (p) => nameKey(fmName(p)));
+  const removedBy = groupBy(removed, nameKey);
+  const skippedKeys = new Set(skipped.map(nameKey));
+
+  for (const [key, named] of rowsBy) {
+    const stored = playersBy.get(key) ?? [];
+    const removals = removedBy.get(key)?.length ?? 0;
+    // Someone else with this name isn't accounted for, so a row may be theirs.
+    const others = removals > 0 || skippedKeys.has(key);
+    if (named.length === 1 && stored.length === 1 && !others) {
+      out.stored.set(named[0], stored[0]);
+      continue;
+    }
+    for (const [row, player] of closest(named, stored, others)) out.stored.set(row, player);
+    named
+      .filter((r) => !out.stored.has(r))
+      .sort((a, b) => b.age - a.age || inOrder(a, b))
+      .slice(0, removals)
+      .forEach((r) => out.removed.add(r));
+  }
+  return out;
+}
+
+/** The pairs that fit best taken together, not one by one: at 22 and 23, both can have turned a year older. */
+function closest(
+  named: ImportedPlayer[],
+  stored: Player[],
+  others: boolean,
+): [ImportedPlayer, Player][] {
+  if (named.length > MOST_NAMESAKES || stored.length > MOST_NAMESAKES) {
+    return stored.slice(0, named.length).map((p, i) => [named[i], p]);
+  }
+  const rows = [...named].sort(inOrder);
+  const costs = rows.map((r) =>
+    stored.map((p) => (others && !couldBe(r, p) ? NOT_THEM : distance(r, p))),
+  );
+  let best: { cost: number; picks: number[] } = { cost: Infinity, picks: [] };
+  const spare = Math.max(0, rows.length - stored.length);
+  const tryRow = (i: number, picks: number[], cost: number, unpaired: number) => {
+    if (cost >= best.cost) return;
+    if (i === rows.length) {
+      best = { cost, picks };
+      return;
+    }
+    stored.forEach((_, j) => {
+      if (!picks.includes(j)) tryRow(i + 1, [...picks, j], cost + costs[i][j], unpaired);
+    });
+    if (unpaired < spare) tryRow(i + 1, [...picks, -1], cost, unpaired + 1);
+  };
+  tryRow(0, [], 0, 0);
+  return best.picks.flatMap((j, i): [ImportedPlayer, Player][] =>
+    j >= 0 && costs[i][j] < NOT_THEM ? [[rows[i], stored[j]]] : [],
+  );
+}
+
+/** How badly a row fits a stored player. Age and positions decide; the rest only settles ties. */
+function distance(row: ImportedPlayer, p: Player): number {
+  const years = row.age - (fmValue(p, 'age') as number);
+  const nation = fmValue(p, 'nationality') as string;
+  const ability = fmValue(p, 'ability') as number;
+  return (
+    // Nobody gets younger, so going back costs more than going forward.
+    years ** 2 +
+    (years < 0 ? 4 : 0) +
+    4 * (1 - sharedPositions(row, p)) +
+    (row.nationality && nation && row.nationality !== nation ? 0.5 : 0) +
+    (row.ability ? Math.abs(row.ability.min - ability) / 50 : 0) +
+    ((row.contractExpires ?? null) === fmValue(p, 'contractExpires') ? 0 : 0.01) +
+    // FM's own player before one typed in by hand, who stays without a row too.
+    (p.added ? 0.001 : 0)
+  );
+}
+
+/** Whether a row can be this player at all: a position in common, and no younger than FM had them. */
+function couldBe(row: ImportedPlayer, p: Player): boolean {
+  return sharedPositions(row, p) > 0 && (!!p.added || row.age >= (fmValue(p, 'age') as number));
+}
+
+/** Share of their positions, taken together, that both have: 0 to 1. */
+function sharedPositions(row: ImportedPlayer, p: Player): number {
+  const a = Object.keys(row.positions);
+  const b = Object.keys(fmValue(p, 'positions') as Player['positions']);
+  return a.filter((code) => b.includes(code)).length / new Set([...a, ...b]).size;
+}
+
+/** Any fixed order that doesn't depend on the export's. */
+function inOrder(a: ImportedPlayer, b: ImportedPlayer): number {
+  const x = JSON.stringify(a);
+  const y = JSON.stringify(b);
+  return x < y ? -1 : x > y ? 1 : 0;
+}
+
+function groupBy<T>(items: T[], keyOf: (item: T) => string): Map<string, T[]> {
+  const map = new Map<string, T[]>();
+  for (const item of items) {
+    const key = keyOf(item);
+    const list = map.get(key);
+    if (list) list.push(item);
+    else map.set(key, [item]);
+  }
+  return map;
+}

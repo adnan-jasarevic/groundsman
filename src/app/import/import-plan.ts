@@ -2,6 +2,7 @@ import {
   fieldValue,
   FIELD_LABEL,
   fmName,
+  fmValue,
   formatValue,
   sameValue,
   withValue,
@@ -20,6 +21,7 @@ import {
 import { lastSeason } from '../domain/projection';
 import { localDate } from '../state/backup';
 import { newSaveId } from '../state/save-storage';
+import { matchRows, nameKey } from './match-names';
 import { ColumnKey, ImportedPlayer, ImportIssue } from './parse-squad';
 
 export interface ImportDetails {
@@ -87,10 +89,11 @@ export interface ImportPreview {
 }
 
 /**
- * Turns parsed export rows into the save's players. Re-imports match by name:
- * a matched player keeps their id (and so their places in the depth chart).
- * A gap in the export never costs data: a skipped row keeps that player as they
- * were, and an unreadable value or a missing column keeps what's already stored.
+ * Turns parsed export rows into the save's players. Re-imports match by name
+ * (see match-names.ts): a matched player keeps their id, and so their places in
+ * the depth chart. A gap in the export never costs data: a skipped row keeps
+ * that player as they were, and an unreadable value, a blank rating or a missing
+ * column keeps what's already stored.
  */
 export function planImport(
   imported: ImportedPlayer[],
@@ -100,14 +103,16 @@ export function planImport(
 ): ImportPreview {
   const current = existing && !existing.sample ? existing.players : [];
   const removedBefore = existing && !existing.sample ? (existing.removed ?? []) : [];
-  const removed = new Set(removedBefore);
-  const skipped = new Set(issues.filter((i) => i.skipped && i.player).map((i) => i.player!));
+  const skipped = new Set(
+    issues.filter((i) => i.skipped && i.player).map((i) => nameKey(i.player!)),
+  );
+  const matches = matchRows(imported, current, removedBefore, [...skipped]);
+  const bringBack = new Set([...choices.bringBack].map(nameKey));
   const unreadable = new Map<string, Set<ColumnKey>>();
   for (const i of issues) {
     if (i.skipped || !i.player || !i.column || i.row === 0) continue;
     unreadable.set(i.player, (unreadable.get(i.player) ?? new Set()).add(i.column));
   }
-  const unmatched = [...current];
   const usedIds = new Set(current.map((p) => p.id));
   const arriving: Player[] = [];
   const staying: StayingPlayer[] = [];
@@ -120,21 +125,26 @@ export function planImport(
   );
   const edits: KeptEdit[] = [];
   const removedSeen: { name: string; back: boolean }[] = [];
+  const broughtBack = new Set<string>();
   let abilityRanges = 0;
 
   for (const row of imported) {
-    if (removed.has(row.name)) {
-      const back = choices.bringBack.has(row.name);
-      removedSeen.push({ name: row.name, back });
+    if (matches.removed.has(row)) {
+      const back = bringBack.has(nameKey(row.name));
+      // One line for a name, also when several who had it were removed.
+      if (!removedSeen.some((r) => nameKey(r.name) === nameKey(row.name)))
+        removedSeen.push({ name: row.name, back });
       if (!back) continue;
-      removed.delete(row.name);
+      broughtBack.add(nameKey(row.name));
     }
     if (row.ability && row.ability.max !== row.ability.min) abilityRanges++;
-    const at = unmatched.findIndex((p) => fmName(p) === row.name);
-    const before = at >= 0 ? unmatched.splice(at, 1)[0] : undefined;
+    const before = matches.stored.get(row);
     let player = toPlayer(row, before?.id ?? newId(row.name, usedIds), before);
     if (before) {
       const unknown = new Set<ColumnKey>([...absent, ...(unreadable.get(row.name) ?? [])]);
+      if (!row.ability) unknown.add('ability');
+      if (!row.potential) unknown.add('potential');
+      keepNatural(player, before);
       keepStored(player, before, unknown);
       if (before.fm) {
         // No homegrown status in this row says nothing about it.
@@ -152,11 +162,13 @@ export function planImport(
   // added by hand; keep them untouched.
   const leaving: Player[] = [];
   const addedKept: Player[] = [];
-  for (const before of unmatched) {
+  const matched = new Set(matches.stored.values());
+  for (const before of current) {
+    if (matched.has(before)) continue;
     if (before.added) {
       players.push(before);
       addedKept.push(before);
-    } else if (skipped.has(fmName(before))) {
+    } else if (skipped.has(nameKey(fmName(before)))) {
       players.push(before);
       staying.push({ player: before, changes: [], unread: true });
     } else {
@@ -174,7 +186,7 @@ export function planImport(
     edits,
     addedKept,
     removedSeen,
-    removed: [...removed],
+    removed: removedBefore.filter((name) => !broughtBack.has(nameKey(name))),
   };
 }
 
@@ -284,7 +296,8 @@ function toPlayer(row: ImportedPlayer, id: string, before?: Player): Player {
   const potential = row.potential?.min ?? ability;
   const player: Player = {
     id,
-    name: row.name,
+    // The stored name stands, however this export writes its accents.
+    name: before ? fmName(before) : row.name,
     age: row.age,
     nationality: row.nationality ?? '',
     positions: row.positions,
@@ -302,6 +315,20 @@ function toPlayer(row: ImportedPlayer, id: string, before?: Player): Player {
   const transfer = row.transferStatus === undefined ? before?.transferStatus : row.transferStatus;
   if (transfer) player.transferStatus = transfer;
   return player;
+}
+
+/**
+ * A row with no Natural position says nothing about who is Natural where: Best
+ * Pos is blank or not in the view. FM's earlier word stands for the positions it still lists.
+ */
+function keepNatural(player: Player, before: Player): void {
+  if (Object.values(player.positions).includes(4)) return;
+  const earlier = fmValue(before, 'positions') as Player['positions'];
+  const positions = { ...player.positions };
+  for (const code of Object.keys(positions) as PositionCode[]) {
+    if (earlier[code] === 4) positions[code] = 4;
+  }
+  player.positions = positions;
 }
 
 /** Where the export doesn't give a value, the stored one stands. */
