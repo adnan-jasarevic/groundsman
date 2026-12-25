@@ -807,7 +807,6 @@
     .tl-ph-head i,
     .sl-figs dt,
     .help-kicker,
-    .timeline .twin,
     .edited,
     .rg-flag,
     .sl-depth .dm,
@@ -1031,6 +1030,94 @@
 
 [data-board] .rg-cell {
   font-size: 13.5px;
+}
+
+@media (min-width: 761px) and (max-width: 1180px) {
+  /* Four seasons beside the menu, without scrolling sideways. */
+  :root .tl-wrap {
+    padding-inline: 12px;
+  }
+
+  :root .tl-grid {
+    min-width: 0;
+  }
+
+  :root .tl-grid :is(th, td) {
+    padding-inline: 5px;
+  }
+
+  :root .tl-grid .tl-pos {
+    width: 104px;
+  }
+
+  :root .tl-cell {
+    padding-inline: 4px;
+  }
+
+  :root .tl-line {
+    grid-template-columns: 9px minmax(0, 1fr) 16px 20px auto;
+    gap: 3px;
+  }
+
+  :root .tl-nm {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  /* The Registration flag goes under the season where it doesn't fit beside it. */
+  :root .tl-sl {
+    flex-wrap: wrap;
+    row-gap: 5px;
+  }
+
+  :root .tl-sl .rg-flag {
+    margin-left: 0;
+  }
+
+  :root .tl-counts {
+    flex-wrap: wrap;
+    row-gap: 0;
+    white-space: nowrap;
+  }
+
+  :root .rg-cell {
+    padding-inline: 4px;
+  }
+
+  :root .tl-yr {
+    padding: 0 3px;
+    font-size: 13px;
+  }
+
+  :root .tl-cell {
+    container: cell / inline-size;
+  }
+
+  /* Too narrow for one line: the figures go under the name, which is never cut off. */
+  @container cell (max-width: 166px) {
+    :root .tl-line {
+      grid-template-columns: 9px 18px 22px minmax(0, 1fr);
+      gap: 0 3px;
+      align-items: baseline;
+      padding-bottom: 5px;
+    }
+
+    :root .tl-line .tl-nm {
+      grid-column: 2 / -1;
+    }
+
+    :root .tl-age {
+      grid-column: 2;
+    }
+
+    :root .tl-line > :is(.tl-age, .tl-abl) {
+      text-align: left;
+    }
+
+    :root .tl-yr {
+      justify-self: start;
+    }
+  }
 }
 
 /* ---------- Shortlist ---------- */

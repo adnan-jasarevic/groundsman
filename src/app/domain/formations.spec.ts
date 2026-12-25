@@ -4,7 +4,10 @@ import {
   formationById,
   formationCells,
   FORMATIONS,
+  GRID_COLS,
+  GRID_ROWS,
   OUTFIELD,
+  slotLabel,
 } from './formations';
 
 describe('presets', () => {
@@ -70,5 +73,32 @@ describe('the tactics grid', () => {
 
   it('still finds presets by id', () => {
     expect(formationById('343').name).toBe('3-4-3');
+  });
+});
+
+describe('what positions are called', () => {
+  const names = (f: ReturnType<typeof formationById>) => f.slots.map((s) => slotLabel(f, s));
+
+  it('gives the side only where the position has one or shares it', () => {
+    // prettier-ignore
+    expect(names(formationById('4231w'))).toEqual([
+      'ST', 'AM (L)', 'AM (C)', 'AM (R)', 'DM (L)', 'DM (R)',
+      'D (L)', 'D (CL)', 'D (CR)', 'D (R)', 'GK',
+    ]);
+    expect(names(formationById('352'))).toEqual(
+      expect.arrayContaining(['ST (L)', 'ST (R)', 'DM', 'D (CL)', 'D (C)', 'D (CR)']),
+    );
+  });
+
+  it('never gives two positions in a formation the same name', () => {
+    const full = GRID_ROWS.map((row) =>
+      buildFormation({
+        id: row,
+        name: row,
+        cells: Array.from({ length: GRID_COLS }, (_, col) => `${row}-${col}`),
+      }),
+    );
+    expect(names(full[0])).toEqual(['ST (L)', 'ST (CL)', 'ST (C)', 'ST (CR)', 'ST (R)', 'GK']);
+    for (const f of [...FORMATIONS, ...full]) expect(new Set(names(f)).size).toBe(f.slots.length);
   });
 });

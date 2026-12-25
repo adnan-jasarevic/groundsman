@@ -90,6 +90,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
           'Taking a player off moves everyone below up one tier. To leave a tier open on purpose, such as no starter but a backup, drop the player on a lower open tier. Nobody else moves, and the next player you add with + fills the open tier.',
           'Dragging a player to another position adds them as cover, and they keep their current place too. To move them instead, turn off Drag adds cover, or hold Alt (Option on a Mac) as you drop.',
           'Without a mouse, select a player and use Move here or Also cover in their details.',
+          'On a phone the pitch shows the names. Hold one for a moment to drag that player, or tap a position to see it in full under the pitch.',
           'Switch between Pitch and List at the top. The list shows each position in depth order with more detail, and its arrow buttons move a player up or down, or to the bench. It suits phones best.',
           'Pick a season along the top to see the plan as it stands then. Players whose contracts have ended drop off, and so do transfer-listed players and those agreed to leave once this season is over.',
           'Players out on loan stay on their cards but don’t count as cover this season. They are back the season after.',

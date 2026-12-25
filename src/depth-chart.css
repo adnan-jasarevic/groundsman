@@ -1505,11 +1505,6 @@ app-board-lines svg {
   font-size: 21px;
 }
 
-:root .dl-head .twin {
-  color: inherit;
-  font-weight: 400;
-}
-
 :root .dl-head :is(.depth, .fit) {
   font-size: 13px;
 }
@@ -1610,7 +1605,8 @@ app-board-lines svg {
 
   /* The whole pitch again, not the list of cards: names here, the rest in the sheet under it. */
   :root .pitch {
-    --need: calc(42px + var(--tiers) * 19px);
+    --row: 19px;
+    --need: calc(42px + var(--tiers) * var(--row));
     position: relative;
     display: block;
     height: calc(var(--need) / var(--closest));
@@ -1618,8 +1614,15 @@ app-board-lines svg {
     padding: 0;
   }
 
+  /* A magnet for the starter, and a row for each cover under it that a finger can pick up. */
   [data-magnets='each'] .pitch {
-    --need: 78px;
+    --row: 24px;
+    --need: calc(64px + (var(--tiers) - 1) * var(--row));
+  }
+
+  /* In the narrowest columns the longest names take two lines. */
+  [data-magnets='one'] .pitch:has(.slot.tight) {
+    --row: 24px;
   }
 
   :root app-board-lines svg {
@@ -1666,6 +1669,40 @@ app-board-lines svg {
     text-decoration: none;
   }
 
+  /* Letters get smaller to keep a name in its column. */
+  :root .slot .tier .chip .nm {
+    max-width: 100%;
+    font-family: var(--hand);
+    font-size: clamp(var(--least, 12.5px), 100cqi / (var(--len) * 0.5), var(--most, 16px));
+    line-height: 19px;
+  }
+
+  :root .slot .chip[data-tier='starter'] {
+    --most: 17px;
+  }
+
+  [data-board][data-magnets='one'] .slot .chip[data-tier='starter'] {
+    --most: 18px;
+  }
+
+  :root .slot .tier .chip.long .nm {
+    --least: 12px;
+    padding-inline: 0;
+    letter-spacing: -0.03em;
+  }
+
+  /* What still doesn't fit breaks over two lines, where the rows have the room. */
+  [data-magnets='one'] .pitch:has(.slot.tight) .tier .chip.long .nm,
+  [data-magnets='each'] .slot .tier .chip.long .nm {
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    line-height: 0.9;
+    text-align: center;
+    white-space: normal;
+  }
+
   :root .pitch .tier .chip,
   :root .pitch .empty {
     min-height: 0;
@@ -1704,13 +1741,13 @@ app-board-lines svg {
   }
 
   [data-magnets='one'] .slot :is(.tier, .empty) {
-    height: 19px;
+    height: var(--row);
   }
 
   [data-magnets='one'] .slot .tier .chip {
     display: flex;
     justify-content: center;
-    height: 19px;
+    height: var(--row);
   }
 
   [data-magnets='one'] .slot .chip .abl {
@@ -1719,16 +1756,6 @@ app-board-lines svg {
 
   [data-magnets='one'] .slot .chip:not([data-tier='starter']) .nm {
     margin: 0 0 -5px;
-  }
-
-  [data-magnets='one'] .slot .chip .nm {
-    font-family: var(--hand);
-    font-size: 16px;
-    line-height: 19px;
-  }
-
-  [data-magnets='one'] .slot .chip[data-tier='starter'] .nm {
-    font-size: 18px;
   }
 
   [data-magnets='one'] .slot .empty .open::before {
@@ -1741,7 +1768,6 @@ app-board-lines svg {
 
   [data-magnets='one'] .tight .chip[data-tier='starter'] .nm {
     padding: 0 2px;
-    font-size: 15.5px;
   }
 
   :root .slot .empty .drop-hint {
@@ -1796,12 +1822,13 @@ app-board-lines svg {
 
     .slot-head {
       position: absolute;
-      inset: 0;
-      width: auto;
+      inset: 0 calc(50% - 24px) auto;
+      width: 48px;
+      height: 42px;
       min-height: 0;
     }
 
-    /* The whole position is the button; the magnet already says who is there. */
+    /* The button lies under the starter's magnet, which already says who is there. */
     .pos-mag {
       width: 100%;
       height: 100%;
@@ -1815,50 +1842,40 @@ app-board-lines svg {
 
     .tiers {
       position: relative;
-      display: flex;
-      flex-wrap: wrap;
-      width: 100%;
-      justify-content: center;
-      gap: 3px 4px;
+      min-width: min(72px, 100%);
       pointer-events: none;
     }
 
     :is(.tier, .empty) {
-      width: 9px;
-      min-height: 9px;
-      height: 9px;
-      container: none;
+      height: var(--row);
+      min-height: 0;
       pointer-events: auto;
     }
 
     .tier .chip:not([data-tier='starter']) {
-      width: 9px;
-      height: 9px;
+      display: flex;
+      justify-content: center;
+      height: var(--row);
       padding: 0;
-      border-radius: 50%;
-      background: var(--mag);
     }
 
-    .chip:not([data-tier='starter']) > *,
-    .empty:not([data-tier='starter']) .open {
-      font-size: 0;
+    .tier .chip:not([data-tier='starter']) .abl,
+    .empty:not([data-tier='starter']) :is(.open, .drop-hint)::before {
       display: none;
     }
 
-    .empty:not([data-tier='starter']) {
-      border: 1.5px dashed var(--chalk-3);
-      border-radius: 50%;
+    .chip .name {
+      max-width: 100%;
+      margin: 0;
     }
 
     :is(.tier:has([data-tier='starter']), .empty[data-tier='starter']) {
-      width: 100%;
       height: 60px;
-      min-height: 60px;
     }
 
     .tier .chip[data-tier='starter'] {
       display: grid;
-      grid-template-columns: minmax(0, 1fr);
+      grid-template: 40px 20px / minmax(0, 1fr);
       justify-items: center;
       padding: 0;
     }
@@ -1872,14 +1889,7 @@ app-board-lines svg {
 
     .chip[data-tier='starter'] .name {
       grid-area: 2 / 1;
-      max-width: 100%;
-      margin: 0;
-    }
-
-    .chip[data-tier='starter'] .nm {
-      font-family: var(--hand);
-      font-size: 17px;
-      line-height: 19px;
+      align-self: start;
     }
 
     .empty[data-tier='starter'] {
@@ -1893,8 +1903,13 @@ app-board-lines svg {
     }
   }
 
-  [data-magnets='each'] .pitch.dragging .slot .empty:not([data-tier='starter']) .drop-hint {
-    display: none;
+  /* Cover has no magnet of its own here, so its name is in its colour. */
+  [data-board][data-magnets='each'] .slot .chip:not(.left, .away, [data-tier='starter']) {
+    --pen: var(--pen-cover);
+  }
+
+  [data-board][data-magnets='each'] .slot .chip.target:not(.left, .away, [data-tier='starter']) {
+    --pen: var(--amber-text);
   }
 
   [data-magnets='each'] .in-sheet .chip[data-tier='starter'] .abl,

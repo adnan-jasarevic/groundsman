@@ -168,8 +168,8 @@ describe('auto plan and flags', () => {
     const at = (season: number) =>
       seasonFlags(formation, plan, byId, 2026, season, 'split').find((f) => f.slotId === 'dcr')
         ?.text;
-    expect(at(2027)).toBe('D (C) has no backup after Hallström leaves');
-    expect(at(2028)).toBe('D (C) has no backup');
+    expect(at(2027)).toBe('D (CR) has no backup after Hallström leaves');
+    expect(at(2028)).toBe('D (CR) has no backup');
   });
 });
 
@@ -189,14 +189,14 @@ describe('a tier left open', () => {
 
   it('flags a position without a starter, which still has its cover', () => {
     expect(flagsAt(['', 'p21', 'p22'])).toEqual([
-      { kind: 'no-starter', severity: 'critical', text: 'ST (C) has no starter', slotId: 'st' },
+      { kind: 'no-starter', severity: 'critical', text: 'ST has no starter', slotId: 'st' },
     ]);
   });
 
   it('has no cover with one player, wherever they stand', () => {
     expect(flagsAt(['', 'p21']).map((f) => f.text)).toEqual([
-      'ST (C) has no starter',
-      'ST (C) has only one player',
+      'ST has no starter',
+      'ST has only one player',
     ]);
     expect(flagsAt(['p21', '', 'p22'])).toEqual([]);
   });
@@ -253,7 +253,7 @@ describe('transfer status', () => {
     const byId = withStatus(starter, 'transfer-listed');
     const name = surname(byId.get(starter)!);
     expect(flagsFor(byId, 2026).map((f) => f.text)).toContain(
-      `ST (C) relies on ${name}, who is transfer listed`,
+      `ST relies on ${name}, who is transfer listed`,
     );
     expect(flagsFor(byId, 2027).every((f) => f.kind !== 'leaving')).toBe(true);
   });

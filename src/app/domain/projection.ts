@@ -1,13 +1,12 @@
 import {
   DepthPlan,
   Formation,
-  FormationSlot,
   formatDate,
   Player,
   PositionCode,
-  POSITION_LABEL,
   SeasonStyle,
 } from './models';
+import { slotLabel } from './formations';
 import { GAP, playersOf, without } from './tiers';
 
 export const AGEING_FROM = 33;
@@ -163,8 +162,6 @@ export function seasonFlags(
   baseSeason: number,
   season: number,
   style: SeasonStyle,
-  /** How to name a slot, e.g. "D (C) left"; the position alone by default. */
-  labelOf: (slot: FormationSlot) => string = (slot) => POSITION_LABEL[slot.position],
 ): Flag[] {
   const flags: Flag[] = [];
   const counted = new Set<string>();
@@ -178,7 +175,7 @@ export function seasonFlags(
     const tiers = activeTiers(ids, byId, baseSeason, season, style);
     const active = playersOf(tiers);
     const noStarter = tiers[0] === GAP;
-    const label = labelOf(slot);
+    const label = slotLabel(formation, slot);
     if (noStarter) {
       flags.push({ kind: 'no-starter', severity: 'critical', text: `${label} has no starter`, slotId: slot.id });
     }

@@ -214,7 +214,7 @@ export class SquadPage {
     return editedFields(p).length > 0;
   }
 
-  /** "D (C) left, backup", plus a count of other places. */
+  /** "D (CL), backup", plus a count of other places. */
   protected place(p: Player): string {
     const places = this.store.slotsOf(p.id);
     if (!places.length) return '';
