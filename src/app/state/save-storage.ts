@@ -1,4 +1,5 @@
 import { DepthPlan, SaveFile } from '../domain/models';
+import { allItems, getItem, removeItem, setItem } from './browser-storage';
 
 /** Local-only storage: every save and its plans live in this browser's localStorage. */
 
@@ -25,8 +26,8 @@ const plansKey = (id: string) => `groundsman.plans.${id}`;
 const EMPTY: Library = { activeId: null, ids: [], lastBackup: null };
 
 function read<T>(key: string): T | null {
+  const raw = getItem(key);
   try {
-    const raw = localStorage.getItem(key);
     return raw ? (JSON.parse(raw) as T) : null;
   } catch {
     return null;
@@ -34,30 +35,21 @@ function read<T>(key: string): T | null {
 }
 
 function write(key: string, value: unknown): boolean {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-    return true;
-  } catch {
-    return false;
-  }
+  return setItem(key, JSON.stringify(value));
 }
 
 /** The ids of every save stored here, for when the list of them can't be read. */
 function storedIds(): string[] {
   const prefix = saveKey('');
-  try {
-    return Object.keys(localStorage)
-      .filter((key) => key.startsWith(prefix))
-      .map((key) => key.slice(prefix.length));
-  } catch {
-    return [];
-  }
+  return allItems()
+    .filter(([key]) => key.startsWith(prefix))
+    .map(([key]) => key.slice(prefix.length));
 }
 
 /** The list of saves, moving a squad stored before several saves existed into it. */
 export function readLibrary(): Library {
-  const stored = read<Library>(LIBRARY_KEY);
-  if (stored) {
+  if (getItem(LIBRARY_KEY) !== null) {
+    const stored: Partial<Library> = read<Library>(LIBRARY_KEY) ?? {};
     const listed = Array.isArray(stored.ids) ? stored.ids : storedIds();
     const ids = listed.filter((id) => readSave(id) !== null);
     const activeId =
@@ -70,11 +62,7 @@ export function readLibrary(): Library {
   const library: Library = { activeId: save.id, ids: [save.id], lastBackup: null };
   // Plans already sit under the save's id, so only the squad and the list move.
   if (writeSave(save) && writeLibrary(library)) {
-    try {
-      localStorage.removeItem(LEGACY_SAVE_KEY);
-    } catch {
-      // Left behind; the library wins from now on.
-    }
+    removeItem(LEGACY_SAVE_KEY);
   }
   return library;
 }
@@ -125,39 +113,17 @@ export function isObject(value: unknown): value is Record<string, unknown> {
 }
 
 export function removeSave(id: string): void {
-  try {
-    localStorage.removeItem(saveKey(id));
-    localStorage.removeItem(plansKey(id));
-  } catch {
-    // Nothing more to do: storage is blocked.
-  }
-}
-
-/** False when the browser blocks storage outright (some private modes, blocked site data). */
-export function storageAvailable(): boolean {
-  try {
-    const probe = 'groundsman.probe';
-    localStorage.setItem(probe, '1');
-    localStorage.removeItem(probe);
-    return true;
-  } catch {
-    return false;
-  }
+  removeItem(saveKey(id));
+  removeItem(plansKey(id));
 }
 
 /** Rough size of Groundsman's data in this browser, in bytes (UTF-16, two per character). */
 export function storageBytes(): number {
-  try {
-    let chars = 0;
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i)!;
-      if (!key.startsWith('groundsman.')) continue;
-      chars += key.length + (localStorage.getItem(key)?.length ?? 0);
-    }
-    return chars * 2;
-  } catch {
-    return 0;
+  let chars = 0;
+  for (const [key, value] of allItems()) {
+    if (key.startsWith('groundsman.')) chars += key.length + value.length;
   }
+  return chars * 2;
 }
 
 export function newSaveId(): string {

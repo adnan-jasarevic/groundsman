@@ -1,5 +1,5 @@
 import { FICTIONAL_SAVE } from '../../testing/fictional-save';
-import { CustomFormation, SaveFile } from '../domain/models';
+import { CustomFormation, Player, SaveFile } from '../domain/models';
 import {
   buildSave,
   guessCurrentSeason,
@@ -304,6 +304,180 @@ describe('planImport with hand edits', () => {
     expect(back.arriving.map((p) => p.name)).toEqual(['Somebody Gone']);
     expect(back.removedSeen).toEqual([{ name: 'Somebody Gone', back: true }]);
     expect(back.removed).toEqual([]);
+  });
+});
+
+describe('updating without Best Pos', () => {
+  const nuno = { ...ashworth, id: 'n', name: 'Nuno Ferreira', positions: { AMC: 4, MC: 3 } as const };
+  const update = (positions: ImportedPlayer['positions'], player: Player = nuno) =>
+    planImport([row({ name: 'Nuno Ferreira', positions })], { ...mine, players: [player] });
+
+  it('keeps who was Natural, for the positions the export still lists', () => {
+    expect(update({ AMC: 3, MC: 3, DM: 3 }).players[0].positions).toEqual({ AMC: 4, MC: 3, DM: 3 });
+    expect(update({ MC: 3 }).players[0].positions).toEqual({ MC: 3 });
+  });
+
+  it("follows the export's Best Pos when it has one", () => {
+    expect(update({ AMC: 3, MC: 4 }).players[0].positions).toEqual({ AMC: 3, MC: 4 });
+  });
+
+  it('keeps positions changed by hand, and offers what FM had', () => {
+    const edited = { ...nuno, positions: { ST: 4 } as const, fm: { positions: nuno.positions } };
+    const preview = update({ AMC: 3, MC: 3 }, edited);
+    expect(preview.players[0].positions).toEqual({ ST: 4 });
+    expect(preview.players[0].fm).toEqual({ positions: { AMC: 4, MC: 3 } });
+    const taken = planImport(
+      [row({ name: 'Nuno Ferreira', positions: { AMC: 3, MC: 3 } })],
+      { ...mine, players: [edited] },
+      [],
+      { useFm: new Set(['n:positions']), bringBack: new Set() },
+    );
+    expect(taken.players[0].positions).toEqual({ AMC: 4, MC: 3 });
+  });
+});
+
+describe('a blank rating in an export', () => {
+  const update = (over: Partial<ImportedPlayer>, player: Player = ashworth) =>
+    planImport([row({ name: 'Tom Ashworth', ...over }), row()], { ...mine, players: [player] });
+
+  it('keeps the stored one', () => {
+    const range = { ...ashworth, ability: 2, potential: 3, potentialMax: 4 };
+    const [stay] = update({ ability: undefined, potential: undefined }, range).staying;
+    expect(stay.player).toMatchObject({ ability: 2, potential: 3, potentialMax: 4 });
+    expect(update({ ability: undefined }, range).players[0].ability).toBe(2);
+    const raised = update({ ability: { min: 3.5, max: 3.5 }, potential: undefined }, range);
+    expect(raised.players[0]).toMatchObject({ ability: 3.5, potential: 3.5, potentialMax: 4 });
+  });
+
+  it('keeps an edit and the value FM had before it', () => {
+    const edited = { ...ashworth, ability: 1, fm: { ability: 3.5 } };
+    const preview = update({ ability: undefined }, edited);
+    expect(preview.players[0]).toMatchObject({ ability: 1, fm: { ability: 3.5 } });
+    expect(preview.edits).toEqual([]);
+  });
+
+  it('leaves a new player without one', () => {
+    const { arriving } = update({ name: 'Ari Uus', ability: undefined, potential: undefined });
+    expect(arriving[0]).toMatchObject({ name: 'Ari Uus', ability: 0, potential: 0 });
+  });
+});
+
+describe('names that need a closer look', () => {
+  const striker: Player = { ...ashworth, id: 'st', name: 'Tiago', age: 22, positions: { ST: 4 } };
+  const keeper: Player = { ...ashworth, id: 'gk', name: 'Tiago', age: 33, positions: { GK: 4 } };
+  const stRow = (over: Partial<ImportedPlayer> = {}) =>
+    row({ name: 'Tiago', age: 23, positions: { ST: 4, AMC: 3 }, ...over });
+  const gkRow = (over: Partial<ImportedPlayer> = {}) =>
+    row({ name: 'Tiago', age: 34, positions: { GK: 4 }, ...over });
+  const save = (players: Player[], removed?: string[]): SaveFile => ({ ...mine, players, removed });
+  const ages = (preview: ReturnType<typeof planImport>) =>
+    Object.fromEntries(preview.players.map((p) => [p.id, p.age]));
+
+  it('keeps namesakes apart whatever the order of the rows', () => {
+    for (const rows of [
+      [stRow(), gkRow()],
+      [gkRow(), stRow()],
+    ]) {
+      expect(ages(planImport(rows, save([striker, keeper])))).toEqual({ st: 23, gk: 34 });
+    }
+  });
+
+  it('works out ages together, so namesakes a year apart can both be a year older', () => {
+    const older = { ...striker, id: 'older', age: 23 };
+    const rows = [stRow({ age: 24 }), stRow({ age: 23 })];
+    for (const order of [rows, [...rows].reverse()]) {
+      expect(ages(planImport(order, save([striker, older])))).toEqual({ st: 23, older: 24 });
+    }
+  });
+
+  it('tells namesakes with the same age and positions apart by their ratings', () => {
+    const [a, b] = [1, 4].map((ability) => ({ ...striker, id: `a${ability}`, ability }));
+    const rows = [4, 1].map((n) => stRow({ ability: { min: n, max: n } }));
+    for (const order of [rows, [...rows].reverse()]) {
+      const { players } = planImport(order, save([a, b]));
+      expect(Object.fromEntries(players.map((p) => [p.id, p.ability]))).toEqual({ a1: 1, a4: 4 });
+    }
+  });
+
+  it('lets the right one leave, and the right one arrive', () => {
+    const left = planImport([gkRow()], save([striker, keeper]));
+    expect(left.leaving.map((p) => p.id)).toEqual(['st']);
+    expect(ages(left)).toEqual({ gk: 34 });
+    const joined = planImport([stRow(), gkRow()], save([keeper]));
+    expect(joined.staying.map((s) => s.player.id)).toEqual(['gk']);
+    expect(joined.arriving.map((p) => p.age)).toEqual([23]);
+  });
+
+  it('matches a name only one player has, whatever else changed', () => {
+    expect(ages(planImport([gkRow({ age: 19 })], save([striker])))).toEqual({ st: 19 });
+  });
+
+  it('lets a removal cover one player only', () => {
+    for (const rows of [
+      [stRow(), gkRow()],
+      [gkRow(), stRow()],
+    ]) {
+      const preview = planImport(rows, save([keeper], ['Tiago']));
+      expect(ages(preview)).toEqual({ gk: 34 });
+      expect([preview.arriving, preview.leaving]).toEqual([[], []]);
+      expect(preview.removedSeen).toEqual([{ name: 'Tiago', back: false }]);
+      expect(preview.removed).toEqual(['Tiago']);
+    }
+    // Nobody kept: the oldest is the removed one, the other is new.
+    const fresh = planImport([stRow(), gkRow()], save([], ['Tiago']));
+    expect(fresh.arriving.map((p) => p.age)).toEqual([23]);
+    const both = planImport([stRow(), gkRow()], save([], ['Tiago', 'Tiago']));
+    expect(both.players).toEqual([]);
+    expect(both.removedSeen.length).toBe(1);
+    expect(both.removed).toEqual(['Tiago', 'Tiago']);
+  });
+
+  it("doesn't take the removed player for the one who was kept", () => {
+    const preview = planImport([stRow()], save([keeper], ['Tiago']));
+    expect(preview.leaving.map((p) => p.id)).toEqual(['gk']);
+    expect(preview.removedSeen).toEqual([{ name: 'Tiago', back: false }]);
+  });
+
+  it('brings a removed player back next to a namesake', () => {
+    const choices = { useFm: new Set<string>(), bringBack: new Set(['Tiago']) };
+    const back = planImport([stRow(), gkRow()], save([keeper], ['Tiago']), [], choices);
+    expect(back.staying.map((s) => s.player.id)).toEqual(['gk']);
+    expect(back.arriving.map((p) => p.age)).toEqual([23]);
+    expect(back.removed).toEqual([]);
+  });
+
+  it('matches a player removed and then typed in again', () => {
+    const again = { ...striker, id: 'm-1', added: true };
+    const preview = planImport([stRow()], save([again], ['Tiago']));
+    expect(preview.staying.map((s) => s.player.id)).toEqual(['m-1']);
+    expect([preview.addedKept, preview.removedSeen]).toEqual([[], []]);
+  });
+
+  it("doesn't give a row to someone whose own row couldn't be read", () => {
+    const issues = [
+      { row: 1, player: 'Tiago', column: 'age' as const, message: 'x', skipped: true },
+    ];
+    const preview = planImport([stRow()], save([keeper]), issues);
+    expect(preview.players.find((p) => p.id === 'gk')).toBe(keeper);
+    expect(preview.arriving.map((p) => p.age)).toEqual([23]);
+  });
+
+  it('matches accents stored in another form and keeps the stored name', () => {
+    const [nfc, nfd] = ['NFC', 'NFD'].map((form) => 'Joonas Vähälä'.normalize(form));
+    for (const [stored, read] of [
+      [nfc, nfd],
+      [nfd, nfc],
+    ]) {
+      const preview = planImport([row({ name: read })], save([{ ...striker, name: stored }]));
+      expect(preview.players.map((p) => [p.id, p.name])).toEqual([['st', stored]]);
+      expect(planImport([row({ name: read })], save([], [stored])).players).toEqual([]);
+    }
+  });
+
+  it('matches a nickname in quotes stored without them', () => {
+    const chico = { ...striker, name: 'Juan Chico Paz' };
+    const preview = planImport([row({ name: 'Juan "Chico" Paz' })], save([chico]));
+    expect(preview.players.map((p) => [p.id, p.name])).toEqual([['st', 'Juan Chico Paz']]);
   });
 });
 

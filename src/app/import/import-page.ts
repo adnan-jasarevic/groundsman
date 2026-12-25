@@ -32,6 +32,7 @@ import {
   planImport,
   StayingPlayer,
 } from './import-plan';
+import { decodeExport } from './decode-export';
 import { ManualStart } from './manual-start';
 import { COLUMNS, ImportError, parseSquad, SquadImport } from './parse-squad';
 
@@ -39,6 +40,8 @@ const MAX_BYTES = 5_000_000;
 const FORMAT_NAME = { html: 'web page', text: 'text', csv: 'CSV' } as const;
 
 interface Loaded {
+  /** The file's letters had to be guessed, so names can be wrong. */
+  guessed: boolean;
   result: SquadImport;
   fileName: string;
 }
@@ -133,6 +136,11 @@ export class ImportPage {
       const who = i.player ? `${i.player}, row ${i.row}` : `Row ${i.row}`;
       return `${who}: ${i.message}${i.skipped ? ' Not imported.' : ''}`;
     });
+    if (loaded.guessed) {
+      lines.unshift(
+        "This file isn't saved as UTF-8, so some accented letters may be wrong. Check the names before you import.",
+      );
+    }
     if (loaded.result.headersMoved) {
       lines.unshift(
         "The column headers in this export weren't above their own values, so Groundsman lined them up. Check a few players before you import.",
@@ -373,13 +381,14 @@ export class ImportPage {
       return;
     }
     try {
-      this.read(await file.text(), file.name);
+      const { text, guessed } = decodeExport(new Uint8Array(await file.arrayBuffer()));
+      this.read(text, file.name, guessed);
     } catch {
       this.fail("That file couldn't be opened. Try exporting it from FM again.");
     }
   }
 
-  private read(text: string, fileName: string): void {
+  private read(text: string, fileName: string, guessed = false): void {
     let result: SquadImport;
     try {
       result = parseSquad(text);
@@ -401,7 +410,7 @@ export class ImportPage {
     this.pasteText.set('');
     this.pasteOpen.set(false);
     this.prefill(result);
-    this.loaded.set({ result, fileName });
+    this.loaded.set({ result, fileName, guessed });
   }
 
   /** The club and season boxes, from the save being updated and what the export suggests. */

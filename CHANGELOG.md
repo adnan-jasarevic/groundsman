@@ -4,6 +4,13 @@ Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0
 
 ## 0.9.1 - 2026-12-25
 
+- The 4-4-2 pitch is no longer several screens tall.
+- Updating from an export without Best Pos keeps everyone's Natural positions, and a blank rating keeps the one in your save.
+- Exports that aren't saved as UTF-8 can be read, with a note to check the names when the letters had to be guessed.
+- A quote mark in a CSV, such as in a height of 6'1", no longer makes players disappear.
+- Players with the same name are told apart by age and positions when you update, and removing one no longer affects the other.
+- When the browser's storage is full, the warning stays until everything is stored, and your changes are stored as soon as there is room.
+- When the browser blocks storage, you can open, rename and back up every save while the tab is open.
 - Typing a contract date no longer clears it halfway, and an unfinished date is pointed out before you save.
 - Add save works from the import screen, and opening another save during an import keeps that save's club name.
 - Undo no longer brings back a save's old name after you rename it.

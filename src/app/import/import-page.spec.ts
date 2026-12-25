@@ -132,6 +132,21 @@ describe('Import from FM', () => {
     });
   });
 
+  it("warns when an uploaded file's letters had to be guessed", async () => {
+    const { el } = await open('/import');
+    const bytes = new Uint8Array(
+      [...'Player,Position,Age\nBo \u00d6st,ST,20'].map((c) => c.charCodeAt(0)),
+    );
+    const input = el.querySelector<HTMLInputElement>('.file-pick input')!;
+    Object.defineProperty(input, 'files', {
+      value: [{ name: 'squad.csv', size: bytes.length, arrayBuffer: async () => bytes.buffer }],
+    });
+    input.dispatchEvent(new Event('change'));
+    await vi.waitFor(() => expect(el.querySelector('.file-chip')).not.toBeNull());
+    expect(el.querySelector('.board-row strong')?.textContent).toBe('Bo Öst');
+    expect(el.querySelector('.import-problems li')?.textContent).toContain("isn't saved as UTF-8");
+  });
+
   it('says when it had to line up the headers', async () => {
     const { fixture, el } = await open('/import');
     (el.querySelector('.paste .text-btn') as HTMLButtonElement).click();

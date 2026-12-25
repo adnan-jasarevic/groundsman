@@ -27,7 +27,7 @@ import {
   shortName,
 } from '../domain/projection';
 import { firstOpen, fitTiers, isGap, playersOf, putAt, trimTiers, without } from '../domain/tiers';
-import { localDate } from './backup';
+import { BackupEntry, localDate } from './backup';
 import { SaveLibrary } from './save-library';
 import { readPlans, StoredPlans } from './save-storage';
 
@@ -198,6 +198,14 @@ export class PlanStore {
   /** The open save as it is now, including changes the browser wouldn't store. */
   entry(): { save: SaveFile; plans: StoredPlans } {
     return { save: this.save(), plans: this.storedPlans() };
+  }
+
+  /** Every save in the list as it is now, the open one from memory. */
+  entries(): BackupEntry[] {
+    return this.library.saves().flatMap(({ id }) => {
+      const entry = this.hasSave() && id === this.save().id ? this.entry() : this.library.entry(id);
+      return entry ? [entry] : [];
+    });
   }
 
   private storedPlans(): StoredPlans {

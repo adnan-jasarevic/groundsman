@@ -3,8 +3,9 @@ import { provideRouter, Router } from '@angular/router';
 import { FICTIONAL_SAVE } from '../../testing/fictional-save';
 import { By } from '@angular/platform-browser';
 import { App } from '../app';
-import { DepthChart } from './depth-chart';
+import { closestRows, DepthChart } from './depth-chart';
 import { routes } from '../app.routes';
+import { FORMATIONS } from '../domain/formations';
 import { SaveFile } from '../domain/models';
 import { PlanStore, SAVE } from '../state/plan-store';
 import { SaveLibrary } from '../state/save-library';
@@ -387,5 +388,12 @@ describe('Depth chart position cards', () => {
       store.setCoverMode(false);
       expect(localStorage.getItem('groundsman.dragAddsCover')).toBe('off');
     });
+  });
+});
+
+describe('Pitch height', () => {
+  it.each(FORMATIONS)('leaves $name on one screen', (formation) => {
+    // The pitch is a card's height divided by this, so a small share makes it very tall.
+    expect(closestRows(formation)).toBeGreaterThan(0.12);
   });
 });
