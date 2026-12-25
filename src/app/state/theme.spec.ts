@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 // @ts-expect-error The boot script is plain JavaScript, read here as text.
 import boot from '../../../public/theme-boot.js' with { loader: 'text' };
 import {
+  COVER_KEY,
   DEFAULT_THEME,
   LETTERING_KEY,
   MAGNETS_KEY,
@@ -21,6 +22,7 @@ function clear() {
     'data-theme',
     'data-board',
     'data-magnets',
+    'data-cover',
     'data-pitch-lettering',
     'data-lettering',
     'data-shirts',
@@ -38,6 +40,7 @@ function look() {
     theme: root.getAttribute('data-theme'),
     board: root.hasAttribute('data-board'),
     magnets: root.getAttribute('data-magnets'),
+    cover: root.getAttribute('data-cover'),
     pitch: root.getAttribute('data-pitch-lettering'),
     lettering: root.getAttribute('data-lettering'),
     shirts: root.getAttribute('data-shirts'),
@@ -118,6 +121,29 @@ describe('ThemeStore', () => {
     expect(look()).toMatchObject({ theme: 'blackboard', pitch: 'hand', lettering: 'plain' });
     expect(localStorage.getItem(LETTERING_KEY)).toBe('plain');
     expect(localStorage.getItem(PITCH_LETTERING_KEY)).toBe('hand');
+  });
+
+  it('places cover only on a board with a magnet for each player, and remembers where', () => {
+    const store = start();
+    store.pick('whiteboard', { magnets: 'each' });
+    TestBed.tick();
+    expect(look().cover).toBe('beside');
+    store.tryOut('whiteboard', { cover: 'under' });
+    TestBed.tick();
+    expect(look().cover).toBe('under');
+    expect(localStorage.getItem(COVER_KEY)).toBe('beside');
+    store.keep();
+    expect(localStorage.getItem(COVER_KEY)).toBe('under');
+
+    store.pick('whiteboard', { magnets: 'one' });
+    TestBed.tick();
+    expect(look().cover).toBeNull();
+    store.pick('groundsman', { shirts: 'each' });
+    TestBed.tick();
+    expect(look().cover).toBeNull();
+    store.pick('blackboard', { magnets: 'each' });
+    TestBed.tick();
+    expect(look().cover).toBe('under');
   });
 
   it('follows a theme picked in another tab', () => {
@@ -215,6 +241,24 @@ describe('The script that sets the theme before the first paint', () => {
     const early = look();
     expect(early.shirts).toBe(shirts === 'each' || shirts === 'text' ? shirts : 'one');
     expect(early.mow).toBe(mow === 'checks' ? 'checks' : 'stripes');
+
+    TestBed.inject(ThemeStore);
+    TestBed.tick();
+    expect(look()).toEqual(early);
+  });
+
+  it.each([
+    ['whiteboard', 'each', 'under', 'under'],
+    ['whiteboard', 'each', 'neon', 'beside'],
+    ['whiteboard', 'one', 'under', null],
+    ['groundsman', 'each', 'under', null],
+  ])('sets the same as the app for %s, magnets %s and cover %s', (theme, magnets, cover, shown) => {
+    localStorage.setItem(THEME_KEY, theme);
+    localStorage.setItem(MAGNETS_KEY, magnets);
+    localStorage.setItem(COVER_KEY, cover);
+    new Function(boot)();
+    const early = look();
+    expect(early.cover).toBe(shown);
 
     TestBed.inject(ThemeStore);
     TestBed.tick();

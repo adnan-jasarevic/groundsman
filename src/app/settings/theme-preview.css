@@ -141,11 +141,13 @@
   color: var(--pen-start);
 }
 
-.tp-name[data-pen='cover'] {
+.tp-name[data-pen='cover'],
+.tp[data-shirts='each'] [data-pen='cover'] .tp-name {
   color: var(--pen-cover);
 }
 
-.tp-name[data-pen='target'] {
+.tp-name[data-pen='target'],
+.tp[data-shirts='each'] [data-pen='target'] .tp-name {
   color: var(--pen-target);
 }
 
@@ -162,6 +164,17 @@
 .tp-player {
   display: grid;
   justify-items: center;
+}
+
+.tp[data-cover='under'] .tp-spot {
+  flex-flow: column;
+  align-items: start;
+}
+
+.tp[data-cover='under'] .tp-player {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .tp-player:not([data-pen='start']) .tp-mag {
@@ -251,12 +264,4 @@
 
 .tp[data-shirts='each'] [data-pen='start'] .tp-name {
   color: var(--pen-start);
-}
-
-.tp[data-shirts='each'] [data-pen='cover'] .tp-name {
-  color: var(--pen-cover);
-}
-
-.tp[data-shirts='each'] [data-pen='target'] .tp-name {
-  color: var(--pen-target);
 }

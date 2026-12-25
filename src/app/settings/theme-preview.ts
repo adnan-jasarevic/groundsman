@@ -60,6 +60,7 @@ const DRAWN =
     '[attr.data-theme]': 'theme().id',
     '[attr.data-board]': 'theme().board ? "" : null',
     '[attr.data-magnets]': 'shown().magnets',
+    '[attr.data-cover]': 'shown().cover',
     '[attr.data-lettering]': 'shown().lettering',
     '[attr.data-pitch-lettering]': 'shown().pitchLettering',
     '[attr.data-shirts]': 'shown().shirts',

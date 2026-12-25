@@ -247,8 +247,8 @@ export class DepthChart {
 
   /** What the lines behind the positions have to be drawn again for. */
   protected readonly boardLayout = computed(() => {
-    const { shirts, pitchLettering } = this.themes.look();
-    return [this.store.formationId(), this.store.tiers(), this.board(), this.magnets(), shirts, pitchLettering, this.phone()].join();
+    const { shirts, pitchLettering, cover } = this.themes.look();
+    return [this.store.formationId(), this.store.tiers(), this.board(), this.magnets(), shirts, pitchLettering, cover, this.phone()].join();
   });
 
   /** The headings are shirts: one per position, or on a phone the starter's. */

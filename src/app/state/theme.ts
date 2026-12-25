@@ -7,6 +7,9 @@ export type ThemeId = 'groundsman' | 'whiteboard' | 'blackboard' | 'markerboard'
 /** One magnet or shirt per position with the names under it, or one for each player. */
 export type Magnets = 'one' | 'each';
 
+/** On a board with a magnet for each player: where the ones behind the starter go. */
+export type Cover = 'beside' | 'under';
+
 /** On Groundsman: as with the magnets, or no shirts at all. */
 export type Shirts = Magnets | 'text';
 
@@ -19,6 +22,7 @@ export type Lettering = 'hand' | 'plain';
 /** What can be chosen on every board. Kept while another theme is in use. */
 export interface BoardLook {
   magnets: Magnets;
+  cover: Cover;
   /** Names on the pitch of the depth chart. */
   pitchLettering: Lettering;
   /** Names and headings everywhere else. */
@@ -85,6 +89,7 @@ export const DEFAULT_THEME: ThemeId = 'groundsman';
 // public/theme-boot.js reads the same keys and ids before the app starts.
 export const THEME_KEY = 'groundsman.theme';
 export const MAGNETS_KEY = 'groundsman.magnets';
+export const COVER_KEY = 'groundsman.cover';
 export const PITCH_LETTERING_KEY = 'groundsman.pitchLettering';
 export const LETTERING_KEY = 'groundsman.lettering';
 export const SHIRTS_KEY = 'groundsman.shirts';
@@ -92,6 +97,7 @@ export const MOW_KEY = 'groundsman.mow';
 
 const LOOK_KEYS: Record<keyof Look, string> = {
   magnets: MAGNETS_KEY,
+  cover: COVER_KEY,
   pitchLettering: PITCH_LETTERING_KEY,
   lettering: LETTERING_KEY,
   shirts: SHIRTS_KEY,
@@ -100,9 +106,9 @@ const LOOK_KEYS: Record<keyof Look, string> = {
 
 /** The choices a theme uses, as they are written on the page: `data-` and the name. */
 export function lookOf(theme: Theme, look: Look): Partial<Look> {
-  const { magnets, pitchLettering, lettering, shirts, mow } = look;
+  const { magnets, cover, pitchLettering, lettering, shirts, mow } = look;
   return theme.board
-    ? { magnets, pitchLettering, lettering }
+    ? { magnets, ...(magnets === 'each' && { cover }), pitchLettering, lettering }
     : { magnets: layoutOf(theme, look), shirts, mow };
 }
 
@@ -179,7 +185,7 @@ export class ThemeStore {
   /** Stores a theme with its own choices. Anything tried on another theme on the way is dropped. */
   pick(theme: ThemeId, change: Partial<Look> = {}): void {
     const own: (keyof Look)[] = themeOf(theme).board
-      ? ['magnets', 'pitchLettering', 'lettering']
+      ? ['magnets', 'cover', 'pitchLettering', 'lettering']
       : ['shirts', 'mow'];
     const look = { ...this.pickedLook() };
     write(THEME_KEY, theme);
@@ -201,6 +207,7 @@ function readLook(): Look {
   const shirts = read(SHIRTS_KEY);
   return {
     magnets: read(MAGNETS_KEY) === 'each' ? 'each' : 'one',
+    cover: read(COVER_KEY) === 'under' ? 'under' : 'beside',
     pitchLettering: read(PITCH_LETTERING_KEY) === 'plain' ? 'plain' : 'hand',
     lettering: read(LETTERING_KEY) === 'plain' ? 'plain' : 'hand',
     shirts: shirts === 'each' || shirts === 'text' ? shirts : 'one',

@@ -64,6 +64,12 @@
 
 [data-board] .pitch-wrap {
   padding: 4px 6px 10px 16px;
+  /* The width at which cover moves beside the starter follows from this: 975px here. */
+  font-size: 13.125px;
+}
+
+[data-board] .pitch-wrap > * {
+  font-size: 14px;
 }
 
 :root .pitch {
@@ -772,10 +778,10 @@ app-board-lines svg {
   }
 }
 
-/* Wide enough for the cover beside the starter: 1040px on a board. In em of .pitch-wrap, because
-   narrower letters need less, and a theme can say so there. */
+/* Wide enough for the cover beside the starter: 975px on a board. In em of .pitch-wrap, because
+   narrower letters need less, and a theme can say so there. Someone can also ask for it under. */
 @container board (min-width: 74.285em) {
-  [data-magnets='each'] .pitch:not(:has(.slot.tight)) {
+  [data-magnets='each']:where(:not([data-cover='under'])) .pitch:not(:has(.slot.tight)) {
     --need: calc(30px + max(96px, (var(--tiers) - 1) * 42px));
 
     .slot-head {
@@ -851,6 +857,43 @@ app-board-lines svg {
       gap: 0;
       width: var(--lead, 112px);
       padding-top: 3px;
+    }
+  }
+}
+
+/* Up to 1100px, a board's positions stand closer together, and so does what is in them. */
+@container board (min-width: 74.285em) and (max-width: 83.8em) {
+  [data-board][data-magnets='each']:where(:not([data-cover='under']))
+    .pitch:not(:has(.slot.tight)) {
+    --lead: 98px;
+
+    .slot {
+      left: calc(8px + var(--x) * (100% - 16px) / 100);
+      --w: calc((100% - 16px) * var(--span, 25) / 100 - 4px);
+    }
+
+    .slot-head {
+      margin-left: 15px;
+    }
+
+    .tiers {
+      column-gap: 2px;
+    }
+
+    .chip {
+      column-gap: 3px;
+    }
+
+    .chip:not([data-tier='starter']) .name {
+      margin-right: 20px;
+    }
+
+    .chip .pot::before {
+      margin-right: 3px;
+    }
+
+    .chip .pot::after {
+      margin-left: 3px;
     }
   }
 }
