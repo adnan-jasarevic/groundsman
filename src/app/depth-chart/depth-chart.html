@@ -55,16 +55,13 @@
       }
     </div>
 
-    <fieldset class="scrubber">
-      <legend class="sr-only">Season</legend>
-      @for (s of store.seasons(); track s; let i = $index) {
-        <label [class.on]="store.season() === s">
-          <input type="radio" name="season" [value]="s" [checked]="store.season() === s" (change)="setSeason(s)" />
-          <span class="season">{{ store.seasonText(s) }}</span>
-          @if (i === 0) { <span class="now">Now</span> }
-        </label>
-      }
-    </fieldset>
+    @if (!board() && !phone() && view() === 'pitch') {
+      <p class="shirt-key">
+        <span data-pen="start">Starter</span><span data-pen="cover">Cover</span><span data-pen="target">Target</span>
+        {{ magnets() === 'each' ? 'On the shirt: ability. Then age, potential, contract.' : 'After each name: ability, age, potential, contract.' }}
+      </p>
+    }
+    @if (!tray()) { <ng-container [ngTemplateOutlet]="seasons" /> }
 
     @if (store.flags().length) {
       <details class="flag-strip">
@@ -107,97 +104,34 @@
             <span class="c-num">Abl</span><span class="c-num">Pot</span><span>Contract</span><span></span>
           </div>
           @for (slot of orderedSlots(); track slot.id) {
-            <section class="dl-group" [class.worn]="store.wornSlots().has(slot.id)" [attr.aria-label]="store.slotLabel(slot.id)"
-              [attr.data-drop]="slot.id" [attr.data-fit]="fit(slot)?.level" [class.over]="landing()?.slotId === slot.id">
-              <h2 class="dl-head">
-                <span>{{ label[slot.position] }}@if (twin(slot); as t) { <span class="twin"> {{ t }}</span> }</span>
-                @if (fit(slot); as f) {
-                  <span class="fit">{{ f.text }}</span>
-                } @else if (store.wornSlots().get(slot.id); as worn) {
-                  <span class="tag earth">{{ worn === 'empty' ? 'Empty' : 'No cover' }}</span>
-                } @else if (depth().get(slot.id); as d) {
-                  <span class="depth" [class.thin]="d.later <= 1">{{ d.now }} deep · {{ d.later }} in {{ d.laterText }}</span>
-                }
-              </h2>
-              <button type="button" class="add-here" (click)="store.openAdd(slot.id)"
-                [attr.aria-label]="'Add a player to ' + store.slotLabel(slot.id)" title="Add a player"><app-icon name="plus" [size]="15" /></button>
-              <div class="dl-rows" data-places>
-                @for (row of rows(slot); track row.key; let i = $index, last = $last) {
-                  @if (row.player; as p) {
-                    <div class="dl-row" [attr.data-drag]="p.id" [attr.data-from]="slot.id" [attr.data-row]="slot.id + ':' + p.id"
-                      [class.left]="store.isLeft(p)" [class.away]="isAway(p)" [class.target]="p.target" [class.selected]="store.selectedId() === p.id"
-                      [class.lifted]="lifted(slot.id, p.id)" [class.landing]="landsHere(slot.id, p.id)">
-                      <span class="t">{{ i + 1 }}</span>
-                      <button type="button" class="dl-name" [attr.aria-pressed]="store.selectedId() === p.id"
-                        (click)="store.selectedId.set(store.selectedId() === p.id ? null : p.id)">
-                        @if (p.target) { <app-icon name="target" [size]="13" /> }
-                        <span class="nm">{{ p.name }}</span>
-                        @if (famShort(p, slot.position); as f) { <small class="fam">{{ f }}</small> }
-                        @if (transferLabel(p); as t) {
-                          <span class="tag transfer" [attr.data-status]="p.transferStatus">{{ t }}</span>
-                          <span class="ts" [attr.data-status]="p.transferStatus" [attr.title]="t"><app-icon [name]="statusIcon[p.transferStatus!]" [size]="13" /></span>
-                        }
-                        <span class="sr-only">, {{ tierName(i) }}</span>
-                      </button>
-                      <span class="dl-pos">{{ bestPositions(p) }}</span>
-                      <span class="c-num num" [class.old]="!p.target && ageing(p)">{{ ageOf(p) }}</span>
-                      <span class="c-num num abl">{{ rating(p.ability) }}</span>
-                      <span class="c-num num pot">{{ potentialText(p) }}</span>
-                      <span class="dl-contract">
-                        @if (p.target) {
-                          <span class="target-text">Target</span>
-                        } @else {
-                          <span class="contract" [attr.data-state]="contractStateOf(p)">{{ contractYear(p) || '–' }}</span>
-                          <span class="dl-state">{{ contractNote(p) }}</span>
-                        }
-                      </span>
-                      <span class="dl-actions" data-no-drag>
-                        <button type="button" class="icon-btn up" [disabled]="i === 0" (click)="shift(p, slot.id, i, -1)"
-                          [attr.aria-label]="'Move ' + p.name + ' up'"><app-icon name="chevron" [size]="16" /></button>
-                        <button type="button" class="icon-btn down" [disabled]="last" (click)="shift(p, slot.id, i, 1)"
-                          [attr.aria-label]="'Move ' + p.name + ' down'"><app-icon name="chevron" [size]="16" /></button>
-                        <button type="button" class="icon-btn" (click)="takeOff(p, slot.id)"
-                          [attr.aria-label]="(p.target ? 'Take ' + p.name + ' off ' : 'Bench ' + p.name + ' from ') + store.slotLabel(slot.id)">
-                          <app-icon name="minus" [size]="16" /></button>
-                      </span>
-                    </div>
-                  } @else {
-                    <div class="dl-row dl-empty" [class.gap]="i <= 1">
-                      <span class="t">{{ i + 1 }}</span>
-                      <button type="button" class="open" (click)="store.openAdd(slot.id, i)">{{ openText(i) }}<span class="add-word"><app-icon name="plus" [size]="13" />Add</span></button>
-                      <span class="drop-hint">Drop a {{ tierName(i) }}</span>
-                    </div>
-                  }
-                }
-              </div>
-              @if (landing(); as l) {
-                @if (l.slotId === slot.id) { <p class="fate" aria-hidden="true">{{ l.text }}</p> }
-              }
-            </section>
+            <ng-container [ngTemplateOutlet]="group" [ngTemplateOutletContext]="{ $implicit: slot }" />
           }
         </div>
       } @else {
-        <div class="pitch" [style.--pitch-min.px]="pitchMin()" [class.dragging]="drag()" [attr.data-formation]="store.formationId()">
-          <!-- The turf never changes during a drag, so it has a layer to itself and is painted once. -->
-          <div class="turf" aria-hidden="true">
-            <svg class="markings">
-              <rect width="100%" height="100%" />
-              <line x1="0" y1="50%" x2="100%" y2="50%" /><circle cx="50%" cy="50%" r="64" /><circle class="spot" cx="50%" cy="50%" r="4" />
-              <rect x="22%" width="56%" height="13%" /><rect x="22%" y="87%" width="56%" height="13%" />
-              <rect x="42%" width="16%" height="2.6%" /><rect x="42%" y="97.4%" width="16%" height="2.6%" />
-            </svg>
-          </div>
-          @if (mowKey() > 0) {
-            @for (k of [mowKey()]; track k) { <div class="mow" aria-hidden="true"></div> }
+        <div class="pitch" [style.--tiers]="store.tiers()" [style.--closest]="closest()" [class.dragging]="drag()" [attr.data-formation]="store.formationId()">
+          @if (!board()) {
+            <!-- The grass never changes during a drag, so it has a layer to itself and is painted once. -->
+            <div class="turf" aria-hidden="true"></div>
+            @if (mowKey() > 0) {
+              @for (k of [mowKey()]; track k) { <div class="mow" aria-hidden="true"></div> }
+            }
           }
+          <app-board-lines [layout]="boardLayout()" [painted]="!board()" [underShirts]="underShirts()" />
 
           @for (slot of orderedSlots(); track slot.id) {
             <section class="slot" [style.--x]="slot.x" [style.--y]="slot.y" [style.--span]="slot.span ?? 25"
               [class.tight]="(slot.span ?? 25) < 22" [class.custom]="store.formation().custom" [attr.data-line]="slot.line"
               [class.worn]="store.wornSlots().has(slot.id)" [attr.aria-label]="store.slotLabel(slot.id)"
+              [class.no-starter]="!rows(slot)[0].player" [class.gk]="slot.position === 'GK'" [class.in-sheet]="sheetSlot()?.id === slot.id"
               [attr.data-drop]="slot.id" [attr.data-fit]="fit(slot)?.level" [class.over]="landing()?.slotId === slot.id">
               <h2 class="slot-head">
-                <span>{{ label[slot.position] }}@if (twin(slot); as t) { <span class="twin"> {{ t }}</span> }</span>
+                @let code = boardCode(slot);
+                @if (phone()) {
+                  <button type="button" class="pos-mag" [attr.aria-pressed]="sheetSlot()?.id === slot.id"
+                    [attr.aria-label]="'Show ' + store.slotLabel(slot.id)"><b>{{ code.main }}</b>@if (code.side) { <small>{{ code.side }}</small> }</button>
+                } @else {
+                  <span class="pos-mag"><b>{{ code.main }}</b>@if (code.side) { <small>{{ code.side }}</small> }</span>
+                }
                 @if (fit(slot); as f) {
                   <span class="fit">{{ f.text }}</span>
                 } @else if (store.wornSlots().get(slot.id); as worn) {
@@ -208,13 +142,10 @@
               </h2>
               <button type="button" class="add-here" (click)="store.openAdd(slot.id)"
                 [attr.aria-label]="'Add a player to ' + store.slotLabel(slot.id)" title="Add a player"><app-icon name="plus" [size]="15" /></button>
-              <div class="card-cols" aria-hidden="true">
-                <span></span><span></span><span class="age">Age</span><span class="abl">Abl</span><span class="pot">Pot</span><span class="contract">Ends</span>
-              </div>
               <div class="tiers" data-places>
                 @for (row of rows(slot); track row.key; let i = $index) {
                   @if (row.player; as p) {
-                    <div class="tier" [attr.data-drag]="p.id" [attr.data-from]="slot.id"
+                    <div class="tier" [class.gk]="slot.position === 'GK'" [attr.data-drag]="p.id" [attr.data-from]="slot.id"
                       [class.lifted]="lifted(slot.id, p.id)" [class.landing]="landsHere(slot.id, p.id)">
                       <app-player-chip [player]="p" [tier]="i" [position]="slot.position" [slotLabel]="store.slotLabel(slot.id)" />
                       <button type="button" class="take-off" data-no-drag (click)="takeOff(p, slot.id)"
@@ -225,7 +156,7 @@
                   } @else {
                     <div class="empty" [class.gap]="i <= 1" [attr.data-tier]="i === 0 ? 'starter' : i === 1 ? 'backup' : 'depth'">
                       <span class="t">{{ i + 1 }}</span>
-                      <button type="button" class="open" (click)="store.openAdd(slot.id, i)">{{ openText(i) }}<span class="add-word"><app-icon name="plus" [size]="13" />Add</span></button>
+                      <button type="button" class="open" (click)="store.openAdd(slot.id, i)">{{ boardOpen(i) }}<span class="add-word"><app-icon name="plus" [size]="13" />Add</span></button>
                       <span class="drop-hint">Drop a {{ tierName(i) }}</span>
                     </div>
                   }
@@ -237,6 +168,11 @@
             </section>
           }
         </div>
+        @if (sheetSlot(); as slot) {
+          <div class="depth-list board-sheet" [class.dragging]="drag()">
+            <ng-container [ngTemplateOutlet]="group" [ngTemplateOutletContext]="{ $implicit: slot }" />
+          </div>
+        }
       }
       @if (drag()?.from) {
         <p class="bench-dock" data-drop="bench" data-pinned [class.over]="drag()?.over?.zone === BENCH">
@@ -250,12 +186,7 @@
           }
         </p>
       }
-      <p class="notice" [class.fresh]="store.noticeFresh() && !drag()">
-        <span aria-live="polite">{{ store.notice() }}</span>
-        @if (store.undo(); as undo) {
-          <button type="button" class="text-btn" (click)="undo()">Undo</button>
-        }
-      </p>
+      @if (!tray()) { <ng-container [ngTemplateOutlet]="said" /> }
     </div>
 
     <aside class="side" [attr.data-drop]="drag()?.from ? BENCH : null">
@@ -268,7 +199,7 @@
         <app-player-detail />
       } @else {
         <section class="panel">
-          <h2 class="panel-title">Cover by season</h2>
+          <h2 class="panel-title"><span>Cover by season</span></h2>
           <table class="cover">
             <caption class="sr-only">Players under contract in each position, per season</caption>
             <thead>
@@ -282,7 +213,7 @@
             <tbody>
               @for (row of cover(); track row.id) {
                 <tr>
-                  <th scope="row">{{ row.label }}@if (row.twin) { <small> {{ row.twin }}</small> }</th>
+                  <th scope="row">{{ row.code.main }}@if (row.code.side) { ({{ row.code.side }})}</th>
                   @for (n of row.counts; track $index) {
                     <td [attr.data-n]="n > 1 ? null : n"><span>{{ n }}</span></td>
                   }
@@ -290,11 +221,11 @@
               }
             </tbody>
           </table>
-          <p class="hint">Players under contract. Earth marks one or none.</p>
+          <p class="hint">Players under contract. {{ board() ? 'A ring means nobody.' : 'Red means nobody.' }}</p>
         </section>
 
         <section class="panel">
-          <h2 class="panel-title">{{ store.seasonText(store.season()) }} flags</h2>
+          <h2 class="panel-title"><span>{{ store.seasonText(store.season()) }} flags</span></h2>
           @if (store.flags().length) {
             <ul class="flags">
               @for (f of store.flags(); track f.text) {
@@ -311,7 +242,7 @@
       }
 
       <section class="panel">
-        <h2 class="panel-title">Shortlist
+        <h2 class="panel-title"><span>Shortlist</span>
           <button type="button" class="text-btn panel-add" (click)="store.edit('new-target')"><app-icon name="plus" [size]="14" />Add target</button>
         </h2>
         @if (store.shortlist().length) {
@@ -321,11 +252,11 @@
         }
         <div class="list">
           @for (t of store.shortlist(); track t.id) {
-            <div class="target-row" [attr.data-drag]="placedTargets().has(t.id) ? null : t.id" [class.lifted]="drag()?.id === t.id">
+            <div class="target-row" [class.gk]="keeps(t)" [attr.data-drag]="placedTargets().has(t.id) ? null : t.id" [class.lifted]="drag()?.id === t.id">
               <button type="button" class="row-btn" (click)="store.selectedId.set(t.id)" [class.placed]="placedTargets().has(t.id)">
                 <app-icon name="target" />
                 <span class="row-name">{{ short(t) }}<small>{{ bestPositions(t) }} · {{ t.age }}</small></span>
-                <span class="row-fig">{{ rating(t.ability) }}<small> → {{ potentialText(t) }}</small></span>
+                <span class="row-fig"><span class="row-abl">{{ rating(t.ability) }}</span><small> → {{ potentialText(t) }}</small></span>
                 @if (placedTargets().has(t.id)) { <span class="tag amber">On plan</span> }
               </button>
             </div>
@@ -334,16 +265,16 @@
       </section>
 
       <section class="panel grow">
-        <h2 class="panel-title">Bench <span class="count">{{ store.bench().length }}</span>
+        <h2 class="panel-title"><span>Bench</span> <span class="count">{{ store.bench().length }}</span>
           <button type="button" class="text-btn panel-add" (click)="store.edit('new')"><app-icon name="plus" [size]="14" />Add player</button>
         </h2>
         <p class="hint">Drag a player here to take them out of the lineup.</p>
         <div class="list bench">
           @for (p of store.bench(); track p.id) {
-            <div class="bench-row" [attr.data-drag]="p.id" [class.lifted]="drag()?.id === p.id">
+            <div class="bench-row" [class.gk]="keeps(p)" [attr.data-drag]="p.id" [class.lifted]="drag()?.id === p.id">
               <button type="button" class="row-btn" (click)="store.selectedId.set(p.id)" [class.left]="contractStateOf(p) === 'left'">
                 <span class="row-name">{{ short(p) }}<small>{{ bestPositions(p) }} · {{ ageOf(p) }}</small></span>
-                <span class="row-fig">{{ rating(p.ability) }}</span>
+                <span class="row-fig"><span class="row-abl">{{ rating(p.ability) }}</span></span>
                 <span class="contract" [attr.data-state]="contractStateOf(p)">{{ contractYear(p) }}</span>
               </button>
             </div>
@@ -354,6 +285,14 @@
       </section>
     </aside>
   </div>
+
+  @if (tray()) {
+    <footer class="tray">
+      <ng-container [ngTemplateOutlet]="seasons" />
+      <ng-container [ngTemplateOutlet]="said" />
+      <p class="board-key">{{ magnets() === 'one' ? 'Yellow starts, blue covers, green is a target. Then ability, age, potential, contract.' : 'Magnets drag. The number is ability; then age, potential, contract.' }}</p>
+    </footer>
+  }
 </div>
 
 @defer (when store.addingTo() !== null; prefetch on idle) {
@@ -367,3 +306,99 @@
 } @error {
   @if (store.editingFormation() !== null) { <app-reload-notice (dismissed)="store.editingFormation.set(null)" /> }
 }
+
+<!-- One position as a list of its tiers: every one of them in the list view, the one tapped on a phone. -->
+<ng-template #group let-item>
+  @let slot = asSlot(item);
+  <section class="dl-group" [class.worn]="store.wornSlots().has(slot.id)" [attr.aria-label]="store.slotLabel(slot.id)"
+    [attr.data-drop]="slot.id" [attr.data-fit]="fit(slot)?.level" [class.over]="landing()?.slotId === slot.id">
+    <h2 class="dl-head">
+      <span>{{ label[slot.position] }}@if (twin(slot); as t) { <span class="twin"> {{ t }}</span> }</span>
+      @if (fit(slot); as f) {
+        <span class="fit">{{ f.text }}</span>
+      } @else if (store.wornSlots().get(slot.id); as worn) {
+        <span class="tag earth">{{ worn === 'empty' ? 'Empty' : 'No cover' }}</span>
+      } @else if (depth().get(slot.id); as d) {
+        <span class="depth" [class.thin]="d.later <= 1">{{ d.now }} deep · {{ d.later }} in {{ d.laterText }}</span>
+      }
+    </h2>
+    <button type="button" class="add-here" (click)="store.openAdd(slot.id)"
+      [attr.aria-label]="'Add a player to ' + store.slotLabel(slot.id)" title="Add a player"><app-icon name="plus" [size]="15" /></button>
+    <div class="dl-rows" data-places>
+      @for (row of rows(slot); track row.key; let i = $index, last = $last) {
+        @if (row.player; as p) {
+          <div class="dl-row" [class.gk]="slot.position === 'GK'" [attr.data-drag]="p.id" [attr.data-from]="slot.id" [attr.data-row]="slot.id + ':' + p.id"
+            [class.left]="store.isLeft(p)" [class.away]="isAway(p)" [class.target]="p.target" [class.selected]="store.selectedId() === p.id"
+            [class.lifted]="lifted(slot.id, p.id)" [class.landing]="landsHere(slot.id, p.id)">
+            <span class="t">{{ i + 1 }}</span>
+            <button type="button" class="dl-name" [attr.aria-pressed]="store.selectedId() === p.id"
+              (click)="store.selectedId.set(store.selectedId() === p.id ? null : p.id)">
+              @if (p.target) { <app-icon name="target" [size]="13" /> }
+              <span class="nm">{{ p.name }}</span>
+              @if (famShort(p, slot.position); as f) { <small class="fam">{{ f }}</small> }
+              @if (transferLabel(p); as t) {
+                <span class="tag transfer" [attr.data-status]="p.transferStatus">{{ t }}</span>
+                <span class="ts" [attr.data-status]="p.transferStatus" [attr.title]="t"><app-icon [name]="statusIcon[p.transferStatus!]" [size]="13" /></span>
+              }
+              <span class="sr-only">, {{ tierName(i) }}</span>
+            </button>
+            <span class="dl-pos">{{ bestPositions(p) }}</span>
+            <span class="c-num num" [class.old]="!p.target && ageing(p)">{{ ageOf(p) }}</span>
+            <span class="c-num num abl">{{ rating(p.ability) }}</span>
+            <span class="c-num num pot">{{ potentialText(p) }}</span>
+            <span class="dl-contract">
+              @if (p.target) {
+                <span class="target-text">Target</span>
+              } @else {
+                <span class="contract" [attr.data-state]="contractStateOf(p)">{{ contractYear(p) || '–' }}</span>
+                <span class="dl-state">{{ contractNote(p) }}</span>
+              }
+            </span>
+            <span class="dl-actions" data-no-drag>
+              <button type="button" class="icon-btn up" [disabled]="i === 0" (click)="shift(p, slot.id, i, -1)"
+                [attr.aria-label]="'Move ' + p.name + ' up'"><app-icon name="chevron" [size]="16" /></button>
+              <button type="button" class="icon-btn down" [disabled]="last" (click)="shift(p, slot.id, i, 1)"
+                [attr.aria-label]="'Move ' + p.name + ' down'"><app-icon name="chevron" [size]="16" /></button>
+              <button type="button" class="icon-btn" (click)="takeOff(p, slot.id)"
+                [attr.aria-label]="(p.target ? 'Take ' + p.name + ' off ' : 'Bench ' + p.name + ' from ') + store.slotLabel(slot.id)">
+                <app-icon name="minus" [size]="16" /></button>
+            </span>
+          </div>
+        } @else {
+          <div class="dl-row dl-empty" [class.gap]="i <= 1">
+            <span class="t">{{ i + 1 }}</span>
+            <button type="button" class="open" (click)="store.openAdd(slot.id, i)">{{ boardOpen(i) }}<span class="add-word"><app-icon name="plus" [size]="13" />Add</span></button>
+            <span class="drop-hint">Drop a {{ tierName(i) }}</span>
+          </div>
+        }
+      }
+    </div>
+    @if (landing(); as l) {
+      @if (l.slotId === slot.id) { <p class="fate" aria-hidden="true">{{ l.text }}</p> }
+    }
+  </section>
+</ng-template>
+
+<!-- Under the title, or in the tray of a board. -->
+<ng-template #seasons>
+  <fieldset class="scrubber">
+    <legend class="sr-only">Season</legend>
+    @for (s of store.seasons(); track s; let i = $index) {
+      <label [class.on]="store.season() === s">
+        <input type="radio" name="season" [value]="s" [checked]="store.season() === s" (change)="setSeason(s)" />
+        <span class="season">{{ store.seasonText(s) }}</span>
+        @if (i === 0) { <span class="now">Now</span> }
+      </label>
+    }
+  </fieldset>
+</ng-template>
+
+<!-- What just changed, with Undo: under the pitch, or in the tray of a board. -->
+<ng-template #said>
+  <p class="notice" [class.fresh]="store.noticeFresh() && !drag()">
+    <span aria-live="polite">{{ store.notice() }}</span>
+    @if (store.undo(); as undo) {
+      <button type="button" class="text-btn" (click)="undo()">Undo</button>
+    }
+  </p>
+</ng-template>

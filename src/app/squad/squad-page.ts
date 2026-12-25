@@ -226,6 +226,13 @@ export class SquadPage {
     return places.length > 1 ? `${first} +${places.length - 1}` : first;
   }
 
+  /** Whether the player starts anywhere, covers somewhere or is on the bench: the colour of their magnet on a board. */
+  protected rank(p: Player): 'start' | 'cover' | 'bench' {
+    const places = this.store.slotsOf(p.id);
+    if (!places.length) return 'bench';
+    return places.some((s) => s.tier === 0) ? 'start' : 'cover';
+  }
+
   protected setSeason(season: number): void {
     this.store.setSeason(season);
   }

@@ -29,13 +29,13 @@ export const STATUS_ICON: Record<TransferStatus, IconName> = {
   imports: [Icon],
   template: `
     <button type="button" class="chip" [attr.data-tier]="tierKind()" [class.left]="state() === 'left'" [class.away]="away()"
-      [class.target]="player().target" [class.selected]="store.selectedId() === player().id"
+      [class.target]="player().target" [class.long]="name().length > 12" [class.selected]="store.selectedId() === player().id"
       [attr.aria-pressed]="store.selectedId() === player().id" [attr.aria-label]="aria()"
       (click)="store.selectedId.set(store.selectedId() === player().id ? null : player().id)">
       <span class="t">{{ tier() + 1 }}</span>
       <span class="name" [attr.title]="player().name">
         @if (player().target) { <app-icon name="target" [size]="12" /> }
-        <bdi class="nm">{{ name() }}</bdi>
+        <bdi class="nm" [style.--len]="name().length">{{ name() }}</bdi>
         @if (famShort(); as f) { <small class="fam">{{ f }}</small> }
         @if (transfer(); as t) {
           <span class="ts" [attr.data-status]="player().transferStatus" [attr.title]="t.label"><app-icon [name]="t.icon" [size]="13" /></span>

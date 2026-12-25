@@ -58,17 +58,11 @@ describe('Depth chart position cards', () => {
   it('counts players under contract per position and season', async () => {
     const { el } = await open();
     const row = [...el.querySelectorAll('.cover tbody tr')].find(
-      (r) => r.querySelector('th')!.textContent!.replace(/\s+/g, ' ').trim() === 'D (C) right',
+      (r) => r.querySelector('th')!.textContent!.replace(/\s+/g, ' ').trim() === 'D (CR)',
     )!;
     const cells = [...row.querySelectorAll('td')];
     expect(cells.map((c) => c.textContent!.trim())).toEqual(['3', '1', '1', '0']);
     expect(cells.map((c) => c.getAttribute('data-n'))).toEqual([null, '1', '1', '0']);
-  });
-
-  it('names the columns on every card', async () => {
-    const { el } = await open();
-    const heads = [...card(el, 'GK').querySelectorAll('.card-cols span')].map((s) => s.textContent);
-    expect(heads.filter(Boolean)).toEqual(['Age', 'Abl', 'Pot', 'Ends']);
   });
 
   it('takes a player off a position from their row, with undo', async () => {

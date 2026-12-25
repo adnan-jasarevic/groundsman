@@ -178,9 +178,12 @@ export class PlanDrag implements OnDestroy {
     // The plan has already changed; the copy only glides the last few pixels onto it.
     afterNextRender(
       () => {
-        const landed = this.host.querySelector<HTMLElement>(
-          `[data-drop="${over.zone}"] [data-drag="${id}"]`,
-        );
+        // A position can be on the page twice, on a phone's board: settle on the nearer one.
+        const landed = [
+          ...this.host.querySelectorAll<HTMLElement>(
+            `[data-drop="${over.zone}"] [data-drag="${id}"]`,
+          ),
+        ].sort((a, b) => this.away(a) - this.away(b))[0];
         settle(landed ?? (from ? null : source));
         if (landed) this.flash(landed);
       },
@@ -245,6 +248,8 @@ export class PlanDrag implements OnDestroy {
     copy.classList.add('drag-ghost');
     // Cards in crowded rows leave a column out.
     copy.classList.toggle('tight', !!source.closest('.tight'));
+    // Keeps the pitch's lettering while it is off the pitch.
+    copy.classList.toggle('off-pitch', !!source.closest('.pitch'));
     copy.style.width = `${width}px`;
     copy.style.height = `${box.height}px`;
     // Over the whole window: keeps the cursor steady and stops hover effects underneath.
@@ -350,10 +355,16 @@ export class PlanDrag implements OnDestroy {
     };
   }
 
+  private away(el: HTMLElement): number {
+    const { top, bottom } = el.getBoundingClientRect();
+    return Math.abs((top + bottom) / 2 - this.at.y);
+  }
+
   /** Marks the row a player landed on for a moment. */
   private flash(row: HTMLElement): void {
     if (!row.animate || this.win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    row.animate([{ backgroundColor: 'rgb(60 128 70 / 70%)' }, { backgroundColor: 'transparent' }], {
+    const colour = getComputedStyle(row).getPropertyValue('--flash') || 'rgb(60 128 70 / 70%)';
+    row.animate([{ backgroundColor: colour }, { backgroundColor: 'transparent' }], {
       duration: 700,
       easing: 'ease-out',
     });
@@ -421,6 +432,15 @@ export function placeAt(
   if (!best) return null;
   const { id, places } = best;
   if (!places.length) return { zone: id, index: 0 };
+  // Places side by side, as magnets are: the one under the pointer, else the nearest.
+  if (places.some((place, i) => i > 0 && place.top < places[i - 1].bottom - 1)) {
+    const away = places.map(({ left, top, right, bottom }) =>
+      Math.hypot(Math.max(left - x, 0, x - right), Math.max(top - y, 0, y - bottom)),
+    );
+    const index = away.indexOf(Math.min(...away));
+    if (current?.zone === id && away[current.index] <= away[index] + STICKY) return current;
+    return { zone: id, index };
+  }
   const held = current?.zone === id ? places[current.index] : undefined;
   if (held && y > held.top - STICKY && y < held.bottom + STICKY) return current;
   const below = places.findIndex((place) => y < place.bottom);

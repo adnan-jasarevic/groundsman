@@ -1,0 +1,129 @@
+/* The Settings page. Loaded with the page. */
+.settings {
+  min-height: 100vh;
+}
+
+.set-body {
+  display: grid;
+  gap: 32px;
+  max-width: 920px;
+  padding: 20px 24px 48px;
+}
+
+.set-group {
+  min-width: 0;
+  border: 0;
+}
+
+.set-group legend {
+  padding: 0;
+  font: 600 20px/1.2 var(--cond);
+}
+
+.set-lead,
+.set-note {
+  text-wrap: pretty;
+  max-width: 68ch;
+  color: var(--chalk-2);
+}
+
+.set-lead {
+  margin: 4px 0 16px;
+}
+
+.theme-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 28px 24px;
+}
+
+.theme-card {
+  display: grid;
+  align-content: start;
+  cursor: pointer;
+}
+
+.theme-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.theme-pick input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--turf-b);
+  cursor: pointer;
+}
+
+.theme-name {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.theme-used {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--chalk-2);
+}
+
+.theme-about {
+  margin: 2px 0 0 26px;
+  color: var(--chalk-3);
+}
+
+.theme-item {
+  align-self: start;
+}
+
+.magnet-pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0 0 26px;
+  border: 0;
+}
+
+.set-group .magnet-pick legend {
+  float: left;
+  min-width: 104px;
+  font: inherit;
+  font-weight: 500;
+  color: var(--chalk-2);
+}
+
+.theme-card:hover .tp {
+  outline-color: var(--chalk-3);
+}
+
+.theme-card:has(:checked) .tp {
+  outline: 3px solid var(--turf-b);
+  outline-offset: 2px;
+}
+
+.theme-card:has(:focus-visible) .tp {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  /* Three choices beside their name. */
+  .set-group .magnet-pick:has(label:nth-child(3)) legend,
+  .magnet-pick:has(label:nth-child(3)) ~ .magnet-pick legend {
+    min-width: 46px;
+  }
+
+  .magnet-pick label:nth-last-child(n + 3),
+  .magnet-pick label:nth-last-child(n + 3) ~ label {
+    padding-inline: 8px;
+    white-space: nowrap;
+  }
+
+  .set-body {
+    gap: 28px;
+    padding: 16px 16px 40px;
+  }
+}

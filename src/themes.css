@@ -1,0 +1,1281 @@
+/*
+ * Colours, type, the shell and every screen but the depth chart (depth-chart.css). Rules that start
+ * with :root are shared by all themes and say how text is set; the boards' own start with [data-board].
+ * Groundsman's colours are the first thing in styles.css.
+ */
+[data-board] {
+  --marker-big: 'Permanent Marker', cursive;
+  --marker: 'Caveat Brush', cursive;
+  --plain-big: 'Board Plain Big', system-ui, sans-serif;
+  --plain: 'Board Plain', system-ui, sans-serif;
+  --ui: 'Hanken Grotesk', system-ui, sans-serif;
+  --cond: 'Hanken Grotesk', system-ui, sans-serif;
+  /* Magnets are enamel, the same on every board. */
+  --mag-red: #d9333f;
+  --mag-red-edge: #b41e2a;
+  --mag-blue: #2a66bd;
+  --mag-blue-edge: #1b4b93;
+  --mag-yellow: #ffd84a;
+  --mag-yellow-edge: #eabb18;
+  --mag-green: #1b7f4a;
+  --mag-green-edge: #166b3e;
+}
+
+[data-theme='whiteboard'] {
+  color-scheme: light;
+  --shell: #f3f6f8;
+  --rail: #e9eef2;
+  --raise: #ffffff;
+  --line: #c3ced8;
+  --turf-a: #1f56a8;
+  --turf-b: #2a66bd;
+  --pitch-a: #f3f6f8;
+  --pitch-b: #f3f6f8;
+  --chalk: #1c2230;
+  --chalk-2: #333d49;
+  --chalk-3: #4c5867;
+  --ink: #ffffff;
+  --earth: #d98a1f;
+  --earth-deep: #b8720f;
+  --amber: #d98a1f;
+  --red: #c21f2c;
+  --red-fill: #c21f2c;
+  --focus: #1f56a8;
+  --turf-chip: #ffffff;
+  --earth-text: #7a4600;
+  --earth-tag-text: #7a4600;
+  --red-text: #a81824;
+  --red-strong-text: #c21f2c;
+  --amber-text: #8f5200;
+  /* Pens: starter, cover, target, headings, pitch lines. */
+  --pen-start: #1c2230;
+  --pen-start-back: #ffe14d;
+  --pen-cover: #1f56a8;
+  --pen-target: #14713f;
+  --pen-head: #1f56a8;
+  --board-line: #a9c6e4;
+  --bar: linear-gradient(#dfe4e8, #c9d0d6);
+  --bar-text: #1c2230;
+  --bar-edge: #a8b1b9;
+  --tray: linear-gradient(#eef1f3, #c3cbd2 14%, #d5dbe0 60%, #b4bdc5);
+  --rule: #6f9ccb;
+  --hair: #cbdcec;
+  --cell: #cfe0f1;
+  --chalk-rgb: 28 34 48;
+  --amber-rgb: 224 148 30;
+  --red-rgb: 194 31 44;
+  --earth-rgb: 217 138 31;
+  --sheen-rgb: 28 34 48;
+  --shade-rgb: 20 30 45;
+  --veil-rgb: 28 38 52;
+  --well-rgb: 230 238 246;
+  --on-amber: #1c2230;
+  --chalk-hi: #35405a;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%23333d49' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --edge: #aab4be;
+  --field: #ffffff;
+  --panel: #ffffff;
+  --bar-tint: 28 34 48;
+  --bar-on: #1c2230;
+  --bar-on-text: #ffffff;
+  --target-rgb: 20 113 63;
+}
+
+[data-theme='markerboard'] {
+  color-scheme: dark;
+  --shell: #14171c;
+  --rail: #1b2026;
+  --raise: #262d36;
+  --line: #39424d;
+  --turf-a: #2b65a8;
+  --turf-b: #3f86cf;
+  --pitch-a: #14171c;
+  --pitch-b: #14171c;
+  --chalk: #f1f3f5;
+  --chalk-2: #d3d9df;
+  --chalk-3: #aab4c0;
+  --ink: #14171c;
+  --earth: #e39a2c;
+  --earth-deep: #b8720f;
+  --amber: #e39a2c;
+  --red: #f0504f;
+  --red-fill: #c4303a;
+  --focus: #86c1ff;
+  --turf-chip: #1f242b;
+  --earth-text: #ffd590;
+  --earth-tag-text: #ffd590;
+  --red-text: #ffb3af;
+  --red-strong-text: #ff7d78;
+  --amber-text: #ffc766;
+  --pen-start: #ffe14d;
+  --pen-start-back: transparent;
+  --pen-cover: #8fc6ff;
+  --pen-target: #7fe3a8;
+  --pen-head: #86c1ff;
+  --board-line: #37506b;
+  --bar: linear-gradient(#2d333b, #20252c);
+  --bar-text: #f1f3f5;
+  --bar-edge: #0a0c0f;
+  --tray: linear-gradient(#4a525c, #2b3138 12%, #343b44 60%, #1f242a);
+  --rule: #4a6a8c;
+  --hair: #29313b;
+  --cell: #24405e;
+  --chalk-rgb: 241 243 245;
+  --amber-rgb: 227 154 44;
+  --red-rgb: 240 80 79;
+  --earth-rgb: 227 154 44;
+  --veil-rgb: 4 6 9;
+  --well-rgb: 38 45 54;
+  --edge: #4b545f;
+  --field: #1f242b;
+  --panel: #1b2026;
+  --bar-tint: 255 255 255;
+  --bar-on: #f1f3f5;
+  --bar-on-text: #14171c;
+  --target-rgb: 127 227 168;
+}
+
+[data-theme='blackboard'] {
+  color-scheme: dark;
+  --marker-big: 'Patrick Hand', cursive;
+  --marker: 'Patrick Hand', cursive;
+  /* Chalk is as narrow in headings as in names. */
+  --plain-big: var(--plain);
+  --shell: #262b2a;
+  --rail: #2d3331;
+  --raise: #363d3b;
+  --line: #4b5351;
+  --turf-a: #3f6f8d;
+  --turf-b: #5b93b8;
+  --pitch-a: #262b2a;
+  --pitch-b: #262b2a;
+  --chalk: #f4f1e8;
+  --chalk-2: #dcdad0;
+  --chalk-3: #c0c6c1;
+  --ink: #262b2a;
+  --earth: #e0a548;
+  --earth-deep: #b07c2c;
+  --amber: #e0a548;
+  --red: #f07468;
+  --red-fill: #b8362f;
+  --focus: #ffe27a;
+  --turf-chip: #313735;
+  --earth-text: #ffdfa3;
+  --earth-tag-text: #ffdfa3;
+  --red-text: #ffc0b9;
+  --red-strong-text: #ff9c92;
+  --amber-text: #ffd07a;
+  --pen-start: #ffe27a;
+  --pen-start-back: transparent;
+  --pen-cover: #aed8f5;
+  --pen-target: #a5e6b4;
+  --pen-head: #a9d3f0;
+  --board-line: #8d9693;
+  --bar: #4a3122;
+  --bar-text: #fbf3e6;
+  --bar-edge: #1c120b;
+  --tray: linear-gradient(#7a5438, #5c3d28 12%, #53361f 70%, #3b2616);
+  --rule: #7f8a86;
+  --hair: #3c4341;
+  --cell: #3f5663;
+  --chalk-rgb: 244 241 232;
+  --amber-rgb: 224 165 72;
+  --red-rgb: 240 116 104;
+  --earth-rgb: 224 165 72;
+  --veil-rgb: 14 17 16;
+  --well-rgb: 54 61 59;
+  --edge: #5d6563;
+  --field: #313735;
+  --panel: #2d3331;
+  --bar-tint: 255 240 220;
+  --bar-on: #f4f1e8;
+  --bar-on-text: #262b2a;
+  --target-rgb: 165 230 180;
+  /* Where chalk skips on slate. Kept in the sheet: a mask that fails to load would hide the words. */
+  --grain: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgAgMAAACf9p+rAAAADFBMVEUAAAAAAAAAAAAAAAA16TeWAAAABHRSTlP/zaBzk+r5FwAABnFJREFUeNpNVlGIJFcVPe/Vq57qnpr4eqay9GyGpHrSLm12xZplhRYHed3T2bS7G+yVBKIs2K5rQPwZ1A9BAq+H3qUNS+zVgAEFe2VBQZRRV1EQqZAJzJ8tBAIJxCH44UeEUfzYD0HPfeOCNUN1db377j333HPva3T39QMAWgHRAbRv8YvHVgXI9TaQ4JaCkpfFlsGXcljEQA9wUdYfRfxEotQMOUZQMHAxuhlaMMbgiX9xm3XAxstV3p2icbjyX+Lh9fPDLNJXMA0rsfN/t2rZWUAtLUzESBp1YqgYdyX1Wh/RiX1p6mm9q3jrbY9R+RQBD/DhCVJvCMahRF+8NbahKk3cKXGGwIB7ypZaEYU9QLcYwy2yAMjBNjfxdT6mC+CvslX5cpCgG5Zz+f4jixnJSBwqE6fobbBpsC3wwmUacJt9XEi8uTchCKjcGqu5dQrPbHQNjbqZ0x9prh2ECHVE+L/LOJyeYic8p1hTo4CDhLISUY8JtMLSx9FMM2sSKQ+hRYKePpHFvXfPK2tqQnIV6gnPxEwv+J1/0ybR+hfNFqvciLjL5EUDadnvtN1kzaAhDvBlLlQzqGci6wi837Zqi0qASnRH8mwk33nHuLRvo9IOqQmnh7iAyGEXm3u5qefQJlVcKCPvxWGt2AX294jHvfrRz8LWzR+9J3CtCxjtIo1PkBrs2M3WAoVUiPu4M22iukox2Hr+fRwLD8YPDCF9jUoSUvjiLA6lcpEPFUjDSwaqu2+TrhlOiVnrETqkPPkHZ98DJlPc1WANk5quTVCQXm755I/PuwtAu7zVx3NKpXDHULeQL7+NG+4qbGJvD8gqFzDSlP/yzgDd3ErE14f03YCQoGaqY+FzpmG5pijF8xRjF/qVHppY+oqaBHxWUu4aSge91ZbBR94UHdc0mhbj627RyHHTjRPvLgtQfEzMsWpiqGcf21d2/uezJz301QfSWu4VwhgOMnwjxrIrCNF+SHoOeJEE1GHzJvCt3/lCYX6tBXW/rzbCesWxUn9QCVl1c0O/SdwMoc6J4hM02b7saGKIV71O+hmSNlBpOh/UZjgE+mqinlMZVZMPzUUlXl+lt5IjwCR/gR1HY4uGV6UaMvOL+X7L6d1B7YNuS6bG1QGcF0etcwcdZU5VQ1lp+LMysmzDR95UVXMNZqAVMW4yJmuNfbI2xKcvJBUSgjG3cESklpXMkZD25+cmDfRUWMNZXTxyVwS/Wzcb7Afm08bq37yUh9dmc2G3D5y+z+e9kTgbPOzos9itoNgg2T95DfipUMrnhLSMEcc1NmZqfXnbWxbUDGQQPM22dvnjwBJw/OKonmhEJZRd2puRaxEhTTNavp/77aeBKyVMAb3wE1EpOsduYdyvuaM48JZg5jt4VkaHxvIW1J9G9FBYdIco63geXjl2aceaM6L9sx+sPunDuNgowlRRtJRZHaXJFywbFVg57AcEEMFC8DzlrAty1Q5T/3AOJdX5570KEwFLt9Fxyq27IKnli60ysKCn7J3M8BbY8rg6/mewp9HrQR3KJbB6gYPTN+i9j8vivv+/CLF5tFfY5slh4HmWlOx16GN5sZYfwljqoIbo8h0dwh2GXf7+ZssiZ4M5OizUPEC0Nr1FEFk4D7qRSykWAW+s/McyT6Kb+jUW3uZBDA4ygkJz/OBXAjVnhAptlelbHoJDa1XBUau7HWIeoBZ87UmPr7vfeCGM88yl1DmoO5l+RGRlXCnosntaeybaG7l6NfCxVrDVTcXiDZbLCOb4hnLfdbapGhZuWVpsBjNzYdSWk9LUWE89U0OTPsbFibHTyF8pj/2gFrfZqbC3cemEeJL2Rpk84Jl46cwez5uVf6ODx4lpVndPzSWazWrE41cs+TypkD66s+NhTfQZTiciOz2Ww0OCD3MTmkK9MB+L0oP9XcyB+shtiMr63ekuEqrlXCgyH3ZH12f3xKv/bUhOm0snQsqzl8fvU4X85jP2aLa/gkRCkavB9/RNGdk51Oe4/AueBWSfLZm8cMOgndgwWytFyFEljsQWx6fcemZjcVD9z1tBFnkmGfyex58Zd0VLd384k8huKOVw10zpulUrJ65XmTjkVHmmDvOPlx6w+7Kj9qMI57GtHGH25BFUl9KLWdT2wcnPoaOIM/b6EfRKrBrrnDNrzFq9Jb8lUuY1i6XfuAGdVaourUpxhwzd8/IjZJVTP/f+v60ESsX+wFA2AAAAAElFTkSuQmCC');
+}
+
+/* ---------- Lettering ---------- */
+
+/* The pitch, also the one in a preview, has a choice of its own. */
+[data-board],
+[data-pitch-lettering='hand'] :is(.pitch, .off-pitch, .tp-pitch) {
+  --big: var(--marker-big);
+  --hand: var(--marker);
+  --big-w: 400;
+  --hand-w: 400;
+  --letter-grain: var(--grain, none);
+}
+
+/* The same face as the rest of the board, scaled in fonts.css to the room the handwriting takes. */
+[data-board][data-lettering='plain'],
+[data-pitch-lettering='plain'] :is(.pitch, .off-pitch, .tp-pitch) {
+  --big: var(--plain-big);
+  --hand: var(--plain);
+  --big-w: 700;
+  --hand-w: 600;
+  --letter-grain: none;
+}
+
+/* ---------- The board itself ---------- */
+
+/* Gloss: two faint reflections across the black board. */
+[data-theme='markerboard'] body {
+  background:
+    linear-gradient(
+        112deg,
+        transparent 0 22%,
+        rgb(255 255 255 / 2.2%) 22% 37%,
+        transparent 37% 42%,
+        rgb(255 255 255 / 1.6%) 42% 47%,
+        transparent 47%
+      )
+      fixed,
+    var(--shell);
+}
+
+/* Slate that has been wiped many times. */
+[data-theme='blackboard'] body {
+  background:
+    radial-gradient(60% 34% at 24% 38%, rgb(255 255 255 / 4.5%), transparent) fixed,
+    radial-gradient(44% 30% at 70% 70%, rgb(255 255 255 / 4%), transparent) fixed,
+    radial-gradient(36% 22% at 52% 16%, rgb(255 255 255 / 3%), transparent) fixed,
+    var(--shell);
+}
+
+[data-theme='whiteboard'] ::selection {
+  background: #ffe45c;
+  color: var(--chalk);
+}
+
+[data-board] * {
+  scrollbar-color: var(--rule) transparent;
+}
+
+/* ---------- Handwriting ---------- */
+
+:root :is(.wordmark, .topbar h1) {
+  font: var(--big-w) 28px/1 var(--big);
+  letter-spacing: 0;
+}
+
+:root .topbar h1 {
+  color: var(--pen-head);
+}
+
+:root
+  :is(
+    .editor-head h2,
+    .confirm h2,
+    .drop h2,
+    .yours-head h2,
+    .how-to h2,
+    .sl-ph h2,
+    .sl-sec h3,
+    .sl-empty h2,
+    .rg-panel-head h2,
+    .rg-card-head h3,
+    .side-panel h2,
+    .board-col h2,
+    .guide-topic > h2,
+    .guide-toc h2,
+    .help-section h3,
+    .saves-empty p:first-child,
+    .ef-group > legend,
+    .sq tr.group th,
+    .tl-grid tbody .tl-pos,
+    .tl-ph-pos,
+    .rg-ph-title,
+    .rg-set h3
+  ) {
+  font-family: var(--big);
+  font-weight: var(--big-w);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--pen-head);
+}
+
+:root :is(.editor-head h2, .confirm h2, .drop h2, .guide-topic > h2, .sl-ph h2) {
+  font-size: 25px;
+  line-height: 1.15;
+}
+
+:root :is(.yours-head h2, .rg-panel-head h2, .sl-empty h2, .saves-empty p:first-child) {
+  font-size: 20px;
+  line-height: 1.15;
+}
+
+:root
+  :is(.how-to h2, .side-panel h2, .help-section h3, .sl-sec h3, .rg-card-head h3, .sq tr.group th) {
+  font-size: 17px;
+  line-height: 1.2;
+}
+
+:root :is(.guide-toc h2, .ef-group > legend, .rg-set h3, .rg-ph-title) {
+  font-size: 15.5px;
+  line-height: 1.2;
+}
+
+:root .board-col h2 {
+  font-size: 17px;
+}
+
+/* The players' names, on every list of them. */
+:root
+  :is(
+    .sq .nm,
+    .sl-pick .nm,
+    .sl-card .nm,
+    .tl-nm,
+    .sl-depth .dn,
+    .board-row .who strong,
+    .yr-row .who strong,
+    .sl-fit h4
+  ) {
+  font-family: var(--hand);
+  font-weight: var(--hand-w);
+  letter-spacing: 0;
+}
+
+[data-board] :is(.sq .nm, .sl-pick .nm) {
+  font-size: 19px;
+  line-height: 1.15;
+}
+
+[data-board] :is(.board-row .who strong, .yr-row .who strong, .sl-fit h4) {
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+[data-board] :is(.tl-nm, .sl-depth .dn) {
+  font-size: 17px;
+  line-height: 1.25;
+}
+
+/* Handwriting is wider than print, and small letters are lost in it: the plain face keeps those. */
+:root .sq .nm small {
+  font: 500 12.5px var(--ui);
+  letter-spacing: 0;
+}
+
+[data-theme='blackboard'] .rail .wordmark {
+  font-size: 26px;
+}
+
+[data-theme='blackboard'] .topbar h1 {
+  font-size: 34px;
+}
+
+[data-theme='blackboard']
+  :is(.editor-head h2, .confirm h2, .drop h2, .guide-topic > h2, .sl-ph h2) {
+  font-size: 30px;
+  line-height: 1.05;
+}
+
+[data-theme='blackboard']
+  :is(.yours-head h2, .rg-panel-head h2, .sl-empty h2, .saves-empty p:first-child) {
+  font-size: 24px;
+}
+
+[data-theme='blackboard']
+  :is(.how-to h2, .side-panel h2, .help-section h3, .sl-sec h3, .rg-card-head h3, .sq tr.group th) {
+  font-size: 21px;
+  line-height: 1.1;
+}
+
+[data-theme='blackboard'] :is(.guide-toc h2, .ef-group > legend, .rg-set h3, .rg-ph-title) {
+  font-size: 18.5px;
+}
+
+[data-theme='blackboard'] .board-col h2 {
+  font-size: 21px;
+}
+
+/* Chalk skips on slate. Only on words that aren't pressed, so no focus ring is cut off. */
+[data-theme='blackboard']
+  :is(
+    .wordmark,
+    .topbar h1,
+    .editor-head h2,
+    .confirm h2,
+    .drop h2,
+    .guide-topic > h2,
+    .sl-ph h2,
+    .yours-head h2,
+    .side-panel h2,
+    .how-to h2,
+    .help-section h3,
+    .sq .nm,
+    .sl-pick .nm,
+    .sl-card .nm,
+    .tl-nm,
+    .sl-depth .dn,
+    .board-row .who strong
+  ) {
+  mask-image: var(--letter-grain, none);
+}
+
+/* ---------- The shell ---------- */
+
+[data-board] .rail {
+  background: var(--bar);
+  border-color: var(--bar-edge);
+  color: var(--bar-text);
+}
+
+[data-board] .rail .wordmark {
+  font-size: 21px;
+  padding: 0;
+}
+
+[data-board] .save {
+  border-color: transparent;
+  color: var(--bar-text);
+}
+
+[data-board] .save .save-text small,
+[data-board] .save-chevron,
+[data-board] .rail-foot,
+[data-board] .rail-foot small,
+[data-board] .rail-backup {
+  color: var(--bar-text);
+}
+
+[data-board] .rail-backup {
+  text-decoration-color: currentcolor;
+}
+
+[data-board] .rail-gear {
+  color: var(--bar-text);
+}
+
+[data-board] .rail-gear.on {
+  background: var(--bar-on);
+  color: var(--bar-on-text);
+}
+
+[data-board] .save:hover,
+[data-board] .save[aria-expanded='true'] {
+  background: rgb(var(--bar-tint) / 10%);
+  border-color: transparent;
+}
+
+[data-board] .nav a {
+  color: var(--bar-text);
+}
+
+[data-board] .nav a:hover {
+  background: rgb(var(--bar-tint) / 10%);
+  color: var(--bar-text);
+}
+
+[data-board] .nav a.on {
+  background: var(--bar-on);
+  color: var(--bar-on-text);
+}
+
+[data-board] .switch-panel {
+  color: var(--chalk);
+}
+
+[data-board] .crest {
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 42%, var(--mag-blue) 0 58%, var(--mag-blue-edge) 78%);
+  color: #fff;
+  font-size: 13px;
+  letter-spacing: 0;
+  text-shadow: none;
+  box-shadow: 0 1px 2px rgb(var(--shade-rgb) / 0.4);
+}
+
+[data-board] .crest.small {
+  border-radius: 50%;
+  font-size: 12.5px;
+  width: 30px;
+  height: 30px;
+}
+
+[data-board] .switch-action > .icon {
+  width: 30px;
+}
+
+@media (min-width: 761px) {
+  /* The rail lies down along the top of the board. */
+  [data-board] {
+    --bar-h: 50px;
+  }
+
+  [data-board] .shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  [data-board] .rail {
+    position: relative;
+    height: auto;
+    min-height: var(--bar-h);
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 4px 12px;
+    padding: 5px 20px;
+    border-right: 0;
+    border-bottom: 1px solid var(--bar-edge);
+    box-shadow: 0 3px 8px rgb(var(--shade-rgb) / 0.14);
+  }
+
+  [data-board] .rail-nav {
+    order: 1;
+    flex: 1 1 auto;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  [data-board] .nav {
+    display: flex;
+    gap: 2px;
+  }
+
+  [data-board] .nav a {
+    padding: 8px 10px;
+    border-radius: 4px;
+    line-height: 1.4;
+    white-space: nowrap;
+    font-weight: 560;
+  }
+
+  /* Planned features move to Saves & backup, as on a phone. */
+  [data-board] .soon {
+    display: none;
+  }
+
+  [data-board] .soon-panel {
+    display: grid;
+  }
+
+  [data-board] .rail-foot {
+    order: 2;
+    margin: 0;
+    padding: 0;
+    align-items: center;
+    font-size: 12.5px;
+    line-height: 1.25;
+  }
+
+  /* The switcher and Saves & backup give the date of the data. */
+  [data-board] .rail-foot:not(.warn) small {
+    display: none;
+  }
+
+  [data-board] .rail-foot.warn {
+    padding: 4px 10px;
+    border-radius: 5px;
+  }
+
+  [data-board] .switcher {
+    order: 3;
+  }
+
+  [data-board] .save {
+    max-width: 220px;
+    padding: 2px 6px;
+    border-radius: 5px;
+  }
+
+  [data-board] .save .save-text strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+  }
+
+  [data-board] .save .crest {
+    width: 32px;
+    height: 32px;
+  }
+
+  [data-board] .switch-panel {
+    right: 0;
+    left: auto;
+    width: 300px;
+    transform-origin: top right;
+  }
+
+  [data-board]
+    :is(
+      .squad,
+      .timeline,
+      .shortlist,
+      .saves,
+      .guide,
+      .settings,
+      .import,
+      .import.reviewing,
+      .board
+    ) {
+    min-height: calc(100vh - var(--bar-h));
+  }
+
+  [data-board] .import.reviewing {
+    height: calc(100vh - var(--bar-h));
+  }
+}
+
+@media (min-width: 761px) and (max-width: 1339px) {
+  /* A storage problem gets a line of its own under the links. */
+  [data-board] .rail-foot.warn {
+    order: 6;
+    flex-basis: 100%;
+  }
+
+  [data-board] .rail-foot:not(.warn) {
+    display: none;
+  }
+}
+
+@media (min-width: 761px) and (max-width: 1180px) {
+  [data-board] .rail {
+    gap: 4px 8px;
+    padding-inline: 16px;
+  }
+
+  [data-board] .nav a {
+    padding-inline: 7px;
+    font-size: 13.5px;
+  }
+
+  [data-board] .save .crest,
+  [data-board] .save .save-text small {
+    display: none;
+  }
+
+  [data-board] .save {
+    max-width: 150px;
+  }
+}
+
+/* Too narrow for one line: the links take a second one. */
+@media (min-width: 761px) and (max-width: 959px) {
+  [data-board] {
+    --bar-h: 88px;
+  }
+
+  [data-board] .rail-nav {
+    order: 5;
+    flex-basis: 100%;
+  }
+
+  [data-board] .switcher {
+    margin-left: auto;
+  }
+}
+
+[data-board] .tabbar {
+  background: var(--bar);
+  border-color: var(--bar-edge);
+}
+
+[data-board] .tabbar a {
+  color: var(--bar-text);
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+[data-board] .tabbar a.on {
+  background: var(--bar-on);
+  color: var(--bar-on-text);
+  box-shadow: none;
+}
+
+/* ---------- Controls ---------- */
+
+:root :is(.topbar, .import-band, .import-foot) {
+  border-color: var(--line);
+}
+
+:root
+  :is(
+    .btn,
+    .field select,
+    .field.inline,
+    .search,
+    .ef-field input,
+    .ef-field select,
+    .ef-field textarea
+  ) {
+  background-color: var(--field);
+  border-color: var(--edge);
+}
+
+:root .field.inline select,
+:root .btn.ghost {
+  background-color: transparent;
+}
+
+:root :is(.btn, .segmented label, .group-filter label, .nav a, .rg-seasons button) {
+  font-weight: 560;
+}
+
+:root .btn.primary {
+  background: var(--chalk);
+  border-color: var(--chalk);
+}
+
+:root .btn.primary:not(:disabled):hover {
+  background: var(--chalk-hi);
+}
+
+:root .btn.danger {
+  background: var(--red-fill);
+  border-color: var(--red-fill);
+  color: #fff;
+}
+
+:root .btn.danger:not(:disabled):hover {
+  background: color-mix(in srgb, var(--red-fill) 86%, #000);
+  color: #fff;
+}
+
+/* What is on is a dark plate on the white board and a light one on the dark ones. */
+:root :is(.segmented label.on, .group-filter label.on, .tag.open-tag) {
+  background: var(--chalk);
+  color: var(--ink);
+}
+
+:root :is(.segmented, .group-filter label:not(.on)) {
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+:root :is(.segmented label, .group-filter label) {
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+[data-board] .topbar:not(.board .topbar) .scrubber label:hover {
+  color: var(--chalk);
+}
+
+:root .scrubber .season {
+  font-size: 15px;
+  letter-spacing: 0;
+}
+
+:root .scrubber .now {
+  font-size: 12.5px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+:root .tag {
+  font-size: 12.5px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+[data-board] .switch-check,
+[data-board] .confirm-backup .icon,
+[data-board] .backup-age > .icon,
+[data-board] :is(.board-col.arriving, .saves-col-head) .count,
+[data-board] .rg-pass::before {
+  color: var(--pen-target);
+}
+
+[data-board] .confirm-backup .btn .icon {
+  color: inherit;
+}
+
+[data-board] .side-panel .backup-age.stale > .icon {
+  color: var(--amber);
+}
+
+[data-board] .board-col.leaving .count {
+  color: var(--earth-text);
+}
+
+/* Labels over fields are print, in sentence case. */
+:root
+  :is(
+    .import-field > span,
+    .import-field > label,
+    .import-field > legend,
+    .ef-field > label,
+    .sq thead th,
+    .sl-t thead th,
+    .tl-grid thead .tl-pos,
+    .tl-sl .now,
+    .tl-ph-head i,
+    .sl-figs dt,
+    .help-kicker,
+    .timeline .twin,
+    .edited,
+    .rg-flag,
+    .sl-depth .dm,
+    .hk-mark[data-mark='worn']
+  ) {
+  font-size: 12.5px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+:root
+  :is(
+    .save-text small,
+    .import-field small,
+    .file-text small,
+    .who small,
+    .pick small,
+    .ef-field small,
+    .ef-note-row,
+    .pos-note,
+    .ef-stars,
+    .fm-was .text-btn,
+    .tl-legend,
+    .tl-ph-pos small,
+    .rg-rows .tl-pos small,
+    .rg-rows .rg-edit,
+    .rg-card-head small,
+    .rg-fields small,
+    .sl-pick small,
+    .sl-card small,
+    .sl-sign .ef-field small,
+    .hk-mark[data-mark='edited'],
+    .rail-foot small
+  ) {
+  font-size: 12.5px;
+}
+
+/* ---------- Paper and panels ---------- */
+
+:root
+  :is(.board-col, .side-panel, .yours, .sl-panel, .sl-card, .rg-panel, .rg-ph, .drop, .rg-card) {
+  background: var(--panel);
+  border-color: var(--line);
+}
+
+:root :is(dialog.editor, dialog.help, dialog.confirm) {
+  background: var(--panel);
+}
+
+:root .drop {
+  border-color: var(--rule);
+}
+
+:root .drop.over {
+  border-color: var(--pen-head);
+  background: var(--raise);
+}
+
+[data-theme='whiteboard'] :is(.said.fresh, .switch-panel) {
+  background: #fff;
+  box-shadow:
+    0 0 0 1px var(--edge),
+    0 10px 22px -8px rgb(var(--shade-rgb) / 0.35);
+}
+
+[data-theme='whiteboard'] :is(dialog.editor, dialog.help) {
+  box-shadow: 0 0 40px -12px rgb(var(--shade-rgb) / 0.45);
+}
+
+[data-theme='whiteboard'] dialog.confirm {
+  box-shadow: 0 24px 48px -16px rgb(var(--shade-rgb) / 0.45);
+}
+
+/* ---------- Contracts: underlined with two years left, circled in the last ---------- */
+
+[data-board] :is(.sq .yr, .tl-yr, .sl-depth .dy, .hk-mark)[data-state='warning'],
+[data-board] .hk-mark[data-mark='contract-warning'] {
+  padding: 0 2px;
+  border-radius: 0;
+  border-bottom: 2px solid var(--amber);
+  background: none;
+  color: var(--amber-text);
+  line-height: 1.2;
+}
+
+[data-board] :is(.sq .yr, .tl-yr, .sl-depth .dy, .hk-mark)[data-state='critical'],
+[data-board] .hk-mark[data-mark='contract-critical'] {
+  padding: 0 4px;
+  border: 2px solid var(--red);
+  border-radius: 55% 45% 60% 40% / 60% 50% 50% 55%;
+  background: none;
+  color: var(--red-strong-text);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* ---------- Magnets ---------- */
+
+[data-board] .ab {
+  display: inline-grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 42%, #59636f 0 58%, #434c57 78%);
+  box-shadow: 0 1px 2px rgb(var(--shade-rgb) / 0.4);
+  font: 700 12.5px/1 var(--ui);
+  color: #fff;
+}
+
+[data-board] .ab[data-rank='start'] {
+  background: radial-gradient(circle at 50% 42%, var(--mag-red) 0 58%, var(--mag-red-edge) 78%);
+}
+
+[data-board] .ab[data-rank='cover'] {
+  background: radial-gradient(circle at 50% 42%, var(--mag-blue) 0 58%, var(--mag-blue-edge) 78%);
+}
+
+[data-board] .sl-t .ab {
+  background: radial-gradient(circle at 50% 42%, var(--mag-green) 0 58%, var(--mag-green-edge) 78%);
+}
+
+/* ---------- Squad ---------- */
+
+[data-board] :is(.sq thead th, .sl-t thead th, .tl-grid thead th) {
+  background: var(--shell);
+  border-bottom: 3px solid var(--rule);
+  color: var(--chalk-2);
+}
+
+[data-board] :is(.sq tbody th, .sq td, .sl-t tbody th, .sl-t td) {
+  border-bottom: 1.5px solid var(--hair);
+}
+
+[data-board] .sq tr.group th {
+  border-bottom: 2px solid var(--rule);
+}
+
+[data-board] .sq tbody tr:not(.group):hover > * {
+  background: var(--raise);
+}
+
+[data-theme='whiteboard'] :is(.sq tbody tr:not(.group):hover > *, .sl-t tbody tr:hover) {
+  background: #e6eef6;
+}
+
+[data-board] :is(.sq td.num, .sq .best, .sl-t .num, .sl-t .best) {
+  font-size: 14px;
+}
+
+[data-board] :is(.sq .also, .sl-t .also, .sl-prio, .sl-fitcell) {
+  font-size: 13.5px;
+}
+
+[data-board] .ability-bar {
+  height: 7px;
+  border-radius: 2px 4px 3px 5px;
+}
+
+[data-board] .ability-bar .now {
+  background: var(--pen-cover);
+}
+
+[data-board] .ability-bar .pot {
+  background: var(--board-line);
+}
+
+[data-board] .sq .run i {
+  height: 15px;
+  border-radius: 4px 7px 5px 8px;
+  background: var(--cell);
+}
+
+[data-board] .sq .run i[data-state='gone'] {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+
+[data-board] .sq .run i[data-state='warning'] {
+  background: var(--amber);
+}
+
+[data-board] .sq .run i[data-state='critical'] {
+  background: var(--red-fill);
+}
+
+[data-board] .sq-sum dd {
+  font-size: 18px;
+}
+
+/* ---------- Season timeline ---------- */
+
+[data-board] .tl-grid :is(th, td) {
+  border-color: var(--hair);
+}
+
+[data-board] .tl-grid tbody tr > * {
+  border-bottom: 1.5px solid var(--rule);
+}
+
+[data-board] .tl-line {
+  grid-template-columns: 14px minmax(0, 1fr) 22px 26px 46px;
+  font-size: 13.5px;
+}
+
+[data-board] .tl-line.first .tl-nm {
+  color: var(--chalk);
+}
+
+[data-board] .tl-yr {
+  font-size: 13.5px;
+}
+
+[data-board] .tl-open .tl-nm {
+  font: 500 13px var(--ui);
+}
+
+[data-board] .tl-ph-row {
+  border-color: var(--hair);
+}
+
+[data-board] .rg-cell {
+  font-size: 13.5px;
+}
+
+/* ---------- Shortlist ---------- */
+
+[data-board] .sl-t tbody tr.on {
+  background: var(--raise);
+  box-shadow: inset 0 0 0 1.5px var(--pen-head);
+}
+
+[data-board] .sl-depth li {
+  font-size: 13.5px;
+}
+
+[data-board] :is(.sl-depth .da, .sl-depth .db) {
+  font-weight: 600;
+}
+
+[data-board] .sl-depth li.him {
+  background: rgb(var(--target-rgb) / 14%);
+  box-shadow: inset 0 0 0 1px var(--pen-target);
+}
+
+[data-board] .sl-depth li.him .dm {
+  color: var(--pen-target);
+}
+
+/* ---------- Positions on a small board ---------- */
+
+[data-board] :is(.fe-grid, .pos-spots) {
+  background: var(--shell);
+  border: 1px solid var(--line);
+}
+
+[data-board] .formation-sheet .markings {
+  stroke: var(--board-line);
+  stroke-width: 2;
+  stroke-dasharray: 61 0.8 23 0.5 97 1.2 41 0.6 12 0.9 74 0.5;
+  opacity: 1;
+}
+
+[data-board] .formation-sheet .markings line {
+  stroke-width: 3;
+}
+
+[data-board] .formation-sheet .markings .spot {
+  fill: var(--board-line);
+}
+
+[data-board] .fe-cell > span {
+  width: 48px;
+  height: 48px;
+  max-width: none;
+  border-radius: 50%;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+[data-board] .fe-cell:not(:disabled, .fe-gk):hover > span {
+  background: var(--raise);
+}
+
+[data-board] .fe-cell[aria-pressed='true'] > span,
+[data-board] .fe-cell[aria-pressed='true']:hover > span {
+  background: radial-gradient(circle at 50% 42%, var(--mag-red) 0 58%, var(--mag-red-edge) 78%);
+  box-shadow:
+    0 1px 1px rgb(var(--shade-rgb) / 0.35),
+    0 4px 8px rgb(var(--shade-rgb) / 0.24);
+  color: #fff;
+  font-size: 13px;
+}
+
+[data-board] .fe-gk > span {
+  background: radial-gradient(circle at 50% 42%, #59636f 0 58%, #434c57 78%);
+  color: #fff;
+  font-size: 13px;
+}
+
+[data-board] .spot {
+  border-color: var(--rule);
+  background: var(--shell);
+  color: var(--chalk-2);
+  font-size: 13.5px;
+}
+
+[data-board] .spot.on {
+  border-color: transparent;
+  background: var(--mag-blue);
+  color: #fff;
+}
+
+[data-board] .spot.nat {
+  background: var(--mag-red);
+  color: #fff;
+}
+
+/* The key shows the marks as they are drawn. */
+[data-board] .tl-legend {
+  font-size: 13px;
+}
+
+[data-board] .tl-legend i[data-state='warning'] {
+  height: 2px;
+  margin-top: 10px;
+  border-radius: 0;
+}
+
+[data-board] .tl-legend i[data-state='critical'] {
+  width: 18px;
+  border: 2px solid var(--red);
+  border-radius: 55% 45% 60% 40% / 60% 50% 50% 55%;
+  background: none;
+}
+
+[data-board] .sq tr.group .count {
+  margin-left: 4px;
+  font: 600 14px var(--ui);
+  color: var(--chalk-2);
+}
+
+[data-board] .rail .rail-backup {
+  font-size: 12.5px;
+}
+
+@media (max-width: 760px) {
+  :root .topbar h1 {
+    font-size: 24px;
+  }
+
+  [data-theme='blackboard'] .topbar h1 {
+    font-size: 28px;
+  }
+
+  :root .sl-card .nm {
+    font-size: 21px;
+  }
+
+  /* One line: the wordmark, the save, Settings and Import. */
+  :root .rail {
+    position: relative;
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding: 8px 12px;
+  }
+
+  :root .rail:has(.rail-foot.warn) {
+    flex-wrap: wrap;
+  }
+
+  :root .rail:has(.rail-foot.warn) .switcher {
+    flex-basis: 130px;
+  }
+
+  :root .rail .wordmark {
+    font-size: 17px;
+  }
+
+  [data-theme='blackboard'] .rail .wordmark {
+    font-size: 22px;
+  }
+
+  /* The menu hangs from the bar, so it can't run off the side. */
+  :root .switcher {
+    position: static;
+    flex: 0 1 auto;
+  }
+
+  :root .switch-panel {
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+
+  :root .save {
+    gap: 6px;
+    padding: 4px;
+  }
+
+  :root .save .crest {
+    width: 32px;
+    height: 32px;
+  }
+
+  :root .save .save-text strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+  }
+
+  :root .save .save-text small {
+    display: none;
+  }
+
+  :root .rail > .btn {
+    padding-inline: 10px;
+  }
+
+  :root .spot {
+    gap: 3px;
+    padding-inline: 2px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+
+  /* Names and statuses take a second line, so the pencil always fits beside them. */
+  :root .sq-wrap {
+    padding-inline: 12px;
+  }
+
+  :root :is(.sq tbody th, .sq td, .sq thead th) {
+    padding-inline: 3px;
+  }
+
+  :root .sq .nm {
+    display: block;
+    font-size: 18px;
+    line-height: 1.05;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  :root .sq tbody th[scope='row'] {
+    padding-block: 3px;
+  }
+
+  :root .sq .c-status {
+    width: 1%;
+  }
+
+  :root .sq .c-status .tag {
+    margin: 0;
+    display: inline-block;
+    line-height: 1.15;
+    white-space: normal;
+  }
+
+  :root .sq .c-edit {
+    padding-inline: 0;
+  }
+}
+
+[data-board] .flag-strip-counts .crit {
+  background: rgb(214 90 69 / 16%);
+}
+
+[data-board] .flag-strip-counts .warn {
+  background: rgb(224 163 58 / 13%);
+}

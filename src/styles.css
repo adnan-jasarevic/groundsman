@@ -1,44 +1,74 @@
-/* Groundsman: the pitch as the groundsman leaves it on matchday. */
-:root {
+/* Groundsman: a freshly cut and painted pitch, with the night around it. */
+:root,
+[data-theme='groundsman'] {
   color-scheme: dark;
-  --shell: #101a14;
-  --rail: #17241c;
-  --raise: #1d2c23;
-  --line: #2a3b30;
-  --turf-a: #2f6b3a;
-  --turf-b: #3c8046;
-  /* Mown stripes under data: quiet enough that chalk text reads at 8:1. */
-  --pitch-a: #24452d;
-  --pitch-b: #294d32;
-  --chalk: #efece2;
-  --chalk-2: #c9c6ba;
-  --chalk-3: #9aa89e;
-  --ink: #14201a;
-  --earth: #b48c5a;
-  --earth-deep: #8a6a42;
-  --amber: #e0a33a;
-  --red: #d65a45;
-  /* Deeper red for filled tags that carry white text (5.5:1). */
-  --red-fill: #b8402d;
-  --focus: #f3d27a;
+  --shell: #111b24;
+  --rail: #0c141b;
+  --raise: #1b2833;
+  --line: #2c3c49;
+  --turf-a: #22703f;
+  --turf-b: #4fb277;
+  /* The two cuts of the grass. All text on it reads at 4.5:1 or more, also on the lighter one. */
+  --pitch-a: #1a6033;
+  --pitch-b: #20703c;
+  --check-a: #17582e;
+  --check-b: rgb(47 154 88 / 17%);
+  --chalk: #f4f7f5;
+  --chalk-2: #d3dde3;
+  --chalk-3: #aebcc6;
+  --ink: #111b24;
+  /* A position short of players. */
+  --earth: #ffc23d;
+  --earth-deep: #a87a1c;
+  --amber: #ffc23d;
+  --red: #ff5b55;
+  /* Deeper red under white text (5.9:1). */
+  --red-fill: #c4202e;
+  --focus: #ffdf4a;
 
-  /* Chip fills under chalk: dark turf so pitch lines never show through. */
-  --turf-chip: #1f4628;
-  --turf-chip-deep: #22482b;
+  --turf-chip: #14502b;
 
-  /* Worn earth ramp. */
-  --earth-mid: #a07a4c;
+  --earth-text: #ffd68a;
+  --earth-tag-text: #ffd68a;
+  --red-text: #ffb9b3;
+  --red-strong-text: #ff9d94;
+  --amber-text: #ffd27a;
 
-  /* Text tinted from its flag colour, readable on that flag's tint. */
-  --earth-text: #e9d6bb;
-  --earth-tag-text: #ecd9bd;
-  --red-text: #f2c3b9;
-  --red-strong-text: #f08a74;
-  --amber-text: #f1dcb2;
+  /* The same colours as channels, for tints: rgb(var(--chalk-rgb) / 6%). A light theme turns them over. */
+  --chalk-rgb: 244 247 245;
+  --amber-rgb: 255 194 61;
+  --red-rgb: 255 91 85;
+  --earth-rgb: 255 194 61;
+  --sheen-rgb: 255 255 255;
+  --shade-rgb: 0 0 0;
+  --veil-rgb: 4 9 13;
+  --well-rgb: 8 34 18;
+  /* Text on filled red, text on amber, and a chalk button under the pointer. */
+  --on-fill: #fff;
+  --on-amber: #201600;
+  --chalk-hi: #fff;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%23c9c6ba' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --edge: #3b4d5b;
+  --field: #1b2833;
+  --panel: #16222c;
+  --rule: #4b6071;
+  --hair: #22303b;
+  --board-line: var(--edge);
 
+  /* Names on the pitch: starter, cover, target, headings. */
+  --pen-start: #ffdf4a;
+  --pen-start-back: transparent;
+  --pen-cover: #c2e1ff;
+  --pen-target: #ffd9ec;
+  --pen-head: var(--chalk);
 
-  --ui: 'Barlow', system-ui, sans-serif;
-  --cond: 'Barlow Condensed', 'Barlow', system-ui, sans-serif;
+  --ui: 'Instrument Sans', system-ui, sans-serif;
+  --cond: 'Instrument Narrow', 'Instrument Sans', system-ui, sans-serif;
+  --big: 'Instrument Wide', 'Instrument Sans', system-ui, sans-serif;
+  --hand: var(--cond);
+  --big-w: 700;
+  --hand-w: 600;
+  --letter-grain: none;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
   font: 400 14px/1.4 var(--ui);
@@ -118,7 +148,7 @@ input {
 
 .shell {
   display: grid;
-  grid-template-columns: 216px minmax(0, 1fr);
+  grid-template-columns: 188px minmax(0, 1fr);
   min-height: 100vh;
 }
 
@@ -134,14 +164,12 @@ input {
   display: flex;
   flex-direction: column;
   gap: 20px;
-  padding: 20px 14px;
+  padding: 20px 12px;
   background: var(--rail);
   border-right: 1px solid var(--line);
 }
 
 .wordmark {
-  font: 700 20px/1 var(--cond);
-  letter-spacing: 0.02em;
   padding: 0 8px;
 }
 
@@ -201,7 +229,7 @@ input {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--raise);
-  box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 12px 24px -8px rgb(var(--shade-rgb) / 0.6);
   transform-origin: top left;
   animation: panel-in 0.18s var(--ease-out);
 }
@@ -239,7 +267,7 @@ input {
 
 .switch-save:hover,
 .switch-action:hover {
-  background: rgb(239 236 226 / 6%);
+  background: rgb(var(--chalk-rgb) / 6%);
   color: var(--chalk);
 }
 
@@ -299,7 +327,7 @@ input {
   border-radius: 7px;
   background: repeating-linear-gradient(90deg, var(--pitch-a) 0 6px, var(--pitch-b) 6px 12px);
   font: 700 14px var(--cond);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  text-shadow: 0 1px 2px rgb(var(--shade-rgb) / 0.6);
   letter-spacing: 0.04em;
 }
 
@@ -316,7 +344,6 @@ input {
 .save-text small,
 .rail-foot small {
   color: var(--chalk-3);
-  font-size: 12px;
   line-height: 1.3;
 }
 
@@ -331,7 +358,6 @@ input {
   align-items: center;
   padding: 9px 10px;
   border-radius: 6px;
-  font-weight: 500;
   text-decoration: none;
   color: var(--chalk-2);
 }
@@ -429,7 +455,7 @@ input {
   padding: 10px;
   margin: auto 0 0;
   border-radius: 8px;
-  background: rgb(224 163 58 / 13%);
+  background: rgb(var(--amber-rgb) / 13%);
   color: var(--amber-text);
   text-decoration: none;
 }
@@ -467,7 +493,7 @@ input {
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--rail)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%23c9c6ba' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    var(--chevron)
     no-repeat right 8px center / 12px;
   padding: 7px 28px 7px 10px;
   font-size: 14px;
@@ -478,7 +504,6 @@ input {
 
 .field.inline select {
   border: 0;
-  background-color: transparent;
 }
 
 .field select:hover {
@@ -497,7 +522,6 @@ input {
   border-radius: 6px;
   border: 1px solid var(--line);
   background: var(--raise);
-  font-weight: 500;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s;
 }
@@ -507,13 +531,11 @@ input {
 }
 
 .btn.primary {
-  background: var(--chalk);
-  border-color: var(--chalk);
   color: var(--ink);
 }
 
 .btn.primary:hover {
-  background: #fff;
+  background: var(--chalk-hi);
 }
 
 .btn.ghost {
@@ -522,16 +544,9 @@ input {
 }
 
 .btn.danger {
-  background: rgb(214 90 69 / 16%);
-  border-color: var(--red);
-  color: var(--red-text);
   font-weight: 600;
 }
 
-.btn.danger:not(:disabled):hover {
-  background: rgb(214 90 69 / 26%);
-  color: var(--chalk);
-}
 
 .icon-btn {
   display: grid;
@@ -580,8 +595,6 @@ input {
   border-radius: 4px;
   padding: 0 6px;
   font: 600 12px/18px var(--cond);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .tag.earth {
@@ -593,7 +606,7 @@ input {
 .tag.amber,
 .tag.warn {
   background: var(--amber);
-  color: var(--ink);
+  color: var(--on-amber);
 }
 
 /* ---------- Page ---------- */
@@ -618,10 +631,6 @@ input {
   border-bottom: 1px solid var(--line);
 }
 
-.topbar h1 {
-  font: 600 26px/1 var(--cond);
-  letter-spacing: 0.01em;
-}
 
 .controls {
   display: flex;
@@ -630,14 +639,14 @@ input {
   align-items: center;
 }
 
-/* Season scrubber: the same two mown greens as the pitch. */
 .scrubber {
   margin-left: auto;
   display: flex;
   border: 0;
   border-radius: 7px;
   overflow: hidden;
-  box-shadow: 0 0 0 1px var(--line);
+  background: var(--field);
+  box-shadow: 0 0 0 1px var(--edge);
 }
 
 .scrubber label {
@@ -647,16 +656,11 @@ input {
   min-width: 82px;
   padding: 6px 14px 5px;
   cursor: pointer;
-  background: var(--pitch-a);
   transition: background 0.2s var(--ease-out), color 0.2s var(--ease-out);
 }
 
-.scrubber label:nth-child(odd) {
-  background: var(--pitch-b);
-}
-
 .scrubber label:hover {
-  color: #fff;
+  background: var(--raise);
 }
 
 .scrubber input {
@@ -676,13 +680,10 @@ input {
 
 .scrubber .season {
   font: 600 16px/1.1 var(--cond);
-  letter-spacing: 0.02em;
 }
 
 .scrubber .now {
   font: 600 11px/1 var(--cond);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 .scrubber label.on {
@@ -708,55 +709,70 @@ input {
 
 .pitch {
   position: relative;
-  min-height: var(--pitch-min, 680px);
-  height: calc(100vh - 116px);
-  border-radius: 6px;
+  border-radius: 8px;
   isolation: isolate;
 }
 
-/* Stripes, grain and chalk on a layer of their own, so nothing that changes above them repaints them. */
-.turf {
+/* Grass on a layer of its own, so nothing that changes above it repaints it. */
+.turf,
+.mow {
   position: absolute;
   inset: 0;
   z-index: 0;
   border-radius: inherit;
-  background: repeating-linear-gradient(180deg, var(--pitch-a) 0 10%, var(--pitch-b) 10% 20%);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 12px 32px -18px rgba(0, 0, 0, 0.7);
+  /* An odd number of bands, so both goals stand on the same cut. */
+  background: repeating-linear-gradient(
+    var(--cut) 0 calc(100% / 15),
+    var(--cut-back) 0 calc(200% / 15)
+  );
+}
+
+.turf {
+  --cut: var(--pitch-b);
+  --cut-back: var(--pitch-a);
   will-change: transform;
 }
 
-/* Grain over the stripes: fine noise plus faint streaks along the mowing lines.
-   Soft-light only shifts lightness, and the cards sit above it. */
+/* Cut up and down as well as across. */
+[data-mow='checks'] :is(.turf, .mow) {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      var(--cut) 0 calc(100% / 13),
+      var(--cut-back) 0 calc(200% / 13)
+    ),
+    repeating-linear-gradient(var(--cut) 0 calc(100% / 15), var(--cut-back) 0 calc(200% / 15)),
+    var(--check-a);
+}
+
+[data-mow='checks'] .turf {
+  --cut: var(--check-b);
+  --cut-back: transparent;
+}
+
+[data-mow='checks'] .mow {
+  --cut: transparent;
+  --cut-back: var(--check-b);
+}
+
+/* Blades: fine noise that only shifts the lightness a little. */
 .turf::before {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  pointer-events: none;
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.2 -0.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='240'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.004 0.05' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.4 -0.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
-  mix-blend-mode: soft-light;
-  opacity: 0.35;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.2 -0.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.12;
 }
 
-/* Chalk: solid strokes at one strength, with specks missing where the brush skipped. A filter
-   would look rougher, but browsers run those on the processor at every repaint. */
+/* The small pitches in the formation editor. */
 .markings {
   position: absolute;
-  inset: 14px;
-  width: calc(100% - 28px);
-  height: calc(100% - 28px);
-  overflow: visible;
   fill: none;
   stroke: var(--chalk);
-  stroke-width: 2;
-  stroke-dasharray: 61 0.8 23 0.5 97 1.2 41 0.6 12 0.9 74 0.5;
-  opacity: 0.28;
-}
-
-.markings line {
-  stroke-width: 3;
+  stroke-width: 1.5;
+  overflow: visible;
+  opacity: 0.6;
 }
 
 .markings .spot {
@@ -764,14 +780,11 @@ input {
   stroke: none;
 }
 
-/* Season change re-mows the pitch: the stripe phase flips in one pass. */
+/* Season change re-mows the pitch: the bands swap in one pass. */
 .mow {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  border-radius: inherit;
+  --cut: var(--pitch-a);
+  --cut-back: var(--pitch-b);
   pointer-events: none;
-  background: repeating-linear-gradient(180deg, var(--pitch-b) 0 10%, var(--pitch-a) 10% 20%);
   animation: mow 0.75s var(--ease-out) both;
 }
 
@@ -784,7 +797,7 @@ input {
   left: 0;
   width: 14px;
   translate: -100% 0;
-  background: linear-gradient(90deg, transparent, rgba(239, 236, 226, 0.12) 70%, rgba(20, 32, 26, 0.35) 70% 100%);
+  background: linear-gradient(90deg, transparent, rgb(var(--chalk-rgb) / 12%) 70%, rgba(20, 32, 26, 0.35) 70% 100%);
   animation: mow-edge 0.75s var(--ease-out) both;
 }
 
@@ -819,91 +832,18 @@ input {
   }
 }
 
-/* ---------- Position cards ---------- */
+/* ---------- Positions ---------- */
 
-/* A position is a small table on the pitch: header, then one row per tier. */
 .slot {
-  /* Four cards must fit side by side inside the touchlines. */
-  --w: min(232px, calc((100% - 40px) * var(--span, 25) / 100 - 6px));
   position: absolute;
   z-index: 1;
   left: calc(20px + var(--x) * (100% - 40px) / 100);
   top: calc(var(--y) * 1%);
   width: var(--w);
   translate: -50% 0;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: rgb(23 36 28 / 94%);
 }
 
-/* No cover now: the card wears to earth. */
-.slot.worn {
-  border-color: rgb(180 140 90 / 75%);
-}
-
-.slot-head {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  min-height: 30px;
-  padding: 6px 30px 5px 9px;
-  border-bottom: 1px solid var(--raise);
-  font: 700 16px/1 var(--cond);
-  letter-spacing: 0.03em;
-  color: var(--chalk);
-}
-
-.slot-head .twin {
-  font: 500 12px var(--ui);
-  letter-spacing: 0;
-  color: var(--chalk-3);
-}
-
-/* The position name stays on one line, so every card in a row keeps its height. */
-.slot-head > span:first-child {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.slot-head > .tag,
-.slot-head > .depth {
-  flex: none;
-}
-
-.slot-head .depth,
-.slot-head .tag {
-  margin-left: auto;
-  white-space: nowrap;
-}
-
-.slot-head .depth {
-  font: 400 12px var(--ui);
-  letter-spacing: 0;
-  color: var(--chalk-3);
-}
-
-.slot-head .depth.thin {
-  color: var(--earth-text);
-}
-
-/* Column headings. After the shared grid, so its row can be shorter. */
-.slot .card-cols {
-  min-height: 17px;
-  padding-top: 2px;
-  font: 500 11.5px/1 var(--cond);
-  letter-spacing: 0.01em;
-  text-align: right;
-  white-space: nowrap;
-  color: var(--chalk-3);
-}
-
-.card-cols .contract {
-  padding-right: 3px;
-}
-
-/* Add a player: in the card's top corner. */
+/* Add a player: beside the heading. */
 .add-here {
   position: absolute;
   top: 1px;
@@ -935,33 +875,15 @@ input {
   position: relative;
 }
 
-/* Take a player off: takes the tier number's place while the row is in use. */
+/* Take a player off: at the end of the row. */
 .take-off {
   position: absolute;
-  inset: 0 auto 0 0;
   display: grid;
   place-items: center;
-  width: 21px;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--chalk-2);
   cursor: pointer;
-  opacity: 0;
-}
-
-.tier:is(:hover, :focus-within) .take-off,
-.tier:has(.selected) .take-off {
-  opacity: 1;
-}
-
-.tier:is(:hover, :focus-within) .chip :is(.t, .ts, .name > .icon),
-.tier:has(.selected) .chip :is(.t) {
-  visibility: hidden;
-}
-
-.take-off:hover {
-  color: var(--red-text);
 }
 
 :is(.dragging, .drag-shield) .take-off {
@@ -1007,52 +929,20 @@ input {
 
 .tiers {
   display: grid;
-  min-height: 27px;
 }
 
-.tier + .tier,
-.empty + .tier {
-  border-top: 1px solid var(--raise);
-}
-
-/* The line sits outside the row, so an open tier is exactly as tall as a player's. */
-:is(.tier, .empty) + .empty {
-  margin-top: 1px;
-  box-shadow: 0 -1px 0 var(--raise);
-}
-
-/* One tier: tier, name, age, ability, potential and contract in fixed columns, with headings above. */
 .chip,
-.card-cols,
 .empty {
-  display: grid;
-  grid-template-columns: 9px minmax(0, 1fr) 17px 21px var(--pot-w, 21px) var(--year-w, 35px);
   align-items: center;
-  gap: 4px;
   width: 100%;
-  min-height: 27px;
-  padding: 0 5px 0 8px;
 }
 
 .chip {
   border: 0;
-  border-radius: 0;
   background: none;
-  color: var(--chalk-2);
   text-align: left;
-  font: 500 15px/1.2 var(--cond);
   cursor: grab;
   transition: background 0.15s;
-}
-
-.tier:last-child .chip {
-  border-radius: 0 0 7px 7px;
-}
-
-.chip .t,
-.empty .t {
-  font: 500 12px var(--ui);
-  color: var(--chalk-3);
 }
 
 .chip .name {
@@ -1074,65 +964,15 @@ input {
   flex: none;
 }
 
-.chip .name > .icon {
-  align-self: center;
-  margin-right: 2px;
-  color: var(--amber);
-}
-
 .chip .fam {
   margin-left: 4px;
-  font: 500 11.5px var(--ui);
   color: var(--chalk-3);
 }
 
-.chip .age,
-.chip .abl,
-.chip .pot,
-.chip .contract {
-  text-align: right;
-  font-weight: 600;
-}
-
-.chip .age,
-.chip .pot {
-  color: var(--chalk-3);
-}
-
-.chip .age.old {
-  color: var(--amber-text);
-}
-
-.chip .abl {
-  color: var(--chalk);
-}
-
-.chip[data-tier='starter'] {
-  color: var(--chalk);
-  font-weight: 600;
-}
-
-.chip:hover {
-  background: var(--raise);
-}
-
-.chip.selected {
-  background: var(--raise);
-  box-shadow: inset 0 0 0 2px var(--focus);
-}
-
-.chip .contract,
+.contract,
 .row-btn .contract {
   justify-self: end;
-  font: 600 14px/1.35 var(--cond);
-  letter-spacing: 0.02em;
   white-space: nowrap;
-}
-
-.chip .contract {
-  padding: 0 3px;
-  border-radius: 4px;
-  font-size: 13.5px;
 }
 
 .contract[data-state='warning'] {
@@ -1147,17 +987,6 @@ input {
   border-radius: 4px;
   background: var(--red-fill);
   color: #fff;
-}
-
-/* Gone by this season: kept in place, in greyscale. */
-.chip.left {
-  filter: grayscale(1);
-  opacity: 0.55;
-}
-
-/* Out on loan this season: away, but coming back, so only faded. */
-.chip.away {
-  opacity: 0.6;
 }
 
 /* Transfer status badge: outlined, so it never competes with the contract year. */
@@ -1192,37 +1021,17 @@ input {
   margin-right: 6px;
 }
 
-.chip.target .contract {
-  color: var(--amber-text);
-  font-size: 13px;
-}
-
-.empty {
-  font: 500 12.5px var(--ui);
-  color: var(--chalk-3);
-}
-
-.empty.gap .open {
-  color: var(--earth-text);
-}
-
 .empty .drop-hint {
   display: none;
 }
 
 .pitch.dragging .empty {
-  outline: 1.5px dashed rgb(239 236 226 / 45%);
+  outline: 1.5px dashed rgb(var(--chalk-rgb) / 45%);
   outline-offset: -3px;
 }
 
 .pitch.dragging .empty .open {
   display: none;
-}
-
-.pitch.dragging .empty .drop-hint {
-  display: block;
-  grid-column: 2 / -1;
-  color: var(--chalk);
 }
 
 /* ---------- Depth chart list view ---------- */
@@ -1231,7 +1040,6 @@ input {
   display: flex;
   border: 0;
   border-radius: 7px;
-  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .view-switch label {
@@ -1240,8 +1048,6 @@ input {
   align-items: center;
   gap: 6px;
   padding: 7px 11px;
-  border-radius: 7px;
-  font: 600 14px/1 var(--cond);
   letter-spacing: 0.02em;
   color: var(--chalk-2);
   cursor: pointer;
@@ -1251,10 +1057,6 @@ input {
   color: var(--chalk);
 }
 
-.view-switch label.on {
-  background: var(--turf-a);
-  color: var(--chalk);
-}
 
 .view-switch input {
   position: absolute;
@@ -1273,7 +1075,6 @@ input {
   display: grid;
   align-content: start;
   gap: 10px;
-  min-height: calc(100vh - 116px);
 }
 
 .dl-cols,
@@ -1286,15 +1087,11 @@ input {
 
 .dl-cols {
   padding: 0 12px 2px;
-  font: 600 11.5px var(--cond);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--chalk-3);
 }
 
 .dl-group {
   border-radius: 8px;
-  background: var(--rail);
   box-shadow: 0 0 0 1px var(--line);
 }
 
@@ -1304,7 +1101,6 @@ input {
 
 .dl-head {
   display: flex;
-  align-items: baseline;
   justify-content: space-between;
   gap: 12px;
   /* The same whether it says the depth, a tag or, during a drag, the fit. */
@@ -1312,15 +1108,8 @@ input {
   margin: 0;
   padding: 9px 46px 7px 12px;
   border-bottom: 1px solid var(--line);
-  font: 700 17px/1.1 var(--cond);
-  letter-spacing: 0.02em;
-  color: var(--chalk);
 }
 
-.dl-head .twin {
-  font-weight: 500;
-  color: var(--chalk-2);
-}
 
 .dl-head .depth {
   font: 500 13px var(--ui);
@@ -1339,9 +1128,6 @@ input {
 .dl-row {
   min-height: 42px;
   padding: 2px 8px 2px 12px;
-  background: var(--rail);
-  font: 500 15px/1.2 var(--cond);
-  color: var(--chalk-2);
   cursor: grab;
 }
 
@@ -1353,19 +1139,8 @@ input {
   border-radius: 0 0 8px 8px;
 }
 
-.dl-row:hover,
-.dl-row.selected {
-  background: var(--raise);
-}
 
-.dl-row.left {
-  opacity: 0.55;
-  filter: grayscale(1);
-}
 
-.dl-row.away {
-  opacity: 0.6;
-}
 
 .dl-name .tag {
   flex: none;
@@ -1446,9 +1221,6 @@ input {
   font-weight: 600;
 }
 
-.dl-row .abl {
-  color: var(--chalk);
-}
 
 .dl-row .pot {
   color: var(--chalk-3);
@@ -1476,7 +1248,6 @@ input {
 }
 
 .dl-contract .target-text {
-  font-size: 14px;
   color: var(--amber-text);
 }
 
@@ -1518,7 +1289,7 @@ input {
 }
 
 .depth-list.dragging .dl-empty {
-  outline: 1.5px dashed rgb(239 236 226 / 45%);
+  outline: 1.5px dashed rgb(var(--chalk-rgb) / 45%);
   outline-offset: -4px;
 }
 
@@ -1581,19 +1352,6 @@ input {
   }
 }
 
-/* Narrower desktops drop potential from the cards; it stays in the details and the squad. */
-@media (min-width: 761px) and (max-width: 1360px) {
-  .chip,
-  .card-cols,
-  .empty {
-    grid-template-columns: 9px minmax(0, 1fr) 17px 21px 35px;
-  }
-
-  :is(.chip, .card-cols) .pot {
-    display: none;
-  }
-}
-
 /* ---------- Formation sheet: the tactics grid ---------- */
 
 .formation-sheet .fe-body {
@@ -1621,11 +1379,6 @@ input {
   width: calc(100% - 20px);
   height: calc(100% - 20px);
   pointer-events: none;
-}
-
-/* The depth chart's own markings are hidden on phones; these stay. */
-.formation-sheet .markings {
-  display: block;
 }
 
 .fe-row {
@@ -1660,7 +1413,7 @@ input {
 }
 
 .fe-cell:not(:disabled, .fe-gk):hover > span {
-  background: rgb(16 26 20 / 55%);
+  background: rgb(var(--well-rgb) / 55%);
   color: var(--chalk);
 }
 
@@ -1673,13 +1426,13 @@ input {
 }
 
 .fe-cell[aria-pressed='true']:hover > span {
-  background: #fff;
+  background: var(--chalk-hi);
   color: var(--ink);
 }
 
 /* All ten are placed: the rest step back until one is taken off. */
 .fe-cell:disabled {
-  color: rgb(239 236 226 / 55%);
+  color: rgb(var(--chalk-rgb) / 55%);
   cursor: default;
 }
 
@@ -1709,145 +1462,14 @@ input {
   color: var(--chalk-2);
 }
 
-/* Cards in a crowded row of a custom formation drop potential, like narrow screens do. */
-:where(.tight) .chip,
-:where(.tight) .card-cols,
-:where(.tight) .empty {
-  grid-template-columns: 9px minmax(0, 1fr) 17px 21px 35px;
-}
-
-.tight :is(.chip, .card-cols) .pot {
-  display: none;
-}
-
-/* Narrow cards make room for the name. A row is its own container so it looks the same while dragged. */
+/* A row is its own container, so it looks the same while dragged. */
 .slot,
 .tier {
   container: card / inline-size;
 }
 
-/* The status or target icon takes the tier number's place: the row order already shows the tier. */
-@container card (max-width: 215px) {
-  .chip {
-    position: relative;
-  }
-
-  .chip .ts,
-  .chip .name > .icon {
-    position: absolute;
-    left: 4px;
-    top: 50%;
-    margin: 0;
-    translate: 0 -50%;
-  }
-
-  .chip:has(.ts, .name > .icon) .t {
-    visibility: hidden;
-  }
-
-  .chip,
-  .card-cols,
-  .empty {
-    column-gap: 3px;
-    padding-left: 7px;
-  }
-
-  .chip .name {
-    padding-left: 1px;
-  }
-
-  .chip .fam {
-    margin-left: 3px;
-  }
-}
-
-/* A potential range such as 3.5–4.5 stays on one line: its column widens for the whole card. */
 .chip .pot {
   white-space: nowrap;
-}
-
-.chip .pot.range {
-  font-size: 13px;
-}
-
-:is(.slot, .tier):has(.pot.range) :is(.chip, .card-cols, .empty) {
-  --pot-w: 37px;
-}
-
-/* On narrow cards that still show potential, shorter contract years pay for it. */
-@media (min-width: 1361px) {
-  @container card (min-width: 170.1px) and (max-width: 240px) {
-    :is(.slot, .tier):has(.pot.range) :is(.chip, .card-cols, .empty) {
-      --year-w: 22px;
-    }
-
-    :is(.slot, .tier):has(.pot.range) .century {
-      display: none;
-    }
-
-    :is(.slot, .tier):has(.pot.range) .contract:has(.century)::before {
-      content: '’';
-    }
-  }
-}
-
-/* Contract years shorten to ’28, and a target is told by its icon alone. */
-@container card (max-width: 170px) {
-  .chip,
-  .card-cols,
-  .empty {
-    grid-template-columns: 9px minmax(0, 1fr) 17px 21px 22px;
-    padding-right: 3px;
-  }
-
-  .chip .contract {
-    padding: 0 2px;
-  }
-
-  .chip .pot,
-  .card-cols .pot,
-  .chip .century,
-  .chip.target .contract {
-    display: none;
-  }
-
-  .chip .contract:has(.century)::before {
-    content: '’';
-  }
-
-  .chip.left .contract {
-    padding: 0;
-  }
-
-  .slot-head .later {
-    display: none;
-  }
-}
-
-/* Narrower still, age goes as well; it stays in the details and the squad. */
-@container card (max-width: 155px) {
-  .chip,
-  .card-cols,
-  .empty {
-    grid-template-columns: 9px minmax(0, 1fr) 21px 22px;
-  }
-
-  :is(.chip, .card-cols) .age {
-    display: none;
-  }
-}
-
-/* The narrowest cards mark a player out of position with a dotted line under the name. */
-@container card (max-width: 135px) {
-  .chip .fam,
-  .slot-head .later {
-    display: none;
-  }
-
-  .chip .name:has(.fam) .nm {
-    text-decoration: underline dotted;
-    text-underline-offset: 2px;
-  }
 }
 
 .empty .open {
@@ -1862,17 +1484,12 @@ input {
 
 .cover th,
 .cover td {
-  height: 26px;
   border-top: 1px solid var(--raise);
-  font: 600 15px var(--cond);
 }
 
 .cover thead th {
   height: auto;
-  padding-bottom: 5px;
   border-top: 0;
-  font-size: 12.5px;
-  letter-spacing: 0.04em;
   color: var(--chalk-3);
 }
 
@@ -1902,13 +1519,13 @@ input {
 }
 
 .cover td[data-n='1'] span {
-  background: rgb(180 140 90 / 30%);
-  color: var(--earth-text);
+  background: var(--amber);
+  color: var(--on-amber);
 }
 
 .cover td[data-n='0'] span {
-  background: var(--earth);
-  color: var(--ink);
+  background: var(--red-fill);
+  color: var(--on-fill);
 }
 
 .row-fig {
@@ -1916,10 +1533,6 @@ input {
   white-space: nowrap;
 }
 
-.row-fig small {
-  font: 500 13px var(--cond);
-  color: var(--chalk-3);
-}
 
 /* ---------- Dragging a player ---------- */
 
@@ -1951,8 +1564,6 @@ input {
   top: 0;
   left: 0;
   border-radius: 6px;
-  background: var(--raise);
-  box-shadow: 0 0 0 1px var(--chalk-3), 0 10px 20px -8px rgba(0, 0, 0, 0.7);
   will-change: transform;
 }
 
@@ -2013,12 +1624,8 @@ input {
   color: var(--chalk);
 }
 
-.slot[data-fit='good'] {
-  border-color: rgb(239 236 226 / 45%);
-}
-
 .dl-group[data-fit='good'] {
-  box-shadow: 0 0 0 1px rgb(239 236 226 / 45%);
+  box-shadow: 0 0 0 1px rgb(var(--chalk-rgb) / 45%);
 }
 
 :is(.slot, .dl-group)[data-fit='none']:not(.over) > :is(h2, [data-places]) {
@@ -2029,17 +1636,12 @@ input {
 :is(.slot, .dl-group).over {
   z-index: 2;
   outline: 2px solid var(--chalk);
-  outline-offset: 1px;
 }
 
 .dl-group {
   position: relative;
 }
 
-.landing,
-.landing.dl-row {
-  background: var(--turf-a);
-}
 
 .landing .chip:hover,
 .landing .chip {
@@ -2047,14 +1649,10 @@ input {
   color: var(--chalk);
 }
 
-.landing :is(.t, .age, .pot, .fam, .dl-state, .dl-pos) {
-  color: var(--chalk);
-}
 
 /* What the drop does, hung under the card so nothing moves. */
 .fate {
   position: absolute;
-  top: calc(100% + 5px);
   left: 50%;
   z-index: 3;
   width: max-content;
@@ -2082,7 +1680,7 @@ input {
   position: absolute;
   inset: 6px;
   z-index: 4;
-  border: 1.5px dashed rgb(239 236 226 / 45%);
+  border: 1.5px dashed rgb(var(--chalk-rgb) / 45%);
   border-radius: 8px;
   pointer-events: none;
 }
@@ -2107,7 +1705,6 @@ input {
 
 .bench-drop.over {
   border: 2px solid var(--chalk);
-  background: rgb(16 26 20 / 60%);
 }
 
 .bench-drop.over p,
@@ -2194,7 +1791,7 @@ input {
   padding: 9px 14px;
   border-radius: 6px;
   background: var(--shell);
-  box-shadow: 0 0 0 1px var(--chalk-3), 0 12px 24px -8px rgb(0 0 0 / 60%);
+  box-shadow: 0 0 0 1px var(--chalk-3), 0 12px 24px -8px rgb(var(--shade-rgb) / 60%);
   font-size: 14px;
   color: var(--chalk);
   translate: -50% 0;
@@ -2220,7 +1817,6 @@ input {
   padding: 10px 12px 10px 16px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: var(--rail);
   color: var(--chalk-2);
 }
 
@@ -2278,7 +1874,7 @@ input {
   padding: 9px 14px;
   border-radius: 6px;
   background: var(--shell);
-  box-shadow: 0 0 0 1px var(--chalk-3), 0 12px 24px -8px rgb(0 0 0 / 60%);
+  box-shadow: 0 0 0 1px var(--chalk-3), 0 12px 24px -8px rgb(var(--shade-rgb) / 60%);
   font-size: 14px;
   color: var(--chalk);
 }
@@ -2289,9 +1885,6 @@ input {
 .side {
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  padding: 20px;
-  background: var(--rail);
   border-left: 1px solid var(--line);
   min-width: 0;
 }
@@ -2300,11 +1893,6 @@ input {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 10px;
-  font: 600 15px/1 var(--cond);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--chalk-2);
 }
 
 .count {
@@ -2320,7 +1908,6 @@ input {
 
 .flags {
   display: grid;
-  gap: 6px;
 }
 
 .flags li {
@@ -2340,7 +1927,7 @@ input {
 .flags [data-kind='no-starter'],
 .flags [data-kind='no-cover'],
 .flags [data-kind='empty'] {
-  background: rgba(180, 140, 90, 0.16);
+  background: rgb(var(--earth-rgb) / 13%);
   color: var(--earth-text);
 }
 
@@ -2351,7 +1938,7 @@ input {
 }
 
 .flags [data-kind='contract-critical'] {
-  background: rgba(214, 90, 69, 0.16);
+  background: rgb(var(--red-rgb) / 16%);
   color: var(--red-text);
 }
 
@@ -2363,7 +1950,7 @@ input {
 .flags [data-kind='ageing'],
 .flags [data-kind='leaving'],
 .flags [data-kind='loan-listed'] {
-  background: rgba(224, 163, 58, 0.13);
+  background: rgb(var(--amber-rgb) / 13%);
   color: var(--amber-text);
 }
 
@@ -2424,12 +2011,12 @@ input {
 }
 
 .flag-strip-counts .crit {
-  background: rgba(214, 90, 69, 0.16);
+  background: rgb(var(--red-rgb) / 16%);
   color: var(--red-text);
 }
 
 .flag-strip-counts .warn {
-  background: rgba(224, 163, 58, 0.13);
+  background: rgb(var(--amber-rgb) / 13%);
   color: var(--amber-text);
 }
 
@@ -2465,12 +2052,8 @@ input {
 
 .row-btn {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 2.6em;
-  gap: 10px;
   align-items: center;
   width: 100%;
-  padding: 7px 8px;
-  border: 0;
   border-radius: 6px;
   background: transparent;
   text-align: left;
@@ -2478,18 +2061,9 @@ input {
   cursor: grab;
 }
 
-.row-btn:hover {
-  background: var(--raise);
-}
 
-.row-btn.left {
-  opacity: 0.55;
-  filter: grayscale(1);
-}
 
 .target-row .row-btn {
-  grid-template-columns: 16px minmax(0, 1fr) auto;
-  border: 1.5px dashed rgba(224, 163, 58, 0.7);
   margin-bottom: 4px;
 }
 
@@ -2498,7 +2072,6 @@ input {
 }
 
 .target-row .row-btn.placed {
-  grid-template-columns: 16px minmax(0, 1fr) auto auto;
   border-style: solid;
   cursor: pointer;
 }
@@ -2506,7 +2079,6 @@ input {
 .row-name {
   display: grid;
   min-width: 0;
-  font-weight: 500;
 }
 
 .row-name small {
@@ -2533,8 +2105,6 @@ input {
 }
 
 .detail-head h2 {
-  font: 600 26px/1.05 var(--cond);
-  letter-spacing: 0.01em;
   text-wrap: balance;
 }
 
@@ -2549,7 +2119,6 @@ input {
   gap: 12px;
   padding: 12px;
   border-radius: 8px;
-  background: var(--raise);
 }
 
 .facts .wide {
@@ -2557,7 +2126,6 @@ input {
 }
 
 .facts dt {
-  font-size: 12px;
   color: var(--chalk-3);
   margin-bottom: 3px;
 }
@@ -2599,10 +2167,6 @@ input {
 
 .detail h3 {
   margin-top: 4px;
-  font: 600 13px/1 var(--cond);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--chalk-3);
 }
 
 .positions,
@@ -2699,7 +2263,6 @@ input {
 }
 
 .file-text small {
-  font-size: 12px;
   color: var(--chalk-3);
 }
 
@@ -2720,8 +2283,6 @@ input {
 .import-field > legend {
   padding: 0;
   font: 600 12px/13px var(--cond);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--chalk-3);
 }
 
@@ -2750,7 +2311,6 @@ input {
 }
 
 .import-field small {
-  font-size: 12px;
   color: var(--chalk-3);
 }
 
@@ -2759,7 +2319,6 @@ input {
   height: 40px;
   border-radius: 6px;
   overflow: hidden;
-  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .segmented label {
@@ -2768,7 +2327,6 @@ input {
   place-items: center;
   padding: 0 14px;
   font: 600 15px var(--cond);
-  letter-spacing: 0.02em;
   white-space: nowrap;
   color: var(--chalk-2);
   cursor: pointer;
@@ -2778,10 +2336,6 @@ input {
   color: var(--chalk);
 }
 
-.segmented label.on {
-  background: var(--turf-a);
-  color: var(--chalk);
-}
 
 .segmented input {
   position: absolute;
@@ -2819,7 +2373,6 @@ input {
   min-height: 0;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: var(--rail);
   overflow: hidden;
 }
 
@@ -2830,8 +2383,6 @@ input {
   padding: 12px 16px;
   border-bottom: 1px solid var(--line);
   font: 600 15px/1 var(--cond);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .board-col .count {
@@ -2892,7 +2443,6 @@ input {
 }
 
 .who small {
-  font-size: 12px;
   color: var(--chalk-3);
 }
 
@@ -2952,7 +2502,7 @@ input {
   margin: 0 24px 16px;
   padding: 10px 14px;
   border-radius: 8px;
-  background: rgb(224 163 58 / 13%);
+  background: rgb(var(--amber-rgb) / 13%);
   color: var(--amber-text);
 }
 
@@ -3031,7 +2581,6 @@ input {
   padding: 56px 32px;
   border: 2px dashed var(--chalk-3);
   border-radius: 8px;
-  background: var(--rail);
   text-align: center;
   transition: border-color 0.15s var(--ease-out), background 0.15s var(--ease-out);
 }
@@ -3040,14 +2589,9 @@ input {
   color: var(--chalk-2);
 }
 
-.drop.over {
-  border-color: var(--chalk);
-  background: var(--raise);
-}
 
 .drop h2 {
   font: 600 30px/1.05 var(--cond);
-  letter-spacing: 0.01em;
 }
 
 .drop p {
@@ -3081,7 +2625,7 @@ input {
   width: min(720px, 100%);
   padding: 10px 14px;
   border-radius: 8px;
-  background: rgb(214 90 69 / 16%);
+  background: rgb(var(--red-rgb) / 16%);
   color: var(--red-text);
 }
 
@@ -3119,7 +2663,6 @@ input {
 .how-to h2 {
   margin-bottom: 8px;
   font: 600 18px/1.2 var(--cond);
-  letter-spacing: 0.01em;
 }
 
 .how-to ol {
@@ -3261,7 +2804,7 @@ app-manual-start {
   margin: 16px 24px 0;
   padding: 12px 14px;
   border-radius: 8px;
-  background: rgb(214 90 69 / 16%);
+  background: rgb(var(--red-rgb) / 16%);
   color: var(--red-text);
 }
 
@@ -3346,10 +2889,6 @@ app-manual-start {
   color: var(--chalk-3);
 }
 
-.tag.open-tag {
-  background: var(--turf-a);
-  color: var(--chalk);
-}
 
 .save-row-actions {
   display: flex;
@@ -3405,13 +2944,10 @@ app-manual-start {
   padding: 16px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: var(--rail);
 }
 
 .side-panel h2 {
   font: 600 15px/1 var(--cond);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .side-panel p {
@@ -3500,9 +3036,8 @@ dialog.confirm {
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: var(--rail);
   color: var(--chalk);
-  box-shadow: 0 24px 48px -16px rgba(0, 0, 0, 0.75);
+  box-shadow: 0 24px 48px -16px rgb(var(--shade-rgb) / 0.75);
 }
 
 dialog.confirm:focus-visible {
@@ -3514,7 +3049,7 @@ dialog.confirm[open] {
 }
 
 dialog.confirm::backdrop {
-  background: rgb(6 10 8 / 72%);
+  background: rgb(var(--veil-rgb) / 72%);
 }
 
 @keyframes dialog-in {
@@ -3533,7 +3068,6 @@ dialog.confirm::backdrop {
 
 .confirm h2 {
   font: 600 26px/1.05 var(--cond);
-  letter-spacing: 0.01em;
   overflow-wrap: anywhere;
 }
 
@@ -3720,10 +3254,6 @@ dialog.confirm::backdrop {
 }
 
 @media (max-width: 1366px) {
-  .shell {
-    grid-template-columns: 196px minmax(0, 1fr);
-  }
-
   .work {
     grid-template-columns: minmax(0, 1fr) 264px;
   }
@@ -3731,10 +3261,6 @@ dialog.confirm::backdrop {
   .pitch-wrap {
     padding-left: 20px;
     padding-right: 20px;
-  }
-
-  .chip .name {
-    font-size: 14px;
   }
 
   .side {
@@ -3934,38 +3460,6 @@ dialog.confirm::backdrop {
     bottom: calc(70px + env(safe-area-inset-bottom));
   }
 
-  /* Room for a thumb: the way off is a column of its own at the end of the row. */
-  .pitch .tier {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 40px;
-  }
-
-  .pitch .take-off {
-    position: static;
-    width: 40px;
-    min-height: 38px;
-    opacity: 1;
-  }
-
-  .pitch .tier .chip :is(.t, .ts, .name > .icon) {
-    visibility: visible;
-  }
-
-  .pitch .tier .chip,
-  .pitch .empty {
-    min-height: 38px;
-  }
-
-  .pitch .slot .card-cols {
-    padding-right: 45px;
-  }
-
-  .pitch .slot-head {
-    min-height: 38px;
-    padding: 10px 44px 6px 9px;
-  }
-
-  .pitch .add-here,
   .dl-group .add-here {
     top: 0;
     right: 0;
@@ -3997,29 +3491,6 @@ dialog.confirm::backdrop {
     padding: 12px 16px;
   }
 
-  /* Phone: one list per position, in reading order (attack to goal, left to right). */
-  .pitch {
-    height: auto;
-    min-height: 0;
-    max-height: none;
-    display: grid;
-    gap: 14px;
-    padding: 16px 12px;
-  }
-
-  .markings {
-    display: none;
-  }
-
-  .slot {
-    position: relative;
-    left: auto;
-    top: auto;
-    width: auto;
-    translate: none;
-  }
-
-
   .side {
     padding: 16px;
   }
@@ -4037,7 +3508,7 @@ dialog.confirm::backdrop {
     background: var(--rail);
     border-top: 1px solid var(--line);
     border-radius: 14px 14px 0 0;
-    box-shadow: 0 -16px 40px -12px rgba(0, 0, 0, 0.7);
+    box-shadow: 0 -16px 40px -12px rgb(var(--shade-rgb) / 0.7);
     animation: sheet 0.35s var(--ease-out);
   }
 
@@ -4076,9 +3547,8 @@ dialog.editor {
   padding: 0;
   border: 0;
   border-left: 1px solid var(--line);
-  background: var(--rail);
   color: var(--chalk);
-  box-shadow: 0 -16px 40px -12px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 -16px 40px -12px rgb(var(--shade-rgb) / 0.7);
 }
 
 dialog.editor[open] {
@@ -4086,7 +3556,7 @@ dialog.editor[open] {
 }
 
 dialog.editor::backdrop {
-  background: rgb(6 10 8 / 55%);
+  background: rgb(var(--veil-rgb) / 55%);
 }
 
 @keyframes sheet-in {
@@ -4113,7 +3583,6 @@ dialog.editor::backdrop {
 
 .editor-head h2 {
   font: 600 28px/1.05 var(--cond);
-  letter-spacing: 0.01em;
   text-wrap: balance;
 }
 
@@ -4152,9 +3621,6 @@ dialog.editor::backdrop {
   padding: 0;
   margin-bottom: 12px;
   font: 600 13px/1 var(--cond);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--chalk-3);
 }
 
 .ef-row {
@@ -4190,8 +3656,6 @@ dialog.editor::backdrop {
   gap: 6px;
   min-height: 16px;
   font: 600 12px/13px var(--cond);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--chalk-3);
 }
 
@@ -4212,7 +3676,7 @@ dialog.editor::backdrop {
   appearance: none;
   padding-right: 28px;
   background: var(--raise)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%23c9c6ba' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    var(--chevron)
     no-repeat right 9px center / 12px;
   cursor: pointer;
 }
@@ -4233,7 +3697,7 @@ dialog.editor::backdrop {
 }
 
 .ef-field input[type='date'] {
-  color-scheme: dark;
+  color-scheme: inherit;
 }
 
 .ef-field input::placeholder,
@@ -4263,7 +3727,6 @@ dialog.editor::backdrop {
 .ef-note-row,
 .pos-note {
   min-height: 16px;
-  font-size: 12px;
   line-height: 1.35;
   color: var(--chalk-3);
 }
@@ -4279,7 +3742,6 @@ dialog.editor::backdrop {
   gap: 4px 10px;
   margin-top: -4px;
   min-height: 18px;
-  font-size: 12px;
 }
 
 .ef-error {
@@ -4295,8 +3757,6 @@ dialog.editor::backdrop {
   border-radius: 4px;
   box-shadow: inset 0 0 0 1px var(--chalk-3);
   font: 600 11px/16px var(--cond);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--chalk-2);
   white-space: nowrap;
 }
@@ -4307,7 +3767,6 @@ dialog.editor::backdrop {
 
 .fm-was .text-btn {
   padding: 0;
-  font-size: 12px;
 }
 
 /* Positions on a small mown pitch, laid out the way FM draws them. */
@@ -4317,9 +3776,9 @@ dialog.editor::backdrop {
   grid-auto-rows: 36px;
   gap: 6px;
   padding: 12px;
-  border: 2px solid rgb(239 236 226 / 75%);
+  border: 2px solid rgb(var(--chalk-rgb) / 75%);
   border-radius: 6px;
-  background: repeating-linear-gradient(180deg, var(--turf-a) 0 42px, var(--turf-b) 42px 84px);
+  background: repeating-linear-gradient(180deg, var(--pitch-a) 0 42px, var(--pitch-b) 42px 84px);
 }
 
 .pos-spots.invalid {
@@ -4332,12 +3791,12 @@ dialog.editor::backdrop {
   justify-content: center;
   gap: 6px;
   min-width: 0;
-  border: 1.5px dashed rgb(239 236 226 / 32%);
+  border: 1.5px dashed rgb(var(--chalk-rgb) / 32%);
   border-radius: 5px;
-  background: rgb(16 26 20 / 22%);
+  background: rgb(var(--well-rgb) / 22%);
   font: 600 14px/1 var(--cond);
   letter-spacing: 0.02em;
-  color: rgb(239 236 226 / 70%);
+  color: rgb(var(--chalk-rgb) / 70%);
   cursor: pointer;
   transition:
     background 0.15s,
@@ -4438,10 +3897,7 @@ dialog.editor::backdrop {
   margin-left: auto;
   padding: 4px 8px;
   border-radius: 6px;
-  box-shadow: inset 0 0 0 1px var(--line);
   text-decoration: none;
-  font: 600 13px/1 var(--cond);
-  letter-spacing: 0.06em;
 }
 
 .panel-add:hover {
@@ -4513,7 +3969,6 @@ dialog.editor::backdrop {
   border-radius: 6px;
   box-shadow: inset 0 0 0 1px var(--line);
   font: 600 14px/1 var(--cond);
-  letter-spacing: 0.02em;
   color: var(--chalk-2);
   cursor: pointer;
 }
@@ -4524,8 +3979,6 @@ dialog.editor::backdrop {
 }
 
 .group-filter label.on {
-  background: var(--turf-a);
-  color: var(--chalk);
   box-shadow: none;
 }
 
@@ -4610,8 +4063,6 @@ dialog.editor::backdrop {
   background: var(--shell);
   text-align: left;
   font: 600 12.5px/1 var(--cond);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--chalk-3);
   white-space: nowrap;
 }
@@ -4668,9 +4119,6 @@ dialog.editor::backdrop {
   padding: 18px 8px 7px;
   border-bottom: 1px solid var(--line);
   font: 700 14px/1 var(--cond);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--chalk-2);
 }
 
 .sq .g-sum {
@@ -4692,13 +4140,10 @@ dialog.editor::backdrop {
 
 .sq .nm {
   font: 600 15.5px/1.2 var(--cond);
-  letter-spacing: 0.005em;
 }
 
 .sq .nm small {
   margin-left: 3px;
-  font: 500 12px var(--ui);
-  letter-spacing: 0.03em;
   color: var(--chalk-3);
 }
 
@@ -4799,12 +4244,12 @@ dialog.editor::backdrop {
 
 .sq .yr[data-state='critical'] {
   background: var(--red-fill);
-  color: #fff;
+  color: var(--on-fill);
 }
 
 .sq .yr[data-state='warning'] {
   background: var(--amber);
-  color: var(--ink);
+  color: var(--on-amber);
 }
 
 .sq .c-status {
@@ -4875,7 +4320,6 @@ dialog.editor::backdrop {
   margin: 16px 24px 0;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: var(--rail);
   max-height: 40vh;
   overflow-y: auto;
 }
@@ -4891,7 +4335,6 @@ dialog.editor::backdrop {
 
 .yours-head h2 {
   font: 600 20px/1 var(--cond);
-  letter-spacing: 0.01em;
 }
 
 .yours-head p {
@@ -4967,7 +4410,6 @@ dialog.editor::backdrop {
 
 .pick small {
   grid-column: 2;
-  font-size: 12px;
   color: var(--chalk-3);
 }
 
@@ -5155,7 +4597,6 @@ dialog.editor::backdrop {
   margin: 0 0 0 auto;
   padding: 0;
   list-style: none;
-  font-size: 12px;
   color: var(--chalk-3);
 }
 
@@ -5185,15 +4626,13 @@ dialog.editor::backdrop {
 }
 
 .tl-legend i.worn {
-  background: rgba(180, 140, 90, 0.28);
+  background: rgb(var(--earth-rgb) / 0.28);
   box-shadow: inset 0 0 0 1px var(--earth-deep);
 }
 
 .timeline .twin {
   margin-left: 4px;
   font: 500 11px var(--cond);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--chalk-3);
 }
 
@@ -5265,12 +4704,12 @@ dialog.editor::backdrop {
 
 .tl-yr[data-state='warning'] {
   background: var(--amber);
-  color: var(--ink);
+  color: var(--on-amber);
 }
 
 .tl-yr[data-state='critical'] {
   background: var(--red-fill);
-  color: #fff;
+  color: var(--on-fill);
 }
 
 .tl-out {
@@ -5341,8 +4780,6 @@ dialog.editor::backdrop {
   width: 120px;
   padding-left: 0;
   font: 600 12px var(--cond);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--chalk-3);
 }
 
@@ -5355,8 +4792,6 @@ dialog.editor::backdrop {
 
 .tl-sl .now {
   font: 600 11px/1 var(--cond);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--chalk-3);
 }
 
@@ -5364,7 +4799,6 @@ dialog.editor::backdrop {
   padding: 10px 0;
   vertical-align: top;
   font: 600 16px/1.1 var(--cond);
-  letter-spacing: 0.02em;
 }
 
 .tl-grid td {
@@ -5374,11 +4808,11 @@ dialog.editor::backdrop {
 
 /* One player left, then none: worn earth, deeper when empty. */
 .tl-grid td[data-thin='no-cover'] {
-  background: rgba(180, 140, 90, 0.13);
+  background: rgb(var(--earth-rgb) / 0.13);
 }
 
 .tl-grid td[data-thin='empty'] {
-  background: rgba(180, 140, 90, 0.26);
+  background: rgb(var(--earth-rgb) / 0.26);
 }
 
 .tl-cell {
@@ -5426,8 +4860,6 @@ dialog.editor::backdrop {
   display: block;
   font: 600 11px var(--cond);
   font-style: normal;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--chalk-3);
 }
 
@@ -5479,7 +4911,7 @@ dialog.editor::backdrop {
 }
 
 .tl-ph-n.worn {
-  background: rgba(180, 140, 90, 0.22);
+  background: rgb(var(--earth-rgb) / 0.22);
   color: var(--earth-text);
   box-shadow: inset 0 0 0 1px var(--earth-deep);
 }
@@ -5646,8 +5078,6 @@ dialog.editor::backdrop {
   padding: 10px 8px 8px;
   border-bottom-color: var(--chalk-3);
   font: 600 12.5px/1 var(--cond);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--chalk-3);
   white-space: nowrap;
 }
@@ -5665,7 +5095,7 @@ dialog.editor::backdrop {
 }
 
 .sl-t tbody tr:hover {
-  background: rgb(255 255 255 / 2.5%);
+  background: rgb(var(--sheen-rgb) / 2.5%);
 }
 
 .sl-t tbody tr.on {
@@ -5745,7 +5175,6 @@ dialog.editor::backdrop {
   top: 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: var(--rail);
 }
 
 .sl-ph {
@@ -5776,8 +5205,6 @@ dialog.editor::backdrop {
 
 .sl-figs dt {
   font: 600 11px var(--cond);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--chalk-3);
 }
 
@@ -5837,7 +5264,6 @@ dialog.editor::backdrop {
 }
 
 .sl-sign .ef-field small {
-  font-size: 12px;
   color: var(--chalk-3);
 }
 
@@ -5852,9 +5278,6 @@ dialog.editor::backdrop {
 .sl-sec h3 {
   margin-bottom: 4px;
   font: 600 13px var(--cond);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--chalk-3);
 }
 
 .sl-fit {
@@ -5862,7 +5285,7 @@ dialog.editor::backdrop {
 }
 
 .sl-fit + .sl-fit {
-  border-top: 1px solid rgb(255 255 255 / 5%);
+  border-top: 1px solid rgb(var(--sheen-rgb) / 5%);
 }
 
 .sl-fit h4 {
@@ -5900,7 +5323,7 @@ dialog.editor::backdrop {
 }
 
 .sl-depth li.him {
-  background: rgb(224 163 58 / 14%);
+  background: rgb(var(--amber-rgb) / 14%);
   box-shadow: inset 0 0 0 1px var(--amber);
   font-weight: 600;
   color: var(--chalk);
@@ -5945,18 +5368,16 @@ dialog.editor::backdrop {
 
 .sl-depth .dy[data-state='warning'] {
   background: var(--amber);
-  color: var(--ink);
+  color: var(--on-amber);
 }
 
 .sl-depth .dy[data-state='critical'] {
   background: var(--red-fill);
-  color: #fff;
+  color: var(--on-fill);
 }
 
 .sl-depth .dm {
   font: 600 12px var(--cond);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   text-align: right;
   color: var(--amber-text);
 }
@@ -6186,10 +5607,8 @@ dialog.editor::backdrop {
   padding: 1px 6px 1px 4px;
   border-radius: 4px;
   background: var(--red-fill);
-  color: #fff;
+  color: var(--on-fill);
   font: 600 11px/16px var(--cond);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   align-self: center;
 }
 
@@ -6218,7 +5637,7 @@ dialog.editor::backdrop {
 }
 
 .rg-rows td.rg-bad {
-  background: rgb(214 90 69 / 8%);
+  background: rgb(var(--red-rgb) / 8%);
 }
 
 .rg-cell {
@@ -6235,7 +5654,7 @@ dialog.editor::backdrop {
 }
 
 .rg-cell:hover {
-  background: rgb(255 255 255 / 3%);
+  background: rgb(var(--sheen-rgb) / 3%);
 }
 
 .rg-cell.on {
@@ -6273,7 +5692,7 @@ dialog.editor::backdrop {
 .rg-gap {
   padding: 2px 7px;
   border-radius: 4px;
-  background: rgb(214 90 69 / 16%);
+  background: rgb(var(--red-rgb) / 16%);
   box-shadow: inset 0 0 0 1px var(--red);
   color: var(--red-text);
 }
@@ -6306,7 +5725,6 @@ dialog.editor::backdrop {
   margin: 4px 24px 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: var(--rail);
   scroll-margin: 12px;
 }
 
@@ -6405,7 +5823,7 @@ dialog.editor::backdrop {
   grid-template-columns: minmax(120px, 1fr) 56px minmax(0, 1.6fr);
   gap: 12px;
   padding: 6px 0;
-  border-top: 1px solid rgb(255 255 255 / 5%);
+  border-top: 1px solid rgb(var(--sheen-rgb) / 5%);
   font-size: 13.5px;
   color: var(--chalk-2);
 }
@@ -6447,7 +5865,6 @@ dialog.editor::backdrop {
   padding: 8px 12px 10px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: var(--rail);
   font-size: 13px;
   color: var(--chalk-3);
 }
@@ -6455,7 +5872,6 @@ dialog.editor::backdrop {
 .rg-ph-title {
   margin-bottom: 4px;
   font: 600 15px var(--cond);
-  color: var(--chalk);
 }
 
 .rg-ph > .btn {
@@ -6473,7 +5889,7 @@ dialog.editor::backdrop {
 }
 
 .rg-ph-row + .rg-ph-row {
-  border-top: 1px solid rgb(255 255 255 / 6%);
+  border-top: 1px solid rgb(var(--sheen-rgb) / 6%);
 }
 
 .rg-ph-row.head {
@@ -6504,7 +5920,7 @@ dialog.editor::backdrop {
 
 .rg-ph-c.bad {
   background: var(--red-fill);
-  color: #fff;
+  color: var(--on-fill);
 }
 
 .rg-ph .rg-edit {
@@ -6531,7 +5947,6 @@ dialog.editor::backdrop {
   padding: 14px 16px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: var(--raise);
 }
 
 .rg-card.off .rg-fields,
@@ -6551,7 +5966,6 @@ dialog.editor::backdrop {
 }
 
 .rg-card-head small {
-  font-size: 12px;
   color: var(--chalk-3);
 }
 
@@ -6631,7 +6045,6 @@ dialog.editor::backdrop {
 }
 
 .rg-fields small {
-  font-size: 12px;
   color: var(--chalk-3);
 }
 
@@ -6754,9 +6167,8 @@ dialog.help {
   padding: 0;
   border: 0;
   border-left: 1px solid var(--line);
-  background: var(--rail);
   color: var(--chalk);
-  box-shadow: 0 -16px 40px -12px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 -16px 40px -12px rgb(var(--shade-rgb) / 0.7);
 }
 
 dialog.help[open] {
@@ -6764,7 +6176,7 @@ dialog.help[open] {
 }
 
 dialog.help::backdrop {
-  background: rgb(6 10 8 / 55%);
+  background: rgb(var(--veil-rgb) / 55%);
 }
 
 .help-sheet {
@@ -6775,8 +6187,6 @@ dialog.help::backdrop {
 
 .help-kicker {
   font: 600 12px/1 var(--cond);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--chalk-3);
   margin-bottom: 6px;
 }
@@ -6803,7 +6213,6 @@ dialog.help::backdrop {
 
 .help-section h3 {
   font: 600 17px/1.2 var(--cond);
-  letter-spacing: 0.02em;
   margin-bottom: 8px;
 }
 
@@ -6882,12 +6291,12 @@ dialog.help::backdrop {
 
 .hk-mark[data-mark='contract-warning'] {
   background: var(--amber);
-  color: var(--ink);
+  color: var(--on-amber);
 }
 
 .hk-mark[data-mark='contract-critical'] {
   background: var(--red-fill);
-  color: #fff;
+  color: var(--on-fill);
 }
 
 .hk-mark[data-mark='contract-left'] {
@@ -6902,9 +6311,6 @@ dialog.help::backdrop {
   background: var(--ink);
   color: var(--earth-tag-text);
   box-shadow: 0 0 0 1px var(--earth-deep);
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .hk-mark[data-mark='target'] {
@@ -6954,9 +6360,6 @@ dialog.help::backdrop {
 
 .guide-toc h2 {
   font: 600 12px/1 var(--cond);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--chalk-3);
   margin-bottom: 10px;
 }
 
@@ -6997,7 +6400,6 @@ dialog.help::backdrop {
 
 .guide-topic > h2 {
   font: 600 26px/1.1 var(--cond);
-  letter-spacing: 0.01em;
 }
 
 .guide-lead {
@@ -7062,5 +6464,106 @@ dialog.help::backdrop {
 @media (prefers-reduced-motion: reduce) {
   dialog.help[open] {
     animation: none;
+  }
+}
+
+/* ---------- Settings ---------- */
+
+/* The way to Settings: in the corner of the rail, and beside the save on a phone. */
+.rail-gear {
+  color: var(--chalk-3);
+  text-decoration: none;
+}
+
+.rail-gear.on {
+  background: var(--raise);
+  color: var(--chalk);
+}
+
+@media (min-width: 761px) {
+  :root:not([data-board]) .rail-gear {
+    position: absolute;
+    top: 13px;
+    right: 14px;
+  }
+}
+
+/* Trying a theme: the bar takes its own room above the page, so it covers nothing. */
+.try-bar.on {
+  position: sticky;
+  z-index: 8;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 16px;
+  background: var(--raise);
+  border-bottom: 1px solid var(--chalk-3);
+}
+
+.try-text {
+  margin-right: 8px;
+  color: var(--chalk-2);
+}
+
+.try-text b {
+  font-weight: 600;
+  color: var(--chalk);
+}
+
+.try-bar .btn {
+  flex: none;
+  min-height: 34px;
+}
+
+@media (min-width: 761px) {
+  :root:not([data-board]) .try-bar.on + .shell .rail {
+    top: 52px;
+    height: calc(100vh - 52px);
+  }
+}
+
+@media (max-width: 760px) {
+  .rail-gear {
+    order: 1;
+    flex: none;
+    width: 38px;
+    height: 38px;
+  }
+
+  .rail > .rail-import {
+    order: 2;
+  }
+
+  :root:not([data-board]) .wordmark {
+    padding: 0;
+  }
+
+  :root:not([data-board]) .rail > .switcher {
+    max-width: calc(100vw - 196px);
+  }
+
+  .try-bar.on {
+    gap: 8px;
+    padding: 0 12px;
+  }
+
+  .try-text {
+    flex: 1;
+    min-width: 0;
+    margin-right: 0;
+    line-height: 1.25;
+  }
+
+  .try-more {
+    display: none;
+  }
+
+  .try-bar .btn {
+    min-height: 38px;
+    padding: 7px 10px;
+    white-space: nowrap;
   }
 }
