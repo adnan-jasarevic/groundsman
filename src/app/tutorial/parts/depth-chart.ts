@@ -145,6 +145,16 @@ export const DEPTH_CHART: TutorialPart = {
             then: ['[data-drop="amr"]'],
           },
         },
+        // A tap on the pitch opens the position here, not the player.
+        phone: {
+          task: {
+            text: 'Hold Valadar for a moment, then drag across to {slot:amr}.',
+            other: 'Or tap {slot:amr}, press Add and pick Valadar.',
+            done: (app) => joined(app, 'amr'),
+            after: 'Now Valadar has a place on both sides.',
+            then: ['[data-drop="amr"]'],
+          },
+        },
       },
       needs: (app) =>
         slot(app, 'aml')[0] === 'valadar' && slot(app, 'amr').join() === 'lindh,bensal',
@@ -172,7 +182,7 @@ export const DEPTH_CHART: TutorialPart = {
       title: 'Drag to the bench',
       target: ['[data-drop="st"] [data-drag="stapley"]'],
       to: ['.side'],
-      text: ['The bench is everyone without a place in this formation.'],
+      text: ['The bench is everyone without a place in this lineup.'],
       task: {
         text: 'Drag Stapley to the panels on the right and let go anywhere on them.',
         other: 'Or press − at the end of the row.',
@@ -229,7 +239,7 @@ export const DEPTH_CHART: TutorialPart = {
           !app.store.undo() &&
           JSON.stringify(app.store.plan().slots) !== JSON.stringify(app.was.slots),
         after:
-          'Back as it was. Rebuild goes further: it lines up this formation again from the whole squad. You can undo that too.',
+          'Back as it was. Rebuild goes further: it fills this lineup again from the whole squad. You can undo that too.',
         then: ['[aria-label="Rebuild plan"]'],
       },
       // There has to be a change to take back, also when someone starts here.
@@ -286,7 +296,7 @@ export const DEPTH_CHART: TutorialPart = {
       title: 'Pitch or List',
       target: ['.view-switch'],
       text: [
-        'Both show the same lineup. List has more room for each player’s details, and arrows to move players up and down.',
+        'Both show the same lineup. List draws ability and potential as stars, and has arrows to move players up and down.',
         'That’s the depth chart. This tutorial stays in the Guide if you want it again.',
       ],
     },

@@ -6,7 +6,7 @@ const wanted = (app: TutorialApp, id: string) => app.store.shortlist().some((t) 
 const tried = (app: TutorialApp) => app.store.plan().slots['dl']?.includes('montalvo') ?? false;
 
 const signed: TutorialTask = {
-  text: 'Press Signed, check the date and press Sign him.',
+  text: 'Press Signed, check the date and press Sign.',
   done: (app) => !wanted(app, 'montalvo'),
   after: 'Montalvo is in your squad now, and stays there when you import again.',
   then: ['.sl-notice .said'],

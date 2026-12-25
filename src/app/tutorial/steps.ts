@@ -21,6 +21,8 @@ export interface TutorialApp {
 export interface Before {
   save: SaveFile;
   formationId: string;
+  lineupId: string;
+  lineups: number;
   slots: Record<string, string[]>;
   season: number;
   look: Look;

@@ -91,6 +91,7 @@ describe('Tutorial', () => {
   function meddle() {
     const slots = store.formation().slots;
     store.move('stapley', null, slots[0].id, 0);
+    store.addLineup('Meddled', 'copy');
     store.setTiers(4);
     store.setSeason(2028);
     store.setCoverMode(!store.coverMode());
@@ -210,7 +211,12 @@ describe('Tutorial', () => {
   describe('keeps the user’s own things as they were', () => {
     it.each(PARTS.map((p) => p.id))('whichever step of %s it is skipped at', async (id) => {
       await withSave('/squad');
+      store.addLineup('Cup team', 'copy');
+      store.move('p1', null, store.formation().slots[0].id, 0);
+      TestBed.tick();
       const before = stored();
+      expect(before).toContain('groundsman.lineups.mine');
+      const slots = JSON.stringify(store.plan().slots);
       for (const step of PARTS.find((p) => p.id === id)!.steps) {
         await play(id, step.id);
         expect(store.save().id).toBe(SAMPLE_SAVE.id);
@@ -222,6 +228,8 @@ describe('Tutorial', () => {
         await closed('/squad');
         expect(stored(), step.id).toBe(before);
         expect(store.save().name).toBe('My save');
+        expect(store.lineupName()).toBe('Cup team');
+        expect(JSON.stringify(store.plan().slots)).toBe(slots);
       }
     });
 

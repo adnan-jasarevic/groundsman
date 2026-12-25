@@ -8,9 +8,9 @@ import { GAP } from '../domain/tiers';
  * so nothing here goes out of date. The steps in parts/ count on:
  *
  * - D (L): one player and no backup, with Amankrah on the bench to fill in
- * - D (C) right: a starter of 34 whose contract ends this season, and Pennick
+ * - D (CR): a starter of 34 whose contract ends this season, and Pennick
  *   as 3rd choice there and nowhere else
- * - DM right: the backup left open above a 3rd choice
+ * - DM (R): the backup left open above a 3rd choice
  * - AM (R): a striker out of position in front of a player out on loan
  * - AM (L): Valadar, who can also play AM (R)
  * - ST: three deep, with Stapley in no other position

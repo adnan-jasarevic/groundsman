@@ -257,6 +257,8 @@ export class TutorialRunner {
     return {
       save: this.store.save(),
       formationId: this.store.formationId(),
+      lineupId: this.store.lineupId(),
+      lineups: this.store.lineups().length,
       slots: this.store.plan().slots,
       season: this.store.season(),
       look: this.themes.look(),
