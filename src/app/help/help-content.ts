@@ -82,7 +82,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
       {
         heading: 'How to use it',
         points: [
-          'Pick a formation and how many tiers deep each position goes. Each formation keeps its own plan.',
+          'Pick a formation and how many tiers deep each position goes. Each formation keeps its own lineups.',
           'New builds your own formation, starting from the one you have open: pick ten outfield places on FM’s tactics grid, in any shape. The goalkeeper is always there. Your formations are listed under Yours, and Edit changes or deletes them.',
           'Press + on a position to add a player. The list starts with the ones who know the position, and shows where each of them is now.',
           'Press − at the end of a player’s row to take them off that position.',
@@ -94,11 +94,21 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
           'Pick a season along the top to see the plan as it stands then. Players whose contracts have ended drop off, and so do transfer-listed players and those agreed to leave once this season is over.',
           'Players out on loan stay on their cards but don’t count as cover this season. They are back the season after.',
           'A small mark beside a name shows the transfer status this season: an arrow out for transfer listed or leaving, two arrows for loan listed or out on loan, a plus for a new signing. Select the player for the full status.',
-          'Until you change a formation’s plan yourself, it follows the squad: players you add take the places they fit. After that, new players start on the bench.',
-          'Rebuild starts this formation’s plan again from the squad: the most familiar players first, then the best.',
+          'Until you change a formation’s lineup yourself, it follows the squad: players you add take the places they fit. After that, new players start on the bench.',
+          'Rebuild starts the open lineup again from the squad: the most familiar players first, then the best.',
           'Drag a shortlist target onto a position to see where they would fit. A placed target counts as cover, so the flags show what signing them would fix.',
-          'There is no save button: every change is saved in this browser as you make it, and each formation keeps its own lineup.',
+          'There is no save button: every change is saved in this browser as you make it, for every lineup of every formation.',
           'Undo appears at the foot of the screen after each change, including Rebuild. It takes back the last one.',
+        ],
+      },
+      {
+        heading: 'Several lineups',
+        points: [
+          'Lineups keeps more than one lineup for a formation, such as a first choice and a cup team. What you already have is First choice.',
+          'New lineup starts with a copy of the one you have open, or with empty positions. You can rename or delete the open one there too, and Undo brings a deleted one back. A formation’s last lineup can’t be deleted.',
+          'With more than one, the button shows which is open, and each formation remembers it. The flags, cover, bench, season timeline and shortlist all go by the open lineup.',
+          'Dragging, + and −, and Rebuild only change the open lineup. All lineups share one squad, so a player who leaves or is removed goes from every one, and a signed target keeps their places.',
+          'Depth is shared. Lowering it cuts the open lineup to fit, while a deeper one keeps everyone and shows its extra tiers.',
         ],
       },
       {
@@ -107,6 +117,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
           'After each name come ability, age, potential and the year the contract ends. With a shirt or magnet for each player, their ability is on it. List names every column.',
           'On Groundsman, starters are yellow, cover is blue and shortlist targets are pink. A red shirt means the position has no starter. The keeper’s has long sleeves and gloves.',
           'Ability and potential are FM’s stars as figures, out of 5. Potential is a range when FM only gives an estimate, such as 3.5–4.0.',
+          'List draws them as stars, with the figure beside them. In a range, the stars that aren’t certain are only outlined. Unknown means the import had no rating.',
           'Acc, Com, Unc or Awk after a name means the player is only Accomplished, Competent, Unconvincing or Awkward there. Naturals have no mark.',
           'Where positions are close together, potential is left out first, then age and Acc, Com, Unc or Awk. Select the player to see everything.',
         ],
@@ -145,7 +156,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
         points: [
           '“3 deep · 2 in 28/29” on a position counts its players now and two seasons later.',
           'Cover by season counts the players under contract in each position, season by season. One is marked amber, nobody red.',
-          'The bench lists everyone not in this formation’s plan. Add player adds someone who isn’t in the squad yet.',
+          'The bench lists everyone not in the open lineup. Add player adds someone who isn’t in the squad yet.',
         ],
       },
     ],
@@ -201,7 +212,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
           'Positions run down the side and seasons across the top. Each cell lists who is left to play there, in the order of your depth chart, with any tier you left open above them.',
           'Players drop off once their contracts end, and their ages go up each season.',
           'Not in the plan lists players who have no place in the formation.',
-          'The plan comes from your depth chart. Change the formation or the order there.',
+          'The plan comes from your depth chart. Change the formation, the lineup or the order there.',
           'On a phone each season shows a count. Tap a row for the names.',
         ],
       },
@@ -314,7 +325,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
         heading: 'How to use it',
         points: [
           'Switch between saves with the switcher at the top of the side rail.',
-          'Back up everything writes one file with every save and its depth charts. Restore it in another browser to carry on there.',
+          'Back up everything writes one file with every save, its depth charts and all their lineups. Restore it in another browser to carry on there.',
           'Restoring adds the saves from the file. Nothing is replaced: a save that is already here comes in as a copy marked “(restored)”.',
           'Deleting a save asks you to type its name first. It cannot be undone, so download that save before you delete it if you might want it again.',
         ],

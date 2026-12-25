@@ -48,12 +48,14 @@
           </label>
         }
       </fieldset>
+      @if (phone()) { <app-lineup-menu /> }
       @if (library.problem()) {
         <a class="autosave off" routerLink="/saves"><app-icon name="alert" [size]="15" />Not being saved</a>
       } @else {
         <span class="autosave" title="Every change is saved in this browser as you make it. There's nothing to press."><app-icon name="check" [size]="15" />Autosaved</span>
       }
     </div>
+    @if (!phone()) { <app-lineup-menu /> }
 
     @if (!board() && !phone() && view() === 'pitch') {
       <p class="shirt-key">
@@ -98,17 +100,17 @@
         </section>
       }
       @if (view() === 'list') {
-        <div class="depth-list" [class.dragging]="drag()">
+        <div class="depth-list with-stars" [class.dragging]="drag()">
           <div class="dl-cols" aria-hidden="true">
             <span></span><span>Player</span><span class="dl-pos">Positions</span><span class="c-num">Age</span>
-            <span class="c-num">Abl</span><span class="c-num">Pot</span><span>Contract</span><span></span>
+            <span class="dl-stars"><span>Ability</span><span>Potential</span></span><span>Contract</span><span></span>
           </div>
           @for (slot of orderedSlots(); track slot.id) {
             <ng-container [ngTemplateOutlet]="group" [ngTemplateOutletContext]="{ $implicit: slot }" />
           }
         </div>
       } @else {
-        <div class="pitch" [style.--tiers]="store.tiers()" [style.--closest]="closest()" [class.dragging]="drag()" [attr.data-formation]="store.formationId()">
+        <div class="pitch" [style.--tiers]="deepest()" [style.--closest]="closest()" [class.dragging]="drag()" [attr.data-formation]="store.formationId()">
           @if (!board()) {
             <!-- The grass never changes during a drag, so it has a layer to itself and is painted once. -->
             <div class="turf" aria-hidden="true"></div>
@@ -290,7 +292,9 @@
     <footer class="tray">
       <ng-container [ngTemplateOutlet]="seasons" />
       <ng-container [ngTemplateOutlet]="said" />
-      <p class="board-key">{{ magnets() === 'one' ? 'Yellow starts, blue covers, green is a target. Then ability, age, potential, contract.' : 'Magnets drag. The number is ability; then age, potential, contract.' }}</p>
+      @if (view() === 'pitch') {
+        <p class="board-key">{{ magnets() === 'one' ? 'Yellow starts, blue covers, green is a target. Then ability, age, potential, contract.' : 'Magnets drag. The number is ability; then age, potential, contract.' }}</p>
+      }
     </footer>
   }
 </div>
@@ -344,8 +348,15 @@
             </button>
             <span class="dl-pos">{{ bestPositions(p) }}</span>
             <span class="c-num num" [class.old]="!p.target && ageing(p)">{{ ageOf(p) }}</span>
-            <span class="c-num num abl">{{ rating(p.ability) }}</span>
-            <span class="c-num num pot">{{ potentialText(p) }}</span>
+            @if (view() === 'list') {
+              <span class="dl-stars">
+                <app-stars label="Ability" [value]="p.ability" />
+                <app-stars class="s-pot" label="Potential" [value]="p.potential" [max]="p.potentialMax" />
+              </span>
+            } @else {
+              <span class="c-num num abl">{{ rating(p.ability) }}</span>
+              <span class="c-num num pot">{{ potentialText(p) }}</span>
+            }
             <span class="dl-contract">
               @if (p.target) {
                 <span class="target-text">Target</span>

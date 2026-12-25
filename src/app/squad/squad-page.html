@@ -92,7 +92,7 @@
             <th scope="col" class="c-status" [attr.aria-sort]="ariaSort('status')">
               <button type="button" class="sort" (click)="setSort('status')">Status</button>
             </th>
-            <th scope="col" class="c-plan">In the plan</th>
+            <th scope="col" class="c-plan">In the plan@if (store.lineupName(); as lineup) { <small [title]="lineup">{{ lineup }}</small> }</th>
             <th scope="col"><span class="sr-only">Edit</span></th>
           </tr>
         </thead>

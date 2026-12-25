@@ -38,7 +38,7 @@ describe('backup files', () => {
   it('turns away files that are not Groundsman backups', () => {
     expect(() => parseBackup('not json')).toThrow(BackupError);
     expect(() => parseBackup('{"app":"other"}')).toThrow("isn't a Groundsman backup");
-    expect(() => parseBackup(JSON.stringify({ ...makeBackup([]), version: 2 }))).toThrow(
+    expect(() => parseBackup(JSON.stringify({ ...makeBackup([]), version: 3 }))).toThrow(
       'newer Groundsman',
     );
     expect(() => parseBackup(JSON.stringify(makeBackup([])))).toThrow('no saves');

@@ -4273,6 +4273,14 @@ dialog.editor::backdrop {
   color: var(--chalk-3);
 }
 
+.sq .c-plan small {
+  display: block;
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .sq .c-edit {
   width: 1%;
   text-align: right;
