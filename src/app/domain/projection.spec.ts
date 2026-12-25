@@ -173,6 +173,51 @@ describe('auto plan and flags', () => {
   });
 });
 
+describe('a tier left open', () => {
+  const formation = formationById('4231w');
+  const auto = autoAssign(formation, FICTIONAL_SAVE.players, 3);
+  const byId = new Map(FICTIONAL_SAVE.players.map((p) => [p.id, p]));
+  const flagsAt = (st: string[], season = 2026, players = byId) =>
+    seasonFlags(
+      formation,
+      { ...auto, slots: { ...auto.slots, st } },
+      players,
+      2026,
+      season,
+      'split',
+    ).filter((f) => f.slotId === 'st');
+
+  it('flags a position without a starter, which still has its cover', () => {
+    expect(flagsAt(['', 'p21', 'p22'])).toEqual([
+      { kind: 'no-starter', severity: 'critical', text: 'ST (C) has no starter', slotId: 'st' },
+    ]);
+  });
+
+  it('has no cover with one player, wherever they stand', () => {
+    expect(flagsAt(['', 'p21']).map((f) => f.text)).toEqual([
+      'ST (C) has no starter',
+      'ST (C) has only one player',
+    ]);
+    expect(flagsAt(['p21', '', 'p22'])).toEqual([]);
+  });
+
+  it('is empty, not without a starter, once nobody is left', () => {
+    expect(flagsAt(['', 'p21'], 2031).map((f) => f.kind)).toEqual(['empty']);
+    expect(flagsAt([]).map((f) => f.kind)).toEqual(['empty']);
+  });
+
+  it('does not call the backup an ageing starter', () => {
+    expect(flagsAt(['p25', 'p21']).map((f) => f.kind)).toEqual(['ageing']);
+    expect(flagsAt(['', 'p25', 'p21']).map((f) => f.kind)).toEqual(['no-starter']);
+  });
+
+  it('lets the next player step up for a starter who is away or gone', () => {
+    const away = new Map(byId).set('p21', { ...byId.get('p21')!, transferStatus: 'loaned-out' });
+    expect(flagsAt(['p21', 'p22', 'p23'], 2026, away)).toEqual([]);
+    expect(flagsAt(['p06', 'p21', 'p23'], 2027)).toEqual([]);
+  });
+});
+
 describe('transfer status', () => {
   const formation = formationById('4231w');
   const plan = autoAssign(formation, FICTIONAL_SAVE.players, 3);

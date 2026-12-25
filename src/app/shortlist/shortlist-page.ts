@@ -32,6 +32,7 @@ import {
   tierText,
 } from '../domain/shortlist';
 import { HelpButton } from '../help/help-button';
+import { openText } from '../domain/tiers';
 import { PlanStore } from '../state/plan-store';
 import { potentialText, rating } from '../ui/figures';
 import { Icon } from '../ui/icon';
@@ -39,6 +40,7 @@ import { Icon } from '../ui/icon';
 /** One row of a position's depth with the target in it. */
 interface DepthRow {
   id: string;
+  open?: undefined;
   /** "1", "2"; empty for a player pushed out. */
   tier: string;
   name: string;
@@ -53,11 +55,18 @@ interface DepthRow {
   out: boolean;
 }
 
+/** A tier left open above someone in the plan. */
+interface OpenRow {
+  id: string;
+  tier: string;
+  open: string;
+}
+
 interface FitView {
   id: string;
   label: string;
   tier: string;
-  rows: DepthRow[];
+  rows: (DepthRow | OpenRow)[];
 }
 
 interface TargetView {
@@ -300,11 +309,17 @@ export class ShortlistPage {
       id: fit.slot.id,
       label: this.store.slotLabel(fit.slot.id),
       tier: tierText(fit.tier),
-      rows: fit.entries.map((e) => {
+      rows: fit.entries.flatMap((e, i) => {
         const p = e.player;
         const age = ageAt(p, this.store.baseSeason(), season);
         const out = e.shift === 'out';
-        return {
+        const above = i ? fit.entries[i - 1].tier + 1 : 0;
+        const open = Array.from({ length: out ? 0 : e.tier - above }, (_, k): OpenRow => ({
+          id: `open-${above + k}`,
+          tier: String(above + k + 1),
+          open: openText(above + k),
+        }));
+        const row: DepthRow = {
           id: p.id,
           tier: out ? '' : String(e.tier + 1),
           name: shortName(p),
@@ -325,6 +340,7 @@ export class ShortlistPage {
                 : '',
           out,
         };
+        return [...open, row];
       }),
     };
   }

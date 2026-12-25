@@ -248,7 +248,7 @@ export interface RuleSet {
 export interface DepthPlan {
   formationId: string;
   tiers: number;
-  /** Ordered player ids per formation slot; index 0 is the starter. */
+  /** Player ids per formation slot by tier; index 0 is the starter. See tiers.ts for open tiers. */
   slots: Record<string, string[]>;
 }
 

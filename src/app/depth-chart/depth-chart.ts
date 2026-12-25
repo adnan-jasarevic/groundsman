@@ -30,8 +30,11 @@ import {
   seasonsLeft,
   shortName,
 } from '../domain/projection';
+import { RouterLink } from '@angular/router';
+import { isGap, openText, playersOf } from '../domain/tiers';
 import { HelpButton } from '../help/help-button';
 import { MAX_TIERS, MIN_TIERS, PlanStore, tierName } from '../state/plan-store';
+import { SaveLibrary } from '../state/save-library';
 import { Icon, IconName } from '../ui/icon';
 import { potentialText, rating } from '../ui/figures';
 import { ReloadNotice } from '../ui/reload-notice';
@@ -52,11 +55,17 @@ const SIDE_SHORT: Record<string, string> = {
   right: 'R',
 };
 
+/** One row of a card: a player, or an open tier. */
+interface TierRow {
+  tier: number;
+  player: Player | null;
+  key: string;
+}
+
 const BENCH = 'bench';
 /** A card's header and column headings, in px. */
 const CARD_HEAD = 51;
-/** How long a notice and its Undo stay in view, in ms. */
-const NOTICE_PINNED = 12_000;
+const TIPS_KEY = 'groundsman.depthTips';
 
 @Component({
   selector: 'app-depth-chart',
@@ -67,6 +76,7 @@ const NOTICE_PINNED = 12_000;
     PlayerDetail,
     Icon,
     HelpButton,
+    RouterLink,
     FormationEditor,
     AddToPosition,
     ReloadNotice,
@@ -80,6 +90,7 @@ const NOTICE_PINNED = 12_000;
 })
 export class DepthChart {
   protected readonly store = inject(PlanStore);
+  protected readonly library = inject(SaveLibrary);
   protected readonly presets = computed(() => this.store.formations().filter((f) => !f.custom));
   protected readonly customs = computed(() => this.store.formations().filter((f) => f.custom));
   protected readonly tierChoices = Array.from({ length: MAX_TIERS - MIN_TIERS + 1 }, (_, i) => MIN_TIERS + i);
@@ -110,7 +121,7 @@ export class DepthChart {
 
   /** Moves a player one tier up or down within a position, keeping focus on the button pressed. */
   protected shift(p: Player, slotId: string, index: number, by: -1 | 1): void {
-    const button = by < 0 ? '.up' : '.icon-btn:not(.up)';
+    const button = by < 0 ? '.up' : '.down';
     this.store.move(p.id, slotId, slotId, index + by);
     afterNextRender(
       () => {
@@ -173,18 +184,19 @@ export class DepthChart {
     // The dragged copy lives outside this component, so mark the page for its plus badge.
     const root = inject(DOCUMENT).documentElement;
     effect(() => root.classList.toggle('drag-copy', this.copying()));
-    effect((onCleanup) => {
-      const says = this.store.notice();
-      this.store.undo();
-      this.freshNotice.set(!!says);
-      if (!says) return;
-      const timer = setTimeout(() => this.freshNotice.set(false), NOTICE_PINNED);
-      onCleanup(() => clearTimeout(timer));
-    });
   }
 
-  /** The notice is pinned to the foot of the screen at first, then goes back to its line under the pitch. */
-  protected readonly freshNotice = signal(false);
+  /** How the depth chart works, shown until the user has read it once. */
+  protected readonly tips = signal(readTips());
+
+  protected hideTips(): void {
+    this.tips.set(false);
+    try {
+      localStorage.setItem(TIPS_KEY, 'read');
+    } catch {
+      // Private mode: they come back next visit.
+    }
+  }
 
   /** What letting go now would do to the position under the pointer. */
   protected readonly landing = computed(() => {
@@ -195,15 +207,19 @@ export class DepthChart {
     const { ids, pushed } = this.store.placeIn(current, drag.id, index);
     const tier = ids.indexOf(drag.id);
     const stays = drag.from === zone && current.indexOf(drag.id) === tier;
-    return { slotId: zone, ids, tier, stays, text: this.landingText(drag, tier, stays, pushed) };
+    return { slotId: zone, ids, tier, stays, text: this.landingText(drag, current, ids, stays, pushed) };
   });
 
-  /** "Backup · T. Rahman to the bench", hung under the card. */
-  private landingText(drag: PlanDragState, tier: number, stays: boolean, pushedId?: string): string {
+  /** "Backup · T. Rahman to the bench" or "Backup · leaves no starter", hung under the card. */
+  private landingText(drag: PlanDragState, current: string[], ids: string[], stays: boolean, pushedId?: string): string {
+    const tier = ids.indexOf(drag.id);
     if (stays) return `Stays as ${tierName(tier)}`;
     const zone = drag.over!.zone;
     const role = tierName(tier);
-    const start = this.copying() && drag.from !== zone ? `Also covers as ${role}` : role[0].toUpperCase() + role.slice(1);
+    let start = this.copying() && drag.from !== zone ? `Also covers as ${role}` : role[0].toUpperCase() + role.slice(1);
+    // Only a tier this drop leaves open, not one that was open already.
+    const opened = ids.findIndex((id, i) => isGap(id) && !(i < current.length && isGap(current[i])));
+    if (opened >= 0) start += ` · leaves no ${tierName(opened)}`;
     const pushed = pushedId ? this.store.byId().get(pushedId) : undefined;
     if (!pushed) return start;
     const elsewhere = Object.entries(this.store.plan().slots).some(([id, ids]) => id !== zone && ids.includes(pushed.id));
@@ -295,26 +311,20 @@ export class DepthChart {
   }
 
   protected players(slot: FormationSlot): Player[] {
-    return this.toPlayers(this.store.plan().slots[slot.id] ?? []);
+    return playersOf(this.store.plan().slots[slot.id] ?? []).map((id) => this.store.byId().get(id)!);
   }
 
-  /** A card's rows: its players, or while a drag is over it, how it would look after the drop. */
-  protected rows(slot: FormationSlot): Player[] {
+  /** A card's rows, one per tier: how it is, or while a drag is over it, how it would look after the drop. */
+  protected rows(slot: FormationSlot): TierRow[] {
     const landing = this.landing();
-    return landing?.slotId === slot.id ? this.toPlayers(landing.ids) : this.players(slot);
+    const ids = landing?.slotId === slot.id ? landing.ids : (this.store.plan().slots[slot.id] ?? []);
+    return Array.from({ length: Math.max(this.store.tiers(), ids.length) }, (_, tier) => {
+      const player = this.store.byId().get(ids[tier]) ?? null;
+      return { tier, player, key: player?.id ?? `open-${tier}` };
+    });
   }
 
-  private toPlayers(ids: string[]): Player[] {
-    return ids
-      .map((id) => this.store.byId().get(id))
-      .filter((p): p is Player => !!p);
-  }
-
-  protected empties(slot: FormationSlot): number[] {
-    const used = this.rows(slot).length;
-    return Array.from({ length: Math.max(0, this.store.tiers() - used) }, (_, i) => used + i);
-  }
-
+  protected openText = openText;
   protected tierName = tierName;
 
   /** "left" / "right" / "centre" for twin positions, shown on the phone list. */
@@ -385,6 +395,14 @@ function closestRows({ slots, rowShare = 0.185 }: Formation): number {
     }
   }
   return share;
+}
+
+function readTips(): boolean {
+  try {
+    return localStorage.getItem(TIPS_KEY) !== 'read';
+  } catch {
+    return true;
+  }
 }
 
 function readView(): DepthView {

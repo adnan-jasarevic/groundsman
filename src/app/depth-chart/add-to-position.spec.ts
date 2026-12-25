@@ -55,6 +55,20 @@ describe('Add to a position', () => {
     expect(store.addingTo()).toBeNull();
   });
 
+  it('names the open tier it fills: the first one, or the one that was picked', async () => {
+    store.move('p19', 'aml', 'aml', 2);
+    const { el, fixture } = await open('aml');
+    const says = () => el.querySelector('.editor-head p')!.textContent;
+    expect(says()).toMatch(/^Goes in as starter/);
+    store.openAdd('dl', 2);
+    await fixture.whenStable();
+    expect(says()).toMatch(/^Goes in as 3rd choice/);
+    el.querySelector<HTMLButtonElement>('.add-row')!.click();
+    expect(store.plan().slots['dl'].length).toBe(3);
+    expect(store.plan().slots['dl'][2]).not.toBe('');
+    expect(store.addingTier()).toBeNull();
+  });
+
   it('says who drops out of a full position', async () => {
     const { el } = await open('st');
     expect(el.querySelector('.editor-head p')!.textContent).toContain(

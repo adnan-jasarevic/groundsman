@@ -8,6 +8,7 @@ import {
   POSITION_LABEL,
   SeasonStyle,
 } from './models';
+import { GAP, playersOf, without } from './tiers';
 
 export const AGEING_FROM = 33;
 
@@ -121,6 +122,7 @@ export function goneFrom(player: Player, season: number, style: SeasonStyle, bas
 
 export type FlagKind =
   | 'empty'
+  | 'no-starter'
   | 'no-cover'
   | 'contract-critical'
   | 'contract-warning'
@@ -135,18 +137,21 @@ export interface Flag {
   slotId?: string;
 }
 
-/** Players who can play in this season: not gone, and not out on loan. */
-export function activeIds(
+/**
+ * A position's tiers in a season, with only the players who can play in it: not
+ * gone, and not out on loan. The rest move up as if those were taken off.
+ */
+export function activeTiers(
   ids: string[],
   byId: Map<string, Player>,
   baseSeason: number,
   season: number,
   style: SeasonStyle,
 ): string[] {
-  return ids.filter((id) => {
+  return without(ids, (id) => {
     const p = byId.get(id);
     return (
-      p && contractState(p, season, style, baseSeason) !== 'left' && !isLoanedOut(p, baseSeason, season)
+      !p || contractState(p, season, style, baseSeason) === 'left' || isLoanedOut(p, baseSeason, season)
     );
   });
 }
@@ -170,21 +175,28 @@ export function seasonFlags(
 
   for (const slot of formation.slots) {
     const ids = plan.slots[slot.id] ?? [];
-    const active = activeIds(ids, byId, baseSeason, season, style);
+    const tiers = activeTiers(ids, byId, baseSeason, season, style);
+    const active = playersOf(tiers);
+    const noStarter = tiers[0] === GAP;
     const label = labelOf(slot);
+    if (noStarter) {
+      flags.push({ kind: 'no-starter', severity: 'critical', text: `${label} has no starter`, slotId: slot.id });
+    }
     if (active.length === 0) {
       flags.push({ kind: 'empty', severity: 'critical', text: `${label} has nobody ${ids.length ? 'left ' : ''}to play there`, slotId: slot.id });
     } else if (active.length === 1) {
       // Name the leaver only in the season they go; later seasons just say the cover is missing.
       const leaver = ids.map((id) => byId.get(id)).find((p) => p && goneFrom(p, season, style, baseSeason));
+      // Under an open first tier, the one player left can be the backup.
+      const lacks = noStarter ? 'only one player' : 'no backup';
       flags.push({
         kind: 'no-cover',
         severity: 'critical',
-        text: leaver ? `${label} has no backup after ${surname(leaver)} leaves` : `${label} has no backup`,
+        text: leaver ? `${label} has ${lacks} after ${surname(leaver)} leaves` : `${label} has ${lacks}`,
         slotId: slot.id,
       });
     }
-    const starter = byId.get(active[0] ?? '');
+    const starter = byId.get(tiers[0]);
     if (starter && !starter.target && isAgeing(ageAt(starter, baseSeason, season))) {
       flags.push({
         kind: 'ageing',
@@ -197,7 +209,7 @@ export function seasonFlags(
       // Name a leaver the plan relies on: the starter, or cover the position can't lose.
       const leaver = active
         .map((id) => byId.get(id)!)
-        .find((p, i) => leavesThisSeason(p) && (i === 0 || active.length <= 2));
+        .find((p, i) => leavesThisSeason(p) && ((i === 0 && !noStarter) || active.length <= 2));
       if (leaver) {
         flags.push({
           kind: 'leaving',

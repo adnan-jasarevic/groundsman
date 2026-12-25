@@ -147,10 +147,17 @@
   </ng-template>
 
   <ng-template #cellBody let-cell let-numbered="numbered">
-    @for (e of cell.players; track e.player.id; let k = $index) {
-      <ng-container
-        *ngTemplateOutlet="line; context: { $implicit: e, tier: numbered ? k + 1 : 0 }"
-      />
+    @for (e of cell.tiers; track e?.player.id ?? k; let k = $index) {
+      @if (e) {
+        <ng-container
+          *ngTemplateOutlet="line; context: { $implicit: e, tier: numbered ? k + 1 : 0 }"
+        />
+      } @else {
+        <span class="tl-line tl-open">
+          <span class="tl-t">{{ k + 1 }}</span>
+          <span class="tl-nm">{{ openText(k) }}</span>
+        </span>
+      }
     } @empty {
       <span class="tl-none">{{ numbered ? 'No one under contract' : 'Nobody' }}</span>
     }

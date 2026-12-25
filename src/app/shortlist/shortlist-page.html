@@ -36,10 +36,12 @@
   </div>
 
   <p class="notice sl-notice">
-    <span aria-live="polite">{{ store.notice() }}</span>
-    @if (store.undo(); as undo) {
-      <button type="button" class="text-btn" (click)="undo()">Undo</button>
-    }
+    <span class="said" [class.fresh]="store.noticeFresh()">
+      <span aria-live="polite">{{ store.notice() }}</span>
+      @if (store.undo(); as undo) {
+        <button type="button" class="text-btn" (click)="undo()">Undo</button>
+      }
+    </span>
   </p>
 
   @if (targets().length) {
@@ -336,16 +338,23 @@
         </h4>
         <ol class="sl-depth">
           @for (r of f.rows; track r.id) {
-            <li [class.him]="r.him" [class.out]="r.out">
-              <span class="t">{{ r.tier }}</span>
-              <span class="dn">{{ r.name }}</span>
-              <span class="da" [class.old]="r.ageing"
-                ><span class="sr-only">age </span>{{ r.age }}</span
-              >
-              <span class="db"><span class="sr-only">ability </span>{{ r.ability }}</span>
-              <span class="dy" [attr.data-state]="r.contract">{{ r.year }}</span>
-              <span class="dm">{{ r.mark }}</span>
-            </li>
+            @if (r.open !== undefined) {
+              <li class="open-tier">
+                <span class="t">{{ r.tier }}</span>
+                <span class="dn">{{ r.open }}</span>
+              </li>
+            } @else {
+              <li [class.him]="r.him" [class.out]="r.out">
+                <span class="t">{{ r.tier }}</span>
+                <span class="dn">{{ r.name }}</span>
+                <span class="da" [class.old]="r.ageing"
+                  ><span class="sr-only">age </span>{{ r.age }}</span
+                >
+                <span class="db"><span class="sr-only">ability </span>{{ r.ability }}</span>
+                <span class="dy" [attr.data-state]="r.contract">{{ r.year }}</span>
+                <span class="dm">{{ r.mark }}</span>
+              </li>
+            }
           }
         </ol>
       </div>

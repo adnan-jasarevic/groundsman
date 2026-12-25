@@ -50,10 +50,12 @@
   }
 
   <p class="notice squad-notice">
-    <span aria-live="polite">{{ store.notice() }}</span>
-    @if (store.undo(); as undo) {
-      <button type="button" class="text-btn" (click)="undo()">Undo</button>
-    }
+    <span class="said" [class.fresh]="store.noticeFresh()">
+      <span aria-live="polite">{{ store.notice() }}</span>
+      @if (store.undo(); as undo) {
+        <button type="button" class="text-btn" (click)="undo()">Undo</button>
+      }
+    </span>
   </p>
 
   @if (counts()['all']) {
@@ -133,6 +135,10 @@
                   @if (edited(p)) { <span class="edited"><app-icon name="pencil" [size]="11" />Edited</span> }
                   <button type="button" class="icon-btn" (click)="store.edit(p.id)" [attr.aria-label]="'Edit ' + p.name">
                     <app-icon name="pencil" />
+                  </button>
+                  <button type="button" class="icon-btn row-remove" (click)="store.removePlayer(p.id)" title="Remove from the squad"
+                    [attr.aria-label]="'Remove ' + p.name + ' from the squad'">
+                    <app-icon name="minus" />
                   </button>
                 </td>
               </tr>

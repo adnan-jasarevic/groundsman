@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0 were numbered afterwards from the project's history.
 
+## 0.10.0 - 2026-12-25
+
+- A tier can be left open above others, such as no starter but a backup and a 3rd choice: drop a player on a lower open tier, or pick that tier under Move. Adding a player fills the open tier first, and a position without a starter is flagged.
+- Lowering the depth closes open tiers before anyone goes to the bench, and can be undone.
+- Players can be removed from the squad straight from their row, with Undo.
+- Targets can be added to the shortlist from the depth chart.
+- The depth chart explains dragging, adding and removing until you've read it once, and says that your lineup is saved as you change it.
+
 ## 0.9.0 - 2026-12-25
 
 - Every position has a + that lists who could play there, best fit first. An open tier opens the same list.

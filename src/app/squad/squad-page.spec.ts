@@ -154,6 +154,18 @@ describe('Squad and the edit sheet', () => {
     expect(store.notice()).toBe('J. Hart added to the squad, on the bench');
   });
 
+  it('removes a player from their row, with undo', async () => {
+    const { fixture, el } = await open('/squad');
+    el.querySelector<HTMLButtonElement>(
+      '[aria-label="Remove George Abbot from the squad"]',
+    )!.click();
+    await fixture.whenStable();
+    expect(store.byId().has('p24')).toBe(false);
+    el.querySelector<HTMLButtonElement>('.squad-notice .text-btn')!.click();
+    await fixture.whenStable();
+    expect(store.byId().has('p24')).toBe(true);
+  });
+
   it('invites a first player instead of an empty table', async () => {
     store.startByHand({ ...mine, id: 'hand', name: 'By hand', players: [], shortlist: [] });
     const { fixture, el } = await open('/squad');

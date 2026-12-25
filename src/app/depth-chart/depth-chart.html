@@ -48,6 +48,11 @@
           </label>
         }
       </fieldset>
+      @if (library.problem()) {
+        <a class="autosave off" routerLink="/saves"><app-icon name="alert" [size]="15" />Not being saved</a>
+      } @else {
+        <span class="autosave" title="Every change is saved in this browser as you make it. There's nothing to press."><app-icon name="check" [size]="15" />Autosaved</span>
+      }
     </div>
 
     <fieldset class="scrubber">
@@ -85,6 +90,16 @@
 
   <div class="work">
     <div class="pitch-wrap">
+      @if (tips()) {
+        <section class="tips" aria-label="How the depth chart works">
+          <ul>
+            <li><b>Drag</b> a player to another position, or to the bench to take them off.<span class="touch"> Hold them for a moment first.</span></li>
+            <li><b>+</b> adds a player to a position and <b>−</b> takes one off.</li>
+            @if (!library.problem()) { <li><b>No save button:</b> your lineup is saved as you change it.</li> }
+          </ul>
+          <button type="button" class="btn" (click)="hideTips()">Got it</button>
+        </section>
+      }
       @if (view() === 'list') {
         <div class="depth-list" [class.dragging]="drag()">
           <div class="dl-cols" aria-hidden="true">
@@ -104,54 +119,55 @@
                   <span class="depth" [class.thin]="d.later <= 1">{{ d.now }} deep · {{ d.later }} in {{ d.laterText }}</span>
                 }
               </h2>
-              <button type="button" class="add-here" (click)="store.addingTo.set(slot.id)"
+              <button type="button" class="add-here" (click)="store.openAdd(slot.id)"
                 [attr.aria-label]="'Add a player to ' + store.slotLabel(slot.id)" title="Add a player"><app-icon name="plus" [size]="15" /></button>
               <div class="dl-rows" data-places>
-                @for (p of rows(slot); track p.id; let i = $index, last = $last) {
-                  <div class="dl-row" [attr.data-drag]="p.id" [attr.data-from]="slot.id" [attr.data-row]="slot.id + ':' + p.id"
-                    [class.left]="store.isLeft(p)" [class.away]="isAway(p)" [class.target]="p.target" [class.selected]="store.selectedId() === p.id"
-                    [class.lifted]="lifted(slot.id, p.id)" [class.landing]="landsHere(slot.id, p.id)">
-                    <span class="t">{{ i + 1 }}</span>
-                    <button type="button" class="dl-name" [attr.aria-pressed]="store.selectedId() === p.id"
-                      (click)="store.selectedId.set(store.selectedId() === p.id ? null : p.id)">
-                      @if (p.target) { <app-icon name="target" [size]="13" /> }
-                      <span class="nm">{{ p.name }}</span>
-                      @if (famShort(p, slot.position); as f) { <small class="fam">{{ f }}</small> }
-                      @if (transferLabel(p); as t) {
-                        <span class="tag transfer" [attr.data-status]="p.transferStatus">{{ t }}</span>
-                        <span class="ts" [attr.data-status]="p.transferStatus" [attr.title]="t"><app-icon [name]="statusIcon[p.transferStatus!]" [size]="13" /></span>
-                      }
-                      <span class="sr-only">, {{ tierName(i) }}</span>
-                    </button>
-                    <span class="dl-pos">{{ bestPositions(p) }}</span>
-                    <span class="c-num num" [class.old]="!p.target && ageing(p)">{{ ageOf(p) }}</span>
-                    <span class="c-num num abl">{{ rating(p.ability) }}</span>
-                    <span class="c-num num pot">{{ potentialText(p) }}</span>
-                    <span class="dl-contract">
-                      @if (p.target) {
-                        <span class="target-text">Target</span>
-                      } @else {
-                        <span class="contract" [attr.data-state]="contractStateOf(p)">{{ contractYear(p) || '–' }}</span>
-                        <span class="dl-state">{{ contractNote(p) }}</span>
-                      }
-                    </span>
-                    <span class="dl-actions" data-no-drag>
-                      <button type="button" class="icon-btn up" [disabled]="i === 0" (click)="shift(p, slot.id, i, -1)"
-                        [attr.aria-label]="'Move ' + p.name + ' up'"><app-icon name="chevron" [size]="16" /></button>
-                      <button type="button" class="icon-btn" [disabled]="last" (click)="shift(p, slot.id, i, 1)"
-                        [attr.aria-label]="'Move ' + p.name + ' down'"><app-icon name="chevron" [size]="16" /></button>
-                      <button type="button" class="icon-btn" (click)="takeOff(p, slot.id)"
-                        [attr.aria-label]="(p.target ? 'Take ' + p.name + ' off ' : 'Bench ' + p.name + ' from ') + store.slotLabel(slot.id)">
-                        <app-icon name="minus" [size]="16" /></button>
-                    </span>
-                  </div>
-                }
-                @for (e of empties(slot); track e) {
-                  <div class="dl-row dl-empty" [class.gap]="e <= 1">
-                    <span class="t">{{ e + 1 }}</span>
-                    <button type="button" class="open" (click)="store.addingTo.set(slot.id)">{{ e === 0 ? 'No starter' : e === 1 ? 'No backup' : 'Open' }}<span class="add-word"><app-icon name="plus" [size]="13" />Add</span></button>
-                    <span class="drop-hint">Drop a {{ tierName(e) }}</span>
-                  </div>
+                @for (row of rows(slot); track row.key; let i = $index, last = $last) {
+                  @if (row.player; as p) {
+                    <div class="dl-row" [attr.data-drag]="p.id" [attr.data-from]="slot.id" [attr.data-row]="slot.id + ':' + p.id"
+                      [class.left]="store.isLeft(p)" [class.away]="isAway(p)" [class.target]="p.target" [class.selected]="store.selectedId() === p.id"
+                      [class.lifted]="lifted(slot.id, p.id)" [class.landing]="landsHere(slot.id, p.id)">
+                      <span class="t">{{ i + 1 }}</span>
+                      <button type="button" class="dl-name" [attr.aria-pressed]="store.selectedId() === p.id"
+                        (click)="store.selectedId.set(store.selectedId() === p.id ? null : p.id)">
+                        @if (p.target) { <app-icon name="target" [size]="13" /> }
+                        <span class="nm">{{ p.name }}</span>
+                        @if (famShort(p, slot.position); as f) { <small class="fam">{{ f }}</small> }
+                        @if (transferLabel(p); as t) {
+                          <span class="tag transfer" [attr.data-status]="p.transferStatus">{{ t }}</span>
+                          <span class="ts" [attr.data-status]="p.transferStatus" [attr.title]="t"><app-icon [name]="statusIcon[p.transferStatus!]" [size]="13" /></span>
+                        }
+                        <span class="sr-only">, {{ tierName(i) }}</span>
+                      </button>
+                      <span class="dl-pos">{{ bestPositions(p) }}</span>
+                      <span class="c-num num" [class.old]="!p.target && ageing(p)">{{ ageOf(p) }}</span>
+                      <span class="c-num num abl">{{ rating(p.ability) }}</span>
+                      <span class="c-num num pot">{{ potentialText(p) }}</span>
+                      <span class="dl-contract">
+                        @if (p.target) {
+                          <span class="target-text">Target</span>
+                        } @else {
+                          <span class="contract" [attr.data-state]="contractStateOf(p)">{{ contractYear(p) || '–' }}</span>
+                          <span class="dl-state">{{ contractNote(p) }}</span>
+                        }
+                      </span>
+                      <span class="dl-actions" data-no-drag>
+                        <button type="button" class="icon-btn up" [disabled]="i === 0" (click)="shift(p, slot.id, i, -1)"
+                          [attr.aria-label]="'Move ' + p.name + ' up'"><app-icon name="chevron" [size]="16" /></button>
+                        <button type="button" class="icon-btn down" [disabled]="last" (click)="shift(p, slot.id, i, 1)"
+                          [attr.aria-label]="'Move ' + p.name + ' down'"><app-icon name="chevron" [size]="16" /></button>
+                        <button type="button" class="icon-btn" (click)="takeOff(p, slot.id)"
+                          [attr.aria-label]="(p.target ? 'Take ' + p.name + ' off ' : 'Bench ' + p.name + ' from ') + store.slotLabel(slot.id)">
+                          <app-icon name="minus" [size]="16" /></button>
+                      </span>
+                    </div>
+                  } @else {
+                    <div class="dl-row dl-empty" [class.gap]="i <= 1">
+                      <span class="t">{{ i + 1 }}</span>
+                      <button type="button" class="open" (click)="store.openAdd(slot.id, i)">{{ openText(i) }}<span class="add-word"><app-icon name="plus" [size]="13" />Add</span></button>
+                      <span class="drop-hint">Drop a {{ tierName(i) }}</span>
+                    </div>
+                  }
                 }
               </div>
               @if (landing(); as l) {
@@ -190,28 +206,29 @@
                   <span class="depth" [class.thin]="d.later <= 1">{{ d.now }} deep<span class="later"> · {{ d.later }} in {{ d.laterText }}</span></span>
                 }
               </h2>
-              <button type="button" class="add-here" (click)="store.addingTo.set(slot.id)"
+              <button type="button" class="add-here" (click)="store.openAdd(slot.id)"
                 [attr.aria-label]="'Add a player to ' + store.slotLabel(slot.id)" title="Add a player"><app-icon name="plus" [size]="15" /></button>
               <div class="card-cols" aria-hidden="true">
                 <span></span><span></span><span class="age">Age</span><span class="abl">Abl</span><span class="pot">Pot</span><span class="contract">Ends</span>
               </div>
               <div class="tiers" data-places>
-                @for (p of rows(slot); track p.id; let i = $index) {
-                  <div class="tier" [attr.data-drag]="p.id" [attr.data-from]="slot.id"
-                    [class.lifted]="lifted(slot.id, p.id)" [class.landing]="landsHere(slot.id, p.id)">
-                    <app-player-chip [player]="p" [tier]="i" [position]="slot.position" [slotLabel]="store.slotLabel(slot.id)" />
-                    <button type="button" class="take-off" data-no-drag (click)="takeOff(p, slot.id)"
-                      [attr.aria-label]="'Take ' + p.name + ' off ' + store.slotLabel(slot.id)" title="Take off this position">
-                      <app-icon name="minus" [size]="14" />
-                    </button>
-                  </div>
-                }
-                @for (e of empties(slot); track e) {
-                  <div class="empty" [class.gap]="e <= 1" [attr.data-tier]="e === 0 ? 'starter' : e === 1 ? 'backup' : 'depth'">
-                    <span class="t">{{ e + 1 }}</span>
-                    <button type="button" class="open" (click)="store.addingTo.set(slot.id)">{{ e === 0 ? 'No starter' : e === 1 ? 'No backup' : 'Open' }}<span class="add-word"><app-icon name="plus" [size]="13" />Add</span></button>
-                    <span class="drop-hint">Drop a {{ tierName(e) }}</span>
-                  </div>
+                @for (row of rows(slot); track row.key; let i = $index) {
+                  @if (row.player; as p) {
+                    <div class="tier" [attr.data-drag]="p.id" [attr.data-from]="slot.id"
+                      [class.lifted]="lifted(slot.id, p.id)" [class.landing]="landsHere(slot.id, p.id)">
+                      <app-player-chip [player]="p" [tier]="i" [position]="slot.position" [slotLabel]="store.slotLabel(slot.id)" />
+                      <button type="button" class="take-off" data-no-drag (click)="takeOff(p, slot.id)"
+                        [attr.aria-label]="'Take ' + p.name + ' off ' + store.slotLabel(slot.id)" title="Take off this position">
+                        <app-icon name="minus" [size]="14" />
+                      </button>
+                    </div>
+                  } @else {
+                    <div class="empty" [class.gap]="i <= 1" [attr.data-tier]="i === 0 ? 'starter' : i === 1 ? 'backup' : 'depth'">
+                      <span class="t">{{ i + 1 }}</span>
+                      <button type="button" class="open" (click)="store.openAdd(slot.id, i)">{{ openText(i) }}<span class="add-word"><app-icon name="plus" [size]="13" />Add</span></button>
+                      <span class="drop-hint">Drop a {{ tierName(i) }}</span>
+                    </div>
+                  }
                 }
               </div>
               @if (landing(); as l) {
@@ -233,7 +250,7 @@
           }
         </p>
       }
-      <p class="notice" [class.fresh]="freshNotice() && !drag()">
+      <p class="notice" [class.fresh]="store.noticeFresh() && !drag()">
         <span aria-live="polite">{{ store.notice() }}</span>
         @if (store.undo(); as undo) {
           <button type="button" class="text-btn" (click)="undo()">Undo</button>
@@ -294,8 +311,14 @@
       }
 
       <section class="panel">
-        <h2 class="panel-title">Shortlist</h2>
-        <p class="hint">Drag a target onto a position to see where they fit.</p>
+        <h2 class="panel-title">Shortlist
+          <button type="button" class="text-btn panel-add" (click)="store.edit('new-target')"><app-icon name="plus" [size]="14" />Add target</button>
+        </h2>
+        @if (store.shortlist().length) {
+          <p class="hint">Drag a target onto a position to see where they fit.</p>
+        } @else {
+          <p class="hint">Players you want to sign. Add one to see where they fit.</p>
+        }
         <div class="list">
           @for (t of store.shortlist(); track t.id) {
             <div class="target-row" [attr.data-drag]="placedTargets().has(t.id) ? null : t.id" [class.lifted]="drag()?.id === t.id">
@@ -314,6 +337,7 @@
         <h2 class="panel-title">Bench <span class="count">{{ store.bench().length }}</span>
           <button type="button" class="text-btn panel-add" (click)="store.edit('new')"><app-icon name="plus" [size]="14" />Add player</button>
         </h2>
+        <p class="hint">Drag a player here to take them out of the lineup.</p>
         <div class="list bench">
           @for (p of store.bench(); track p.id) {
             <div class="bench-row" [attr.data-drag]="p.id" [class.lifted]="drag()?.id === p.id">
@@ -335,7 +359,7 @@
 @defer (when store.addingTo() !== null; prefetch on idle) {
   <app-add-to-position />
 } @error {
-  @if (store.addingTo() !== null) { <app-reload-notice (dismissed)="store.addingTo.set(null)" /> }
+  @if (store.addingTo() !== null) { <app-reload-notice (dismissed)="store.closeAdd()" /> }
 }
 
 @defer (when store.editingFormation() !== null; prefetch on idle) {
