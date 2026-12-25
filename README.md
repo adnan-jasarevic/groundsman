@@ -1,64 +1,100 @@
 # Groundsman
 
-A squad planner for long-running Football Manager saves. Import your squad from FM, plan depth for every position in your formation, see how the squad looks over the next few seasons, and catch contract and ageing problems before they arrive.
+A squad planner for long-running Football Manager saves. Bring your squad in from FM, line up first choice and cover for every position, and see which positions run short as contracts end over the next few seasons.
+
+**Try the beta: [groundsman.pages.dev](https://groundsman.pages.dev).** It's free, runs in the browser and needs no account.
+
+![The depth chart on a green pitch: a 4-2-3-1 with a shirt for each position and the starter, backup and third choice listed below it. Beside the pitch are the cover for each season, this season's flags, the shortlist and the bench.](docs/depth-chart-groundsman.webp)
 
 Groundsman is an unofficial fan project. It is not affiliated with or endorsed by Sports Interactive or SEGA.
 
 ## What it does
 
-- **Depth chart.** Pick a formation and line up first choice and cover for every position, with each player's familiarity there.
-- **Squad.** The whole squad as one ledger: positions, age, contract, ability and potential as FM records them. Add, edit or remove players by hand.
-- **Season timeline.** The current season and the three after it, position by position. Players drop off when their contracts end, and positions that thin out are flagged.
-- **Import from FM27.** Save a squad view from FM as a web page, text file or CSV and drop it in. Any custom view works as long as it has Player, Position and Age. Re-import later to update the save; your own edits are kept. No export? Start an empty save and type your players in by hand.
-- **Saves and backup.** Keep several saves side by side, switch between them, and back them up to a file.
+- **Depth chart.** Pick a formation or build your own, and plan each position several players deep. Drag players around, or add and remove them with + and −. You can leave a tier open on purpose, such as a backup but no starter yet.
+- **Flags.** Each season lists its problems: positions with no starter or no backup, contracts running out, and starters aged 33 or older.
+- **Season timeline.** This season and the three after it, position by position. Players drop off when their contracts end.
+- **Registration.** Check each season's squad against Premier League or UEFA squad rules, including homegrown places, or set up your own.
+- **Squad.** Everyone in one table, with positions, age, contract, ability and potential. Add, edit or remove players by hand.
+- **Shortlist.** Type in the players you want to sign and see where each would rank in your depth chart.
+- **Themes.** Shirts on a mown pitch, or one of three tactics boards with magnets.
 
-Groundsman shows FM's numbers as recorded. It doesn't guess how players will develop.
+Ability and potential are shown as FM records them. Groundsman doesn't predict how players will develop or decline.
+
+![The same depth chart in the Tactics Board theme: red magnets and handwritten names in marker pen on a white board.](docs/depth-chart-tactics-board.webp)
+
+The players in these pictures are made up.
+
+## Getting your squad in
+
+| Version       | Import from a file | Type players in by hand |
+| ------------- | ------------------ | ----------------------- |
+| FM27          | Yes                | Yes                     |
+| FM26 and FM24 | No                 | Yes                     |
+
+**From FM27.** The game can't save a squad to a file by itself, so you need a free export plugin made by fans. The Import screen names some for Windows and Mac. They are unofficial and not part of Groundsman.
+
+1. In FM27, open a squad view that has at least Player, Position and Age. Ability, Potential and Expires are worth adding.
+2. Export it with the plugin as a web page, text file or CSV.
+3. In Groundsman, open Import from FM and drop the file in, or paste its contents. You see what was read before anything is saved.
+
+Import a newer export later to update the save. Changes you made by hand are kept unless you choose FM's value.
+
+**By hand.** On the same screen, choose Start without an export and add your players one at a time.
+
+The Guide in the app explains every screen.
 
 ## Your data
 
-Everything stays in your browser. There are no accounts and nothing is uploaded. Saves live in the browser's local storage, so use the backup on the Saves screen to move to another browser or device.
+Everything stays in your browser's local storage. There are no accounts, and your squad is never uploaded. You can keep several saves side by side.
 
-## Importing a squad
-
-1. In FM27, open the squad view you want to use.
-2. Export it with a fan-made FM27 export plugin, such as FM27 Exporter or FM View Exporter, as a web page, text file or CSV. FM27 has no export of its own.
-3. In Groundsman, open Import and drop the file in, or paste its contents.
-
-FM24 and FM26 exports are planned.
+Clearing the browser's site data deletes your saves, so make a backup file on the Saves & backup screen now and then. Restore that file to carry on in another browser or on another device.
 
 ## Status
 
-Early development. Planned work is tracked in [issues](https://github.com/adnan-jasarevic/groundsman/issues).
+Groundsman is in beta. [CHANGELOG.md](CHANGELOG.md) lists what changed in each version. Bugs and ideas are tracked in the [issues](https://github.com/adnan-jasarevic/groundsman/issues).
 
 ## Development
 
-Requires Node.js 22 or newer. Built with Angular.
+Built with Angular 22 and TypeScript, with no backend. You need Node.js 22.22.3 or newer in the 22 line, 24.15 or newer in the 24 line, or 26 and up. CI uses Node 22.
 
 ```sh
-npm install
+git clone https://github.com/adnan-jasarevic/groundsman.git
+cd groundsman
+npm ci
 npm start                  # dev server at http://localhost:4200
-npm run build              # production build to dist/
 npm test -- --watch=false  # unit tests (Vitest)
 npm run lint               # ESLint with Angular rules
+npm run build              # production build in dist/groundsman/browser
 ```
 
-### Beta hosting
+CI runs lint, tests and the build on every pull request. Cloudflare Pages builds and deploys the beta each time `main` is updated, with response headers from `public/_headers`.
 
-The beta is hosted on Cloudflare Pages, which builds and deploys it each time `main` is updated. The site is the static output in `dist/groundsman/browser`, with response headers from `public/_headers`.
+### Where things are
+
+| Path               | What's there                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------------ |
+| `src/app/domain/`  | Planning rules: formations, tiers, seasons and contracts, registration, shortlist          |
+| `src/app/state/`   | The open save and its plans, local storage, backups, the theme                             |
+| `src/app/import/`  | Reading FM exports, and the import screen                                                  |
+| `src/app/help/`    | All help texts, shown in the Help panel and the Guide                                      |
+| `src/app/ui/`      | Small shared pieces, such as icons                                                         |
+| Rest of `src/app/` | A folder for each other screen or editor, such as `depth-chart`, `timeline` and `settings` |
+| `src/*.css`        | Shared styles, the Groundsman look and the board themes                                    |
+| `src/testing/`     | A fictional squad and fictional FM exports for the tests                                   |
+
+### Sample squad
+
+When no save exists yet, development builds open on a sample squad based on Manchester United's 2026/27 first team. Names, ages, nationalities and main positions follow public squad listings. Contract years, secondary positions, familiarity and ability ratings are made-up estimates: they are not assessments of real players and do not come from Football Manager. Production builds start empty, on the import screen.
 
 ### Versions
 
-Versions follow [Semantic Versioning](https://semver.org), and [CHANGELOG.md](CHANGELOG.md) lists what changed. For this app:
+Versions follow [Semantic Versioning](https://semver.org). For this app:
 
 - **Major:** saves or backups from the version before no longer open.
 - **Minor:** new features.
 - **Patch:** fixes and small improvements.
 
-While the version starts with 0, the app is in beta. The number in `package.json` is the one the app shows at the end of the Guide.
-
-### Development data
-
-In development builds, the app opens on a sample squad based on Manchester United's 2026/27 first team when no save exists yet. The data is illustrative only. Names, ages, nationalities and main positions follow public squad listings, but contract years, secondary positions, familiarity and ability ratings are made-up estimates. They are not assessments of real players and do not come from Football Manager.
+While the version starts with 0, the app is in beta. The app shows the number from `package.json` at the end of the Guide.
 
 ## Credits
 
@@ -70,3 +106,9 @@ The Tactics Board, Old School and Under the Lights themes use these typefaces, a
 - [Caveat Brush](https://fonts.google.com/specimen/Caveat+Brush) by Impallari Type, under the SIL Open Font License 1.1 (`caveat-brush-OFL.txt`)
 - [Patrick Hand](https://fonts.google.com/specimen/Patrick+Hand) by Patrick Wagesreiter, under the SIL Open Font License 1.1 (`patrick-hand-OFL.txt`)
 - [Hanken Grotesk](https://github.com/marcologous/hanken-grotesk) by the Hanken Grotesk Project Authors, under the SIL Open Font License 1.1 (`hanken-grotesk-OFL.txt`)
+
+## License
+
+Copyright (c) 2026 Adnan Jasarevic. All rights reserved. You can read the code and use the hosted app, but please ask before copying, changing or hosting it. See [LICENSE](LICENSE).
+
+The typefaces above and the open source packages the app is built with keep their own licenses. The packages' notices are served with the app in [3rdpartylicenses.txt](https://groundsman.pages.dev/3rdpartylicenses.txt).
