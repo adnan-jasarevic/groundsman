@@ -8,6 +8,7 @@
   };
   var id = 'groundsman';
   var magnets = 'one';
+  var cover = 'beside';
   var pitchLettering = 'hand';
   var lettering = 'hand';
   var shirts = 'one';
@@ -16,6 +17,7 @@
     var stored = localStorage.getItem('groundsman.theme');
     if (stored && Object.prototype.hasOwnProperty.call(themes, stored)) id = stored;
     if (localStorage.getItem('groundsman.magnets') === 'each') magnets = 'each';
+    if (localStorage.getItem('groundsman.cover') === 'under') cover = 'under';
     if (localStorage.getItem('groundsman.pitchLettering') === 'plain') pitchLettering = 'plain';
     if (localStorage.getItem('groundsman.lettering') === 'plain') lettering = 'plain';
     var picked = localStorage.getItem('groundsman.shirts');
@@ -29,6 +31,7 @@
   if (themes[id].board) {
     root.setAttribute('data-board', '');
     root.setAttribute('data-magnets', magnets);
+    if (magnets === 'each') root.setAttribute('data-cover', cover);
     root.setAttribute('data-pitch-lettering', pitchLettering);
     root.setAttribute('data-lettering', lettering);
   } else {

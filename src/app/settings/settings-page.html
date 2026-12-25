@@ -35,8 +35,8 @@
               <span class="theme-about" [id]="'theme-about-' + t.id">{{ t.about }}</span>
             </label>
             @if (themes.theme().id === t.id) {
-              @for (choice of t.board ? boardChoices : pitchChoices; track choice.id) {
-                <fieldset class="magnet-pick">
+              @for (choice of choices(t); track choice.id) {
+                <fieldset class="magnet-pick" [class.not-phone]="choice.id === 'cover'">
                   <legend>{{ choice.name }}</legend>
                   <div class="view-switch">
                     @for (o of choice.options; track o.id) {

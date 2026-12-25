@@ -116,6 +116,11 @@
     min-width: 46px;
   }
 
+  /* The pitch of a phone has one layout. */
+  .magnet-pick.not-phone {
+    display: none;
+  }
+
   .magnet-pick label:nth-last-child(n + 3),
   .magnet-pick label:nth-last-child(n + 3) ~ label {
     padding-inline: 8px;

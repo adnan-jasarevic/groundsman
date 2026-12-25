@@ -332,7 +332,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
         points: [
           'Pick a theme to try it on every screen. It is only kept when you press Use this theme; Go back returns to the one you had.',
           'Groundsman has Shirts and Mow under it. Shirts can be 1 per position, with the names below, 1 per player, with their ability on it, or Text only. Mow cuts the grass in stripes or checks.',
-          'Tactics Board, Old School and Under the Lights draw the depth chart with magnets. Under the theme, choose 1 per position, with the names below the magnet, or 1 per player, with their ability on it.',
+          'Tactics Board, Old School and Under the Lights draw the depth chart with magnets. Under the theme, choose 1 per position, with the names below the magnet, or 1 per player, with their ability on it. With 1 per player, Cover puts the backups beside the starter or under them; beside needs a wide enough window.',
           'On those boards, Pitch lettering and Other lettering can each be Handwritten or Plain, which is easier to read. You can keep the pitch handwritten and everything else plain.',
           'Groundsman and the boards each keep their own choices when you switch between them.',
           'A theme changes how things look, never your squad or your lineups.',

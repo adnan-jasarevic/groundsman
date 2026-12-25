@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, ViewEncapsulation } from '@angular/core';
 import { HelpButton } from '../help/help-button';
-import { Look, ThemeId, THEMES, ThemeStore } from '../state/theme';
+import { Look, Theme, ThemeId, THEMES, ThemeStore } from '../state/theme';
 import { ThemePreview } from './theme-preview';
 
 /** Something to choose under a theme, stored and written on the page by its id. */
@@ -32,12 +32,20 @@ const LETTERING = [
 export class SettingsPage {
   protected readonly themes = inject(ThemeStore);
   protected readonly all = THEMES;
-  protected readonly boardChoices: Choice[] = [
+  private readonly boardChoices: Choice[] = [
     { id: 'magnets', name: 'Magnets', options: PER },
+    {
+      id: 'cover',
+      name: 'Cover',
+      options: [
+        { id: 'beside', name: 'Beside starter' },
+        { id: 'under', name: 'Under starter' },
+      ],
+    },
     { id: 'pitchLettering', name: 'Pitch lettering', options: LETTERING },
     { id: 'lettering', name: 'Other lettering', options: LETTERING },
   ];
-  protected readonly pitchChoices: Choice[] = [
+  private readonly pitchChoices: Choice[] = [
     { id: 'shirts', name: 'Shirts', options: [...PER, { id: 'text', name: 'Text only' }] },
     {
       id: 'mow',
@@ -48,6 +56,13 @@ export class SettingsPage {
       ],
     },
   ];
+
+  /** The choices of a theme. Cover can only be moved when it has magnets of its own. */
+  protected choices(theme: Theme): Choice[] {
+    if (!theme.board) return this.pitchChoices;
+    const each = this.themes.look().magnets === 'each';
+    return this.boardChoices.filter((c) => c.id !== 'cover' || each);
+  }
 
   protected tryOut(theme: ThemeId, choice: keyof Look, option: string): void {
     this.themes.tryOut(theme, { [choice]: option });

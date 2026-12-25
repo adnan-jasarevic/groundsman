@@ -45,6 +45,7 @@ describe('Settings', () => {
       'data-theme',
       'data-board',
       'data-magnets',
+      'data-cover',
       'data-pitch-lettering',
       'data-lettering',
       'data-shirts',
@@ -108,6 +109,23 @@ describe('Settings', () => {
     await choose(app, 'theme', second);
     expect(magnets().find((m) => m.checked)!.value).toBe('each');
     expect(magnets()[0].closest('.theme-item')!.querySelector('input')!.value).toBe(second);
+  });
+
+  it('offers where cover goes only with a magnet for each player', async () => {
+    const app = await open();
+    const radios = () => app.el.querySelectorAll('input[name="cover"]').length;
+    await choose(app, 'theme', 'markerboard');
+    expect(radios()).toBe(0);
+    await choose(app, 'magnets', 'each');
+    expect(radios()).toBe(2);
+    await choose(app, 'cover', 'under');
+    for (const el of [root, ...app.el.querySelectorAll<HTMLElement>('.tp[data-board]')])
+      expect(el.dataset['cover']).toBe('under');
+
+    await press(app, 'Use this theme');
+    expect(localStorage.getItem('groundsman.cover')).toBe('under');
+    await choose(app, 'magnets', 'one');
+    expect(radios()).toBe(0);
   });
 
   it('offers lettering for the pitch and for the rest under a board, each on its own', async () => {

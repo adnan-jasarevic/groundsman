@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0 were numbered afterwards from the project's history.
 
+## 0.12.0 - 2026-12-25
+
+- With 1 magnet per player, Settings has a choice for the backups: beside the starter or under them.
+- Beside the starter, they now stay there in narrower windows too, instead of moving underneath.
+
 ## 0.11.0 - 2026-12-25
 
 - Groundsman has a new look: a freshly mown and marked pitch, football shirts, and clearer type and colours on every screen.
