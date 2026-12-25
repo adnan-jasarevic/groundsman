@@ -264,9 +264,6 @@
           <tr>
             <th scope="row" class="tl-pos">
               {{ row.label }}
-              @if (row.twin) {
-                <span class="twin">{{ row.twin }}</span>
-              }
             </th>
             @for (cell of row.cells; track cell.season) {
               <td [attr.data-thin]="cell.thin">
@@ -320,7 +317,6 @@
           context: {
             id: row.id,
             label: row.label,
-            twin: row.twin,
             sub: row.starter,
             cells: row.cells,
             thin: true,
@@ -335,7 +331,6 @@
           context: {
             id: 'unplaced',
             label: 'Not in the plan',
-            twin: '',
             sub: '',
             cells: unplaced(),
             thin: false,
@@ -349,7 +344,6 @@
     #phoneRow
     let-id="id"
     let-label="label"
-    let-twin="twin"
     let-sub="sub"
     let-cells="cells"
     let-thin="thin"
@@ -364,9 +358,6 @@
     >
       <span class="tl-ph-pos"
         >{{ label }}
-        @if (twin) {
-          <span class="twin">{{ twin }}</span>
-        }
         @if (sub) {
           <small>{{ sub }}</small>
         }

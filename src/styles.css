@@ -4630,12 +4630,6 @@ dialog.editor::backdrop {
   box-shadow: inset 0 0 0 1px var(--earth-deep);
 }
 
-.timeline .twin {
-  margin-left: 4px;
-  font: 500 11px var(--cond);
-  color: var(--chalk-3);
-}
-
 /* A player in one season: tier, name, age, ability and contract in fixed columns. */
 .tl-line {
   display: grid;
@@ -4890,10 +4884,6 @@ dialog.editor::backdrop {
   justify-items: start;
   padding-left: 4px;
   font: 600 15px/1.15 var(--cond);
-}
-
-.tl-ph-pos .twin {
-  margin: 0;
 }
 
 .tl-ph-pos small {

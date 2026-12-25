@@ -89,7 +89,7 @@ describe('PlanStore', () => {
       name: 'Mine',
       cells: ['st-0', 'st-1', 'st-2', 'am-0', 'am-4', 'dm-1', 'dm-3', 'd-0', 'd-1', 'd-3'],
     });
-    expect(store.slotLabel('st-1')).toBe('ST (C) centre-left');
+    expect(store.slotLabel('st-1')).toBe('ST (CL)');
     const texts = store.flags().map((f) => f.text);
     expect(new Set(texts).size).toBe(texts.length);
   });

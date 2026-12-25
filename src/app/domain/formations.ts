@@ -1,4 +1,4 @@
-import { CustomFormation, Formation, FormationSlot, PositionCode } from './models';
+import { CustomFormation, Formation, FormationSlot, POSITION_LABEL, PositionCode } from './models';
 
 // Anchors are mirrored across the pitch's centre line (x = 50).
 const GK = { id: 'gk', position: 'GK', x: 50, y: 77.5, line: 'goal' } as const;
@@ -161,6 +161,42 @@ export const FORMATIONS: Formation[] = [
 
 export function formationById(id: string): Formation {
   return FORMATIONS.find((f) => f.id === id) ?? FORMATIONS[0];
+}
+
+/* ---------- What a position in a formation is called ---------- */
+
+/**
+ * A position in two parts, as it fits on a magnet or a shirt: "AM" over "L", "D" over "CR".
+ * The side tells apart the ones that share a position.
+ */
+export function slotCode(
+  formation: Formation,
+  slot: FormationSlot,
+): { main: string; side: string } {
+  const [main, place = ''] = POSITION_LABEL[slot.position].replace(')', '').split(' (');
+  const alike = formation.slots.filter((s) => s.position === slot.position);
+  if (alike.length < 2) return { main, side: main === 'ST' ? '' : place };
+  const side = formation.custom
+    ? columnSide(slot.x)
+    : presetSide(alike.indexOf(slot), alike.length);
+  const outer = side === 'L' || side === 'R';
+  return { main, side: place === 'C' && main !== 'ST' && outer ? `C${side}` : side };
+}
+
+/** What a position is called wherever it is written: "D (CR)", "DM (L)", or "D (C)" on its own. */
+export function slotLabel(formation: Formation, slot: FormationSlot): string {
+  const { main, side } = slotCode(formation, slot);
+  return side ? `${main} (${side})` : main;
+}
+
+/** Presets list the ones that share a position from left to right. */
+function presetSide(index: number, count: number): string {
+  return index === 0 ? 'L' : index === count - 1 ? 'R' : 'C';
+}
+
+/** Where a custom slot stands across the pitch, from its grid column. */
+function columnSide(x: number): string {
+  return x < 20 ? 'L' : x < 40 ? 'CL' : x < 60 ? 'C' : x < 80 ? 'CR' : 'R';
 }
 
 /* ---------- Custom formations on FM's tactics grid ---------- */

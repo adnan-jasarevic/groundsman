@@ -64,12 +64,12 @@ describe('Depth chart in each theme', () => {
     expect(el.querySelector('.turf')).toBeNull();
     const text = (label: string) =>
       [...slot(el, label).querySelectorAll('.pos-mag > *')].map((e) => e.textContent);
-    expect(text('ST (C)')).toEqual(['ST']);
+    expect(text('ST')).toEqual(['ST']);
     expect(text('GK')).toEqual(['GK']);
     expect(text('AM (L)')).toEqual(['AM', 'L']);
     expect(text('AM (C)')).toEqual(['AM', 'C']);
-    expect(text('DM left')).toEqual(['DM', 'L']);
-    expect(text('D (C) right')).toEqual(['D', 'CR']);
+    expect(text('DM (L)')).toEqual(['DM', 'L']);
+    expect(text('D (CR)')).toEqual(['D', 'CR']);
     expect(text('D (R)')).toEqual(['D', 'R']);
   });
 
@@ -79,7 +79,7 @@ describe('Depth chart in each theme', () => {
     const tray = el.querySelector('.tray')!;
     expect(el.querySelectorAll('.scrubber').length).toBe(1);
     expect(tray.querySelectorAll('.scrubber input').length).toBe(store.seasons().length);
-    slot(el, 'ST (C)').querySelector<HTMLButtonElement>('.take-off')!.click();
+    slot(el, 'ST').querySelector<HTMLButtonElement>('.take-off')!.click();
     await fixture.whenStable();
     const undo = tray.querySelector<HTMLButtonElement>('.notice .text-btn')!;
     expect(undo.textContent).toBe('Undo');
@@ -103,14 +103,12 @@ describe('Depth chart in each theme', () => {
     const { fixture, el } = await open(true);
     const sheet = () => el.querySelector<HTMLElement>('.board-sheet .dl-group')!;
     expect(el.querySelector('.tray')).toBeNull();
-    expect(sheet().getAttribute('aria-label')).toBe('ST (C)');
+    expect(sheet().getAttribute('aria-label')).toBe('ST');
 
-    slot(el, 'D (C) right').querySelector<HTMLButtonElement>('.pos-mag')!.click();
+    slot(el, 'D (CR)').querySelector<HTMLButtonElement>('.pos-mag')!.click();
     await fixture.whenStable();
-    expect(sheet().getAttribute('aria-label')).toBe('D (C) right');
-    expect(slot(el, 'D (C) right').querySelector('.pos-mag')!.getAttribute('aria-pressed')).toBe(
-      'true',
-    );
+    expect(sheet().getAttribute('aria-label')).toBe('D (CR)');
+    expect(slot(el, 'D (CR)').querySelector('.pos-mag')!.getAttribute('aria-pressed')).toBe('true');
     expect(store.selectedId()).toBeNull();
 
     // Taking a player off leaves focus on the sheet's own add button.

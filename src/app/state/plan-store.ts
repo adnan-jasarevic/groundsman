@@ -8,12 +8,11 @@ import {
 } from '@angular/core';
 import { DEV_SAVE } from '../data/dev-save';
 import { BY_HAND, fmName, recordEdit } from '../domain/manual-edits';
-import { buildFormation, FORMATIONS } from '../domain/formations';
+import { buildFormation, FORMATIONS, slotLabel } from '../domain/formations';
 import {
   CustomFormation,
   DepthPlan,
   Player,
-  POSITION_LABEL,
   RuleSet,
   SaveFile,
   seasonLabel,
@@ -147,7 +146,6 @@ export class PlanStore {
       this.baseSeason(),
       this.season(),
       this.seasonStyle(),
-      (slot) => this.slotLabel(slot.id),
     ),
   );
 
@@ -215,12 +213,7 @@ export class PlanStore {
 
   slotLabel(slotId: string): string {
     const slot = this.formation().slots.find((s) => s.id === slotId);
-    if (!slot) return slotId;
-    const twins = this.formation().slots.filter((s) => s.position === slot.position);
-    const base = POSITION_LABEL[slot.position];
-    if (twins.length < 2) return base;
-    if (this.formation().custom) return `${base} ${columnName(slot.x)}`;
-    return `${base} ${twins.indexOf(slot) === 0 ? 'left' : twins.length === 3 && twins.indexOf(slot) === 1 ? 'centre' : 'right'}`;
+    return slot ? slotLabel(this.formation(), slot) : slotId;
   }
 
   setSeason(season: number): void {
@@ -746,9 +739,4 @@ function withoutPlayer(plans: Record<string, DepthPlan>, id: string): Record<str
 
 export function tierName(tier: number): string {
   return tier === 0 ? 'starter' : tier === 1 ? 'backup' : `${['3rd', '4th', '5th'][tier - 2] ?? `${tier + 1}th`} choice`;
-}
-
-/** Where a custom slot stands across the pitch, from its grid column. */
-function columnName(x: number): string {
-  return x < 20 ? 'left' : x < 40 ? 'centre-left' : x < 60 ? 'centre' : x < 80 ? 'centre-right' : 'right';
 }
