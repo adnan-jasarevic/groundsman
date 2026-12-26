@@ -2,6 +2,19 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0 were numbered afterwards from the project's history.
 
+## 0.9.5 - 2026-12-26
+
+- Changes made in one tab are no longer lost when another tab deletes the formation on screen, or changes the player or registration rules you have open.
+- When the save an import is for gets deleted in another tab, the import starts a new save instead of replacing another one.
+- When the browser's storage is full, renaming or switching saves no longer drops the changes it couldn't store.
+- Saves can still be opened after the site data was cleared with Groundsman open.
+- Phones and the board themes remind you too when you have no backup from the last two weeks. Groundsman also asks the browser not to clear your saves by itself, which Safari may do after a week away.
+- A backup with odd values in it can no longer freeze the app. What can't be used is left out, and you're told. One unreadable depth chart no longer takes the others with it.
+- Files far too big to be a squad view are turned away instead of freezing the import.
+- The app can't load anything from, or send anything to, other sites.
+- Long save names no longer run out of the sidebar or the delete window.
+- The import screen warns you to be careful where you download the export plugins.
+
 ## 0.9.4 - 2026-12-26
 
 - Updating a save never changes its season or how its seasons run. Only you move a save on, with Start next season or the season box on the import screen, so nobody gets older or leaves by mistake.

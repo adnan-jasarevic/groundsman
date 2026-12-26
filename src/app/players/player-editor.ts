@@ -10,6 +10,7 @@ import {
   signal,
   untracked,
   viewChild,
+  WritableSignal,
 } from '@angular/core';
 import { fieldValue, fmValue, formatValue, sameValue, withValue } from '../domain/manual-edits';
 import {
@@ -31,6 +32,7 @@ import {
 } from '../domain/models';
 import { MAX_AGE, MIN_AGE } from '../import/fm-values';
 import { PlanStore } from '../state/plan-store';
+import { sameData } from '../state/same-data';
 import { Icon } from '../ui/icon';
 import { DATE_PROBLEM, readDate } from '../ui/date-field';
 import { AbilityBar } from '../ui/figures';
@@ -129,6 +131,27 @@ export class PlayerEditor {
   private readonly contractBad = signal(false);
   protected readonly dateProblem = DATE_PROBLEM;
   protected readonly positions = signal<Partial<Record<PositionCode, Familiarity>>>({});
+  private readonly boxes = {
+    name: this.name,
+    known: this.known,
+    age: this.age,
+    nationality: this.nationality,
+    squadStatus: this.squadStatus,
+    club: this.club,
+    priority: this.priority,
+    askingPrice: this.askingPrice,
+    wage: this.wage,
+    note: this.note,
+    homegrown: this.homegrown,
+    transferStatus: this.transferStatus,
+    ability: this.ability,
+    potential: this.potential,
+    potentialMax: this.potentialMax,
+    contract: this.contract,
+    positions: this.positions,
+  };
+  /** The player as the form last took them over. */
+  private filledFrom: Player | null = null;
   /** The position whose familiarity is being set. */
   protected readonly current = signal<PositionCode | null>(null);
   /** Problems show once Save has been tried. */
@@ -240,6 +263,16 @@ export class PlayerEditor {
           },
           { injector: this.injector },
         );
+      });
+    });
+    // Another tab can change the player, or sign the target, while the sheet is open.
+    effect(() => {
+      const now = this.base();
+      untracked(() => {
+        const before = this.filledFrom;
+        if (!now || !before || before === now || before.id !== now.id) return;
+        this.followPlayer(before, now);
+        this.filledFrom = now;
       });
     });
   }
@@ -398,39 +431,69 @@ export class PlayerEditor {
 
   /** Fills the form from a player, or one field of it. */
   private fill(player: Player | null, only?: FmField): void {
-    const p = player;
-    const want = (f: FmField) => !only || only === f;
-    if (want('name')) this.name.set(p?.name ?? '');
-    if (!only) this.known.set(p?.known ?? '');
-    if (want('age')) this.age.set(p ? String(p.age) : '');
-    if (want('nationality')) this.nationality.set(p?.nationality ?? '');
-    if (want('squadStatus')) this.squadStatus.set(p?.squadStatus ?? '');
-    if (want('homegrown')) this.homegrown.set(p?.homegrown ?? '');
-    if (want('transferStatus')) this.transferStatus.set(p?.transferStatus ?? '');
-    if (want('ability')) this.ability.set(p?.ability ?? 2);
-    if (want('potential')) {
-      this.potential.set(p?.potential ?? 2);
-      this.potentialMax.set(p?.potentialMax ?? null);
-    }
-    if (want('contractExpires')) {
-      this.contract.set((p?.target ? p.clubContract : p?.contractExpires) ?? '');
-      this.contractBad.set(false);
-    }
-    if (!only) {
-      this.club.set(p?.club ?? '');
-      this.priority.set(p?.priority ?? '');
-      this.askingPrice.set(p?.askingPrice ?? '');
-      this.wage.set(p?.wage ?? '');
-      this.note.set(p?.note ?? '');
-    }
-    if (want('positions')) {
-      this.positions.set({ ...(p?.positions ?? {}) });
-      const best = (Object.entries(p?.positions ?? {}) as [PositionCode, number][]).sort(
-        (a, b) => b[1] - a[1],
-      )[0];
-      this.current.set(best?.[0] ?? null);
-    }
+    const boxes = only ? (BOXES_OF[only] ?? [only as Box]) : ALL_BOXES;
+    this.put(boxValues(player), boxes);
+    if (!only) this.filledFrom = player;
+    if (!only || only === 'positions') this.current.set(player ? bestSpot(player) : null);
   }
+
+  /** Takes over what changed about the player elsewhere, except in boxes the user has changed here. */
+  private followPlayer(before: Player, now: Player): void {
+    const was = boxValues(before);
+    const is = boxValues(now);
+    const follow = ALL_BOXES.filter((box) => {
+      // Signed: the date typed here was for the contract with the old club.
+      if (box === 'contract' && before.target !== now.target) return true;
+      return !sameData(was[box], is[box]) && sameData(this.boxes[box](), was[box]);
+    });
+    this.put(is, follow);
+  }
+
+  private put(values: Record<Box, unknown>, boxes: Box[]): void {
+    for (const box of boxes) (this.boxes[box] as WritableSignal<unknown>).set(values[box]);
+    if (boxes.includes('contract')) this.contractBad.set(false);
+  }
+}
+
+// prettier-ignore
+const BOXES = [
+  'name', 'known', 'age', 'nationality', 'squadStatus', 'club', 'priority', 'askingPrice', 'wage', 'note',
+  'homegrown', 'transferStatus', 'ability', 'potential', 'potentialMax', 'contract', 'positions',
+] as const;
+type Box = (typeof BOXES)[number];
+
+const ALL_BOXES: Box[] = [...BOXES];
+const BOXES_OF: Partial<Record<FmField, Box[]>> = {
+  potential: ['potential', 'potentialMax'],
+  contractExpires: ['contract'],
+};
+
+/** What each box of the form holds for a player, or for someone new. */
+function boxValues(p: Player | null): Record<Box, unknown> {
+  return {
+    name: p?.name ?? '',
+    known: p?.known ?? '',
+    age: p ? String(p.age) : '',
+    nationality: p?.nationality ?? '',
+    squadStatus: p?.squadStatus ?? '',
+    club: p?.club ?? '',
+    priority: p?.priority ?? '',
+    askingPrice: p?.askingPrice ?? '',
+    wage: p?.wage ?? '',
+    note: p?.note ?? '',
+    homegrown: p?.homegrown ?? '',
+    transferStatus: p?.transferStatus ?? '',
+    ability: p?.ability ?? 2,
+    potential: p?.potential ?? 2,
+    potentialMax: p?.potentialMax ?? null,
+    contract: (p?.target ? p.clubContract : p?.contractExpires) ?? '',
+    positions: { ...(p?.positions ?? {}) },
+  };
+}
+
+function bestSpot(p: Player): PositionCode | null {
+  const spots = Object.entries(p.positions) as [PositionCode, number][];
+  return spots.sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 }
 
 function newPlayerId(): string {

@@ -205,6 +205,22 @@ describe('Import from FM', () => {
       });
     });
 
+    it('starts a new save when the one it was for is deleted during a preview', async () => {
+      const { fixture, el } = await open('/import');
+      el.querySelector<HTMLButtonElement>('.paste .text-btn')!.click();
+      await fixture.whenStable();
+      const box = el.querySelector('textarea')!;
+      box.value = toFmText(FICTIONAL_HEADERS, FICTIONAL_ROWS);
+      box.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      el.querySelector<HTMLButtonElement>('.paste .btn')!.click();
+      await fixture.whenStable();
+      TestBed.inject(PlanStore).deleteSave('s-a');
+      await fixture.whenStable();
+      expect(chosen(el)).toBe('New save');
+      expect(el.textContent).toContain('Alpha was deleted in another tab');
+    });
+
     it("takes the other save's club when it is opened during a preview", async () => {
       const { fixture, el } = await open('/import');
       (el.querySelector('.paste .text-btn') as HTMLButtonElement).click();

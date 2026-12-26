@@ -283,6 +283,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
         heading: 'Export the squad from FM27',
         steps: [
           'Install a free export plugin made by fans, since FM27 can’t save a squad to a file by itself. FM27 Exporter and FM View Exporter are for Windows, FM27 Player Export is for a Mac. Follow the plugin’s own instructions: they are unofficial and not part of Groundsman.',
+          'Be careful where you get it: a plugin is a program that runs on your computer, and we haven’t checked them. Only download one from its maker’s own page, and see what other players say about it first.',
           'In FM27, open the squad view you want to use. Any view works, with its columns in any order, as long as it has Player, Position and Age. Add Ability, Potential, Expires, Nation, Home-Grown Status and Transfer Status for more detail.',
           'Press the plugin’s export key: F8 in FM27 Exporter, F9 in the other two. It saves the view as a web page, text file or CSV and its instructions say where.',
           'In Groundsman, drop the file on this screen, choose it, or paste its contents.',
@@ -327,6 +328,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
         heading: 'Where your data lives',
         text: [
           'Everything stays in this browser. There are no accounts and nothing is uploaded. Clearing the browser’s site data deletes it, so keep a backup.',
+          'Browsers can delete it too. Safari may do so when you haven’t opened Groundsman for a week, and a private window forgets everything when you close it.',
           'You can have Groundsman open in several tabs. Each one picks up what you change in the others.',
         ],
       },

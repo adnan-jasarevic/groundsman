@@ -1,7 +1,7 @@
 import { Player, SaveFile } from '../app/domain/models';
 
-// Fictional test squad. Every club and player here is invented; specs use it
-// so tests never depend on real players' details.
+// Fictional squad for specs, and for development builds without a save. Every
+// club and player here is invented, so nothing depends on real players' details.
 const players: Player[] = [
   { id: 'p01', name: 'Tom Ashworth', age: 30, nationality: 'ENG', positions: { GK: 4 }, ability: 3.5, potential: 3.5, contractExpires: '2028-06-30' },
   { id: 'p02', name: 'Kai Meier', age: 24, nationality: 'GER', positions: { GK: 4 }, ability: 3, potential: 3.5, contractExpires: '2029-06-30' },

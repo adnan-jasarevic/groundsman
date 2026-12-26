@@ -11,7 +11,9 @@ import {
   parseStars,
   StarRange,
 } from './fm-values';
-import { ExportFormat, readTable } from './read-table';
+import { ExportFormat, ImportError, readTable } from './read-table';
+
+export { ImportError };
 
 /** A player as read from an FM export, before it becomes part of a save. */
 export interface ImportedPlayer {
@@ -111,8 +113,6 @@ export interface SquadImport {
   /** True when the headers weren't above their own values and had to be lined up. */
   headersMoved: boolean;
 }
-
-export class ImportError extends Error {}
 
 const normalise = (header: string) => header.toLowerCase().replace(/\s+/g, ' ').trim();
 

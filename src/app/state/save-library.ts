@@ -1,6 +1,7 @@
 import { computed, Injectable, signal } from '@angular/core';
 import { GameVersion, SaveFile } from '../domain/models';
 import { BackupEntry, localDate } from './backup';
+import { askToKeep } from './keep-storage';
 import { allStored, padOpen, storageAvailable } from './browser-storage';
 import {
   Library,
@@ -56,6 +57,12 @@ export class SaveLibrary {
   );
   readonly activeId = computed(() => this.library().activeId);
   readonly lastBackup = computed(() => this.library().lastBackup);
+  /** Saves exist and no backup is younger than two weeks. */
+  readonly backupDue = computed(() => {
+    const last = this.lastBackup();
+    if (!this.saves().length) return false;
+    return !last || Date.now() - new Date(`${last}T00:00`).getTime() > 14 * 86_400_000;
+  });
   readonly problem = signal<StorageProblem>(storageAvailable() ? null : 'unavailable');
   /** Bumped on every write so the size readout follows along. */
   private readonly writes = signal(0);
@@ -105,7 +112,10 @@ export class SaveLibrary {
 
   /** Stores a changed save that's already in the list (a re-import or a rename). */
   put(save: SaveFile): boolean {
-    const ok = writeSave(save);
+    const unlisted = !storedLibrary();
+    let ok = writeSave(save);
+    // Site data cleared while this tab was open: a save no list names could never be opened again.
+    if (unlisted) ok = this.commit(this.library()) && ok;
     this.refresh([save]);
     return this.report(ok);
   }
@@ -146,6 +156,7 @@ export class SaveLibrary {
     // On the tutorial's scratch pad: says nothing about what the browser stores.
     if (padOpen()) return ok;
     this.writes.update((n) => n + 1);
+    if (ok) void askToKeep();
     if (allStored()) this.problem.set(null);
     else this.problem.set(storageAvailable() ? 'full' : 'unavailable');
     return ok;

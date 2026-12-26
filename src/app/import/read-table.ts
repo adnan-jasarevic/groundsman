@@ -1,6 +1,14 @@
 /** The three ways Football Manager prints a view: web page, text file and CSV. */
 export type ExportFormat = 'html' | 'text' | 'csv';
 
+export class ImportError extends Error {}
+
+/** Far more than a squad view has. Past these, reading or showing it could hang the page. */
+const MOST = { chars: 5_000_000, line: 50_000, columns: 200, rows: 2000, depth: 100 };
+
+const tooBig = () =>
+  new ImportError('That is too big to be a squad view. Export a single squad view from FM.');
+
 export interface RawTable {
   format: ExportFormat;
   headers: string[];
@@ -15,15 +23,34 @@ export function detectFormat(input: string): ExportFormat {
 }
 
 export function readTable(input: string): RawTable {
+  if (input.length > MOST.chars) throw tooBig();
   const text = input.replace(/^\uFEFF/, '');
   const format = detectFormat(text);
   const grid =
     format === 'html' ? readHtml(text) : format === 'text' ? readText(text) : readCsv(text);
   const [headers = [], ...rows] = grid.filter((row) => row.some((cell) => cell !== ''));
+  if (rows.length > MOST.rows || [headers, ...rows].some((row) => row.length > MOST.columns))
+    throw tooBig();
   return { format, headers, rows };
 }
 
+/** Tags whose closing tag may be left out, or that have none. */
+const UNCLOSED =
+  /^(td|th|tr|thead|tbody|tfoot|colgroup|col|p|li|dt|dd|option|br|hr|img|meta|link|input|wbr|base|area|source|embed|param|track)$/;
+
+/** Whether tags are nested deeper than any export's, which browsers read ever more slowly. */
+function isTooDeep(input: string): boolean {
+  let depth = 0;
+  for (const [, close, tag] of input.matchAll(/<(\/?)([a-z][a-z0-9]*)/gi)) {
+    if (UNCLOSED.test(tag.toLowerCase())) continue;
+    depth = close ? Math.max(0, depth - 1) : depth + 1;
+    if (depth > MOST.depth) return true;
+  }
+  return false;
+}
+
 function readHtml(input: string): string[][] {
+  if (isTooDeep(input)) throw tooBig();
   const doc = new DOMParser().parseFromString(input, 'text/html');
   const table = doc.querySelector('table');
   if (!table) return [];
@@ -46,6 +73,7 @@ function readText(input: string): string[][] {
  * not to close it is part of the value too, so it can't take the rows below along.
  */
 function readCsv(input: string): string[][] {
+  if (input.split(/\r?\n|\r/).some((line) => line.length > MOST.line)) throw tooBig();
   const delimiter = guessDelimiter(input.trimStart().split(/\r?\n/, 1)[0]);
   const rows: string[][] = [];
   let row: string[] = [];
@@ -58,10 +86,13 @@ function readCsv(input: string): string[][] {
   let overLines = -1;
   /** Quotes that opened a cell but never closed it. */
   const plain = new Set<number>();
+  let openInRow = 0;
 
   /** Reads the row again with that quote as part of its value. */
   const reread = (quote: number): number => {
     plain.add(quote);
+    // Each of them opens a cell.
+    if (++openInRow > MOST.columns) throw tooBig();
     row = [];
     cell = '';
     quoted = false;
@@ -108,6 +139,7 @@ function readCsv(input: string): string[][] {
       cell = '';
       overLines = -1;
       rowStart = i + 1;
+      openInRow = 0;
     } else {
       cell += ch;
     }

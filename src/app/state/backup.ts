@@ -1,11 +1,24 @@
-import { isExtraLineup, isObject, readExtraPlans, readSets } from '../domain/lineups';
-import { SaveFile } from '../domain/models';
-import { isPlans, newSaveId, StoredPlans } from './save-storage';
+import { OUTFIELD, parseCell } from '../domain/formations';
+import { isExtraLineup, isObject, isSafeId, readExtraPlans, readSets } from '../domain/lineups';
+import {
+  CustomFormation,
+  FmValues,
+  HOMEGROWN_LABEL,
+  Player,
+  POSITION_LABEL,
+  PRIORITY_LABEL,
+  SaveFile,
+  TRANSFER_STATUS_LABEL,
+} from '../domain/models';
+import { sameData } from './same-data';
+import { newSaveId, StoredPlans, tidyPlans } from './save-storage';
 
 /** One save with its depth charts, as it travels in a backup file. */
 export interface BackupEntry {
   save: SaveFile;
   plans: StoredPlans | null;
+  /** Read from a file in which something couldn't be used, and was left out. */
+  repaired?: boolean;
 }
 
 export interface BackupFile {
@@ -67,11 +80,13 @@ export function parseBackup(text: string): BackupEntry[] {
     if (!isObject(entry) || !isSave(entry['save'])) {
       throw new BackupError(`Save ${i + 1} in this backup is damaged, so nothing was restored.`);
     }
-    const save = entry['save'];
-    return {
-      save: { ...save, name: save.name || save.club, dataNote: save.dataNote ?? '' },
-      plans: isPlans(entry['plans']) ? tidyLineups(entry['plans']) : null,
-    };
+    const read = entry['save'];
+    const named = { ...read, name: read.name || read.club, dataNote: read.dataNote ?? '' };
+    const save = tidySave(named);
+    const tidied = tidyPlans(entry['plans']);
+    const plans = tidied && tidyLineups(tidied);
+    const repaired = !sameData(save, named) || !sameData(plans, entry['plans'] ?? null);
+    return { save, plans, ...(repaired ? { repaired } : {}) };
   });
 }
 
@@ -110,7 +125,7 @@ function isDateOrNone(value: unknown): boolean {
 function isPlayer(value: unknown): boolean {
   return (
     isObject(value) &&
-    typeof value['id'] === 'string' &&
+    isId(value['id']) &&
     typeof value['name'] === 'string' &&
     typeof value['age'] === 'number' &&
     isObject(value['positions']) &&
@@ -126,23 +141,32 @@ function isPlayer(value: unknown): boolean {
 function isSave(value: unknown): value is SaveFile {
   return (
     isObject(value) &&
-    typeof value['id'] === 'string' &&
-    value['id'] !== '' &&
+    isId(value['id']) &&
     (value['name'] === undefined || typeof value['name'] === 'string') &&
     typeof value['club'] === 'string' &&
     typeof value['shortCode'] === 'string' &&
     ['FM24', 'FM26', 'FM27'].includes(value['game'] as string) &&
     ['split', 'calendar'].includes(value['seasonStyle'] as string) &&
-    typeof value['currentSeason'] === 'number' &&
+    Number.isInteger(value['currentSeason']) &&
+    Math.abs(value['currentSeason'] as number) < 10_000 &&
     (value['dataAsOf'] === '' || isDate(value['dataAsOf'])) &&
-    Array.isArray(value['players']) &&
-    value['players'].every(isPlayer) &&
-    Array.isArray(value['shortlist']) &&
-    value['shortlist'].every(isPlayer) &&
+    isSquad(value['players']) &&
+    isSquad(value['shortlist']) &&
     isListOrNone(value['rules'], isRuleSet) &&
     isListOrNone(value['formations'], isCustomFormation) &&
     isListOrNone(value['removed'], isString)
   );
+}
+
+/** More than this is no squad, and too much to draw. */
+const MOST_PLAYERS = 2000;
+
+function isSquad(value: unknown): boolean {
+  return Array.isArray(value) && value.length <= MOST_PLAYERS && value.every(isPlayer);
+}
+
+function isId(value: unknown): boolean {
+  return typeof value === 'string' && value !== '' && isSafeId(value);
 }
 
 function isListOrNone(value: unknown, isItem: (item: unknown) => boolean): boolean {
@@ -156,7 +180,7 @@ function isString(value: unknown): boolean {
 function isCustomFormation(value: unknown): boolean {
   return (
     isObject(value) &&
-    typeof value['id'] === 'string' &&
+    isId(value['id']) &&
     typeof value['name'] === 'string' &&
     Array.isArray(value['cells']) &&
     value['cells'].every(isString)
@@ -173,6 +197,103 @@ function isRuleSet(value: unknown): boolean {
       (k) => typeof value[k] === 'number',
     ) &&
     typeof value['freeClubOnly'] === 'boolean'
+  );
+}
+
+/** A save whose every field holds what the screens expect. What doesn't is left out. */
+function tidySave(save: SaveFile): SaveFile {
+  return {
+    ...save,
+    dataNote: typeof save.dataNote === 'string' ? save.dataNote : '',
+    players: save.players.map(tidyPlayer),
+    shortlist: save.shortlist.map(tidyPlayer),
+    ...(save.formations ? { formations: save.formations.map(tidyFormation) } : {}),
+  };
+}
+
+function tidyFormation(custom: CustomFormation): CustomFormation {
+  const cells = [...new Set(custom.cells)].filter((cell) => parseCell(cell)).slice(0, OUTFIELD);
+  return { ...custom, cells };
+}
+
+const isNumber = (value: unknown): value is number => typeof value === 'number' && isFinite(value);
+const isOneOf = (labels: object) => (value: unknown) =>
+  typeof value === 'string' && Object.hasOwn(labels, value);
+const orNull = (check: (value: unknown) => boolean) => (value: unknown) =>
+  value === null || check(value);
+
+/** What the fields a player can do without have to hold. */
+const OPTIONAL: Partial<Record<keyof Player, (value: unknown) => boolean>> = {
+  known: isString,
+  potentialMax: isNumber,
+  contractExpires: isDate,
+  squadStatus: isString,
+  info: isString,
+  transferStatus: isOneOf(TRANSFER_STATUS_LABEL),
+  homegrown: isOneOf(HOMEGROWN_LABEL),
+  target: isFlag,
+  club: isString,
+  clubContract: isDate,
+  priority: isOneOf(PRIORITY_LABEL),
+  askingPrice: isString,
+  wage: isString,
+  note: isString,
+  added: isFlag,
+  fm: isObject,
+};
+
+const FM_VALUE: Record<keyof FmValues, (value: unknown) => boolean> = {
+  name: isString,
+  age: isNumber,
+  nationality: isString,
+  positions: isObject,
+  ability: isNumber,
+  potential: (value) =>
+    isObject(value) &&
+    isNumber(value['min']) &&
+    (value['max'] === undefined || isNumber(value['max'])),
+  contractExpires: orNull(isDate),
+  squadStatus: orNull(isString),
+  transferStatus: orNull(isOneOf(TRANSFER_STATUS_LABEL)),
+  homegrown: orNull(isOneOf(HOMEGROWN_LABEL)),
+};
+
+function isFlag(value: unknown): boolean {
+  return typeof value === 'boolean';
+}
+
+function tidyPlayer(read: Player): Player {
+  const player: Player = {
+    ...read,
+    nationality: typeof read.nationality === 'string' ? read.nationality : '',
+    positions: tidyPositions(read.positions),
+    ability: stars(read.ability),
+    potential: stars(read.potential),
+  };
+  for (const key of Object.keys(OPTIONAL) as (keyof Player)[]) {
+    if (key in player && !OPTIONAL[key]!(player[key])) delete player[key];
+  }
+  if (!player.fm) return player;
+  const fm = Object.fromEntries(
+    Object.entries(player.fm).filter(
+      ([key, value]) => Object.hasOwn(FM_VALUE, key) && FM_VALUE[key as keyof FmValues](value),
+    ),
+  ) as FmValues;
+  if (fm.positions) fm.positions = tidyPositions(fm.positions);
+  if (Object.keys(fm).length) player.fm = fm;
+  else delete player.fm;
+  return player;
+}
+
+function stars(value: number): number {
+  return Math.min(5, Math.max(0, value));
+}
+
+function tidyPositions(positions: Player['positions']): Player['positions'] {
+  return Object.fromEntries(
+    Object.entries(positions).filter(
+      ([code, level]) => Object.hasOwn(POSITION_LABEL, code) && [1, 2, 3, 4].includes(level),
+    ),
   );
 }
 

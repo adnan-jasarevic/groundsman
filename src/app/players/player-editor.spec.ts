@@ -3,6 +3,7 @@ import { provideRouter, Router } from '@angular/router';
 import { FICTIONAL_SAVE } from '../../testing/fictional-save';
 import { App } from '../app';
 import { routes } from '../app.routes';
+import { Player } from '../domain/models';
 import { PlanStore, SAVE } from '../state/plan-store';
 
 const DEAL_FIELDS = ['#ef-priority', '#ef-price', '#ef-wage', '#ef-note'];
@@ -89,6 +90,23 @@ describe('Player editor', () => {
     type('#ef-age', '62');
     await save();
     expect(store.editing()).toBe(first.id);
+  });
+
+  it('keeps what another tab changed about the player while the sheet was open', async () => {
+    const [player] = store.save().players;
+    const change = async (changes: Partial<Player>) => {
+      const players = store
+        .save()
+        .players.map((p) => (p.id === player.id ? { ...p, ...changes } : p));
+      store.save.set({ ...store.save(), players });
+      await fixture.whenStable();
+    };
+    await edit(player.id);
+    type('#ef-age', '29');
+    await change({ nationality: 'EST', age: 31 });
+    expect(field('#ef-age').value).toBe('29');
+    await save();
+    expect(store.byId().get(player.id)).toMatchObject({ nationality: 'EST', age: 29 });
   });
 
   it('adds one target after another without closing the sheet', async () => {

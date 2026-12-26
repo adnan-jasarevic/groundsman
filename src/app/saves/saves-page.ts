@@ -54,12 +54,7 @@ export class SavesPage {
   protected readonly restoreError = signal('');
 
   protected readonly backupAge = computed(() => lastBackupText(this.library.lastBackup()));
-  /** Saves exist and no backup is older than two weeks. */
-  protected readonly backupStale = computed(() => {
-    const last = this.library.lastBackup();
-    if (!this.library.saves().length) return false;
-    return !last || Date.now() - new Date(`${last}T00:00`).getTime() > 14 * 86_400_000;
-  });
+  protected readonly backupStale = this.library.backupDue;
 
   protected readonly size = computed(() => {
     const kb = this.library.bytes() / 1024;
@@ -154,7 +149,10 @@ export class SavesPage {
     if (!this.store.hasSave() || this.store.save().sample) this.store.switchTo(placed[0].save.id);
     const names = placed.map((e) => e.save.name).join(', ');
     const n = `${placed.length} ${placed.length === 1 ? 'save' : 'saves'}`;
-    if (stored) this.status.set(`Restored ${n}: ${names}`);
+    const repaired = entries.some((e) => e.repaired)
+      ? ". Some details in the file couldn't be read and were left out"
+      : '';
+    if (stored) this.status.set(`Restored ${n}: ${names}${repaired}`);
     else
       this.restoreError.set(
         `Restored ${n}, but this browser wouldn't store them. They're gone when you close the tab.`,

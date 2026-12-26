@@ -3,7 +3,7 @@ import { provideRouter, Router } from '@angular/router';
 import { App } from './app';
 import { routes } from './app.routes';
 import { FICTIONAL_SAVE } from '../testing/fictional-save';
-import { SAVE } from './state/plan-store';
+import { PlanStore, SAVE } from './state/plan-store';
 import { COMING_SOON } from './ui/coming-soon';
 
 describe('App', () => {
@@ -79,6 +79,14 @@ describe('App', () => {
     const foot = (fixture.nativeElement as HTMLElement).querySelector('.rail-foot')!;
     expect(foot.textContent).toContain('Data as of 14 Aug 2026');
     vi.unstubAllEnvs();
+  });
+
+  it('says so when the date of the data is not known', async () => {
+    const store = TestBed.inject(PlanStore);
+    store.save.set({ ...store.save(), dataAsOf: '' });
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Invalid Date');
   });
 
   it('closes the list of saves on Escape, also in Safari, which leaves a clicked button unfocused', async () => {

@@ -42,6 +42,7 @@ export class App {
   }
 
   protected importDate(iso: string): string {
+    if (!iso) return 'unknown';
     return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
   }
 }

@@ -2,12 +2,14 @@ import {
   firstLineup,
   isExtraLineup,
   isObject,
-  isPlan,
+  isSafeId,
   LineupSet,
   readExtraPlans,
+  readPlan,
   readSets,
 } from '../domain/lineups';
 import { DepthPlan, SaveFile } from '../domain/models';
+import { MAX_TIERS, MIN_TIERS } from '../domain/tiers';
 import { allItems, getItem, removeItem, setItem } from './browser-storage';
 
 /** Local-only storage: every save and its plans live in this browser's localStorage. */
@@ -81,7 +83,7 @@ export function onlySave(save: SaveFile, plans: StoredPlans): Record<string, str
 
 /** True when no save has ever been kept in this browser. */
 export function neverUsed(): boolean {
-  return getItem(LIBRARY_KEY) === null && getItem(LEGACY_SAVE_KEY) === null;
+  return getItem(LIBRARY_KEY) === null && getItem(LEGACY_SAVE_KEY) === null && !storedIds().length;
 }
 
 /** Whether a key holds a save, its plans or the list of saves. */
@@ -97,7 +99,8 @@ export function storedLibrary(): Library | null {
 
 /** The list of saves, moving a squad stored before several saves existed into it. */
 export function readLibrary(): Library {
-  if (getItem(LIBRARY_KEY) !== null) {
+  // Site data cleared in an open tab takes the list along, but not what that tab stores afterwards.
+  if (getItem(LIBRARY_KEY) !== null || storedIds().length) {
     const stored: Partial<Library> = read<Library>(LIBRARY_KEY) ?? {};
     const listed = Array.isArray(stored.ids) ? stored.ids : storedIds();
     const ids = listed.filter((id) => readSave(id) !== null);
@@ -131,8 +134,8 @@ export function writeSave(save: SaveFile): boolean {
 }
 
 export function readPlans(id: string): StoredPlans | null {
-  const stored = read<unknown>(plansKey(id));
-  if (!isPlans(stored)) return null;
+  const stored = tidyPlans(read<unknown>(plansKey(id)));
+  if (!stored) return null;
   const { sets, plans } = readLineups(id);
   if (!Object.keys(sets).length) return stored;
   return { ...stored, plans: { ...stored.plans, ...plans }, lineups: sets };
@@ -182,16 +185,24 @@ function withUnknown(
   return { sets, plans };
 }
 
-/** Whether stored or restored plans have the shape the planner relies on. */
-export function isPlans(value: unknown): value is StoredPlans {
-  return (
-    isObject(value) &&
-    typeof value['formationId'] === 'string' &&
-    typeof value['tiers'] === 'number' &&
-    isObject(value['plans']) &&
-    // Extra lineups are checked one by one, so a bad one doesn't take the others with it.
-    Object.entries(value['plans']).every(([id, plan]) => isExtraLineup(id) || isPlan(plan))
-  );
+/**
+ * Stored or restored plans in the shape the planner relies on, or null when
+ * there is nothing to go by. A plan that can't be read is left out alone, and
+ * the depth is kept within reach: the app draws every tier it's told to.
+ */
+export function tidyPlans(value: unknown): StoredPlans | null {
+  if (!isObject(value) || !isObject(value['plans'])) return null;
+  const { formationId, tiers } = value;
+  if (typeof formationId !== 'string' || typeof tiers !== 'number') return null;
+  const plans = Object.entries(value['plans']).flatMap(([id, stored]) => {
+    const plan = isSafeId(id) ? readPlan(stored) : null;
+    return plan ? [[id, plan] as const] : [];
+  });
+  return {
+    ...(value as unknown as StoredPlans),
+    tiers: Math.min(MAX_TIERS, Math.max(MIN_TIERS, Math.round(tiers))),
+    plans: Object.fromEntries(plans),
+  };
 }
 
 export function removeSave(id: string): void {

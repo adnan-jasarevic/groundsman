@@ -31,7 +31,7 @@ The players in these pictures are made up.
 | FM27          | Yes                | Yes                     |
 | FM26 and FM24 | No                 | Yes                     |
 
-**From FM27.** The game can't save a squad to a file by itself, so you need a free export plugin made by fans. The Import screen names some for Windows and Mac. They are unofficial and not part of Groundsman.
+**From FM27.** The game can't save a squad to a file by itself, so you need a free export plugin made by fans. The Import screen names some for Windows and Mac. They are unofficial, not part of Groundsman and not checked by it, so only download one from its maker's own page.
 
 1. In FM27, open a squad view that has at least Player, Position and Age. Ability, Potential and Expires are worth adding.
 2. Export it with the plugin as a web page, text file or CSV.
@@ -47,7 +47,7 @@ The Guide in the app explains every screen.
 
 Everything stays in your browser's local storage. There are no accounts, and your squad is never uploaded. You can keep several saves side by side.
 
-Clearing the browser's site data deletes your saves, so make a backup file on the Saves & backup screen now and then. Restore that file to carry on in another browser or on another device.
+Clearing the browser's site data deletes your saves, and Safari may do that by itself when you haven't opened Groundsman for a week. So make a backup file on the Saves & backup screen now and then. Restore that file to carry on in another browser or on another device.
 
 ## Status
 
@@ -80,11 +80,11 @@ CI runs lint, tests and the build on every pull request. Cloudflare Pages builds
 | `src/app/ui/`      | Small shared pieces, such as icons                                                         |
 | Rest of `src/app/` | A folder for each other screen or editor, such as `depth-chart`, `timeline` and `settings` |
 | `src/*.css`        | Shared styles, the Groundsman look and the board themes                                    |
-| `src/testing/`     | A fictional squad and fictional FM exports for the tests                                   |
+| `src/testing/`     | A fictional squad and fictional FM exports for the tests and development builds            |
 
 ### Sample squad
 
-When no save exists yet, development builds open on a sample squad based on Manchester United's 2026/27 first team. Names, ages, nationalities and main positions follow public squad listings. Contract years, secondary positions, familiarity and ability ratings are made-up estimates: they are not assessments of real players and do not come from Football Manager. Production builds start empty, on the import screen.
+When no save exists yet, development builds open on the fictional squad in `src/testing/`. The club and every player in it are made up. Production builds start empty, on the import screen.
 
 ### Versions
 
