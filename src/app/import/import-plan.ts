@@ -174,7 +174,7 @@ export function planImport(
     }
     if (row.ability && row.ability.max !== row.ability.min) abilityRanges++;
     const stored = matches.stored.get(row);
-    const before = stored ? movedOn(stored, years) : same ? asSigned(target, row.name) : undefined;
+    const before = stored ? named(movedOn(stored, years), row.name) : same ? asSigned(target, row.name) : undefined;
     let player = toPlayer(row, before?.id ?? newId(row.name, usedIds), before);
     if (before) {
       const unknown = new Set<ColumnKey>([...absent, ...(row.unread ?? [])]);
@@ -246,6 +246,12 @@ export function planImport(
 /** A target as a player of the club, under FM's name, which later imports go by. */
 function asSigned(target: Player, name: string): Player {
   return { ...signed(target), name };
+}
+
+/** A player typed in without the accents takes FM's name, which later imports go by. */
+function named(player: Player, name: string): Player {
+  if (nameKey(fmName(player)) === nameKey(name)) return player;
+  return player.fm?.name === undefined ? { ...player, name } : { ...player, fm: { ...player.fm, name } };
 }
 
 /** The save an import produces: an update of `existing`, or a new save when it's null. */
@@ -426,6 +432,7 @@ function changesBetween(before: Player, after: Player): Change[] {
     if (from !== to) changes.push({ label, from, to });
   };
   const date = (iso?: string) => (iso ? formatDate(iso) : 'none');
+  add('Name', before.name, after.name);
   add('Contract', date(before.contractExpires), date(after.contractExpires));
   add('Ability', formatStars(before.ability), formatStars(after.ability));
   add(

@@ -2,6 +2,15 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0 were numbered afterwards from the project's history.
 
+## 0.9.7 - 2026-12-26
+
+- On tablets and small laptops, a player's details open as a sheet at the foot of the screen, as they do on phones.
+- With players who have left hidden, the flags say when a position has no starter.
+- Also cover uses the tier you pick.
+- A player you added without the accents in their name is matched when you import them, instead of being added twice.
+- Rebuild leaves out players who are out on loan or whose contracts have ended.
+- "3 deep" on a position no longer counts players who are out on loan.
+
 ## 0.9.6 - 2026-12-26
 
 - Names are no longer cut off on the board themes' pitch, on the cards with a shirt per player, or on the season timeline.

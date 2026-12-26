@@ -36,6 +36,35 @@ describe('PlanStore', () => {
     expect(store.notice()).toContain('already plays ST');
   });
 
+  it('covers at the tier asked for, and never pushes anyone out', () => {
+    store.setTiers(3);
+    store.move('p21', null, 'st', 0);
+    while (store.plan().slots['st'].length > 2) {
+      store.move(store.plan().slots['st'][2], 'st', null, 0);
+    }
+    const [first, second] = store.plan().slots['st'];
+    store.addCover('p01', 'st', 0);
+    expect(store.plan().slots['st']).toEqual(['p01', first, second]);
+    store.addCover('p24', 'st', 0);
+    expect(store.plan().slots['st']).toEqual(['p01', first, second]);
+    expect(store.notice()).toContain('ST is full');
+  });
+
+  it('rebuilds without anyone who has left or is out on loan', () => {
+    const [away, gone] = store.plan().slots['st'];
+    const change: Record<string, Partial<Player>> = {
+      [away]: { transferStatus: 'loaned-out' },
+      [gone]: { contractExpires: '2025-06-30' },
+    };
+    const players = store.save().players.map((p) => ({ ...p, ...change[p.id] }));
+    store.move('p24', null, 'st', 0);
+    store.save.set({ ...store.save(), players });
+    store.resetPlan();
+    const placed = store.placedIds();
+    expect([placed.has(away), placed.has(gone)]).toEqual([false, false]);
+    expect(store.plan().slots['st'].length).toBeGreaterThan(0);
+  });
+
   it('pushes out a player who has left before anyone still at the club', () => {
     store.setSeason(2027);
     const slot = 'dcr';

@@ -204,6 +204,26 @@ describe('a tier left open', () => {
     expect(flagsAt(['p21', '', 'p22'])).toEqual([]);
   });
 
+  it('has no starter where the one who left is hidden, and nobody moves up', () => {
+    const at = (season: number, hidden?: (p: Player) => boolean) =>
+      seasonFlags(
+        formation,
+        { ...auto, slots: { ...auto.slots, st: ['p06', 'p21', 'p23'] } },
+        byId,
+        2026,
+        season,
+        'split',
+        hidden,
+      )
+        .filter((f) => f.slotId === 'st')
+        .map((f) => f.text);
+    const gone = (p: Player) => p.id === 'p06';
+    expect(at(2027)).toEqual([]);
+    expect(at(2027, gone)).toEqual(['ST has no starter after Hallström leaves']);
+    expect(at(2028, gone)[0]).toBe('ST has no starter');
+    expect(at(2027, () => true)).toEqual(['ST has nobody left to play there']);
+  });
+
   it('is empty, not without a starter, once nobody is left', () => {
     expect(flagsAt(['', 'p21'], 2031).map((f) => f.kind)).toEqual(['empty']);
     expect(flagsAt([]).map((f) => f.kind)).toEqual(['empty']);

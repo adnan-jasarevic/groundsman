@@ -9,7 +9,7 @@ import {
   shortCode,
 } from './import-plan';
 import { emptySave } from './manual-save';
-import { ImportedPlayer } from './parse-squad';
+import { ImportedPlayer, ImportIssue } from './parse-squad';
 
 const row = (over: Partial<ImportedPlayer> = {}): ImportedPlayer => ({
   name: 'New Player',
@@ -527,6 +527,54 @@ describe('importing into a save started by hand', () => {
     // Matched players are FM's from now on, with FM's figures.
     expect(updated.players[0]).toMatchObject({ id: 'm-1', ability: 2.5 });
     expect(updated.players[0].added).toBeUndefined();
+  });
+
+  describe('typed without the accents', () => {
+    const typed = { ...ashworth, id: 'm-1', name: 'joao  muller', added: true };
+    const saveWith = (...players: Player[]): SaveFile => ({ ...emptySave(details), players });
+    const joao = (over: Partial<ImportedPlayer> = {}) =>
+      row({ name: 'João Müller', age: typed.age + 1, positions: typed.positions, ...over });
+
+    it("is the export's player, and takes FM's name", () => {
+      const preview = planImport([joao()], saveWith(typed));
+      expect(preview.players.map((p) => [p.id, p.name])).toEqual([['m-1', 'João Müller']]);
+      expect([preview.arriving, preview.addedKept]).toEqual([[], []]);
+      expect(preview.staying[0].changes[0]).toEqual({
+        label: 'Name',
+        from: 'joao  muller',
+        to: 'João Müller',
+      });
+      // The next import goes by FM's name.
+      const next = planImport([joao()], { ...saveWith(), players: preview.players });
+      expect(next.staying.map((s) => s.player.id)).toEqual(['m-1']);
+    });
+
+    it('stays apart from someone of another age or position', () => {
+      for (const over of [{ age: ashworth.age + 9 }, { positions: { ST: 4 } }] as const) {
+        const preview = planImport([joao(over)], saveWith(typed));
+        expect(preview.addedKept.map((p) => p.id)).toEqual(['m-1']);
+        expect(preview.arriving.length).toBe(1);
+      }
+    });
+
+    it("leaves FM's own players, and exact matches, alone", () => {
+      const { added, ...own } = typed;
+      expect(added).toBe(true);
+      expect(planImport([joao()], saveWith(own)).leaving.map((p) => p.id)).toEqual(['m-1']);
+      const exact = { ...typed, id: 'm-2', name: 'João Müller' };
+      const both = planImport([joao()], saveWith(typed, exact));
+      expect(both.staying.map((s) => s.player.id)).toEqual(['m-2']);
+      expect(both.addedKept.map((p) => p.id)).toEqual(['m-1']);
+    });
+
+    it('is not taken for the player who was removed, or for a row that could not be read', () => {
+      const removed = planImport([joao()], { ...saveWith(typed), removed: ['João Müller'] });
+      expect(removed.staying.map((s) => s.player.id)).toEqual(['m-1']);
+      expect(removed.removedSeen).toEqual([]);
+      const issue = { player: 'João Müller', message: '', skipped: true } as ImportIssue;
+      const unread = planImport([joao()], saveWith(typed), [issue]);
+      expect(unread.addedKept.map((p) => p.id)).toEqual(['m-1']);
+    });
   });
 
   it('fills an empty one, keeping its id and shortlist', () => {

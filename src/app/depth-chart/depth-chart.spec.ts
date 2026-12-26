@@ -176,6 +176,21 @@ describe('Depth chart position cards', () => {
       expect(store.plan().slots['mcl']).toContain('p11');
     });
 
+    it('covers another position at the tier that is picked', async () => {
+      const { el, fixture } = await select('p24');
+      store.move('p19', 'aml', null, 0);
+      await fixture.whenStable();
+      const [slot, tier] = el.querySelectorAll<HTMLSelectElement>('.move select');
+      slot.value = 'aml';
+      slot.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+      tier.value = '2';
+      tier.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+      el.querySelector<HTMLButtonElement>('.move .btn:not(.primary)')!.click();
+      expect(store.plan().slots['aml']).toEqual(['p20', '', 'p24']);
+    });
+
     it('changes the tier in one position without touching the other', async () => {
       store.addTo('p21', 'aml');
       store.addTo('p21', 'amr');
@@ -238,6 +253,20 @@ describe('Depth chart position cards', () => {
     expect(row.querySelector('.dl-state')!.textContent).toBe('Gone');
   });
 
+  it('leaves players out on loan out of how deep a position is, until they are back', async () => {
+    const id = store.plan().slots['st'][1];
+    const players = store
+      .save()
+      .players.map((p) => (p.id === id ? { ...p, transferStatus: 'loaned-out' as const } : p));
+    store.move('p21', 'st', 'st', 0);
+    const depth = (el: HTMLElement) => card(el, 'ST').querySelector('.depth')!.textContent!.trim();
+    const { el, fixture } = await open();
+    expect(depth(el)).toBe('3 deep · 2 in 28/29');
+    store.save.set({ ...store.save(), players });
+    await fixture.whenStable();
+    expect(depth(el)).toBe('2 deep · 2 in 28/29');
+  });
+
   describe('with players who have left hidden', () => {
     // D (CR) is Hallström, Brennan, Rossi; only Brennan is still there in 2027/28.
     beforeEach(() => store.move('p08', 'dcr', 'dcr', 1));
@@ -265,7 +294,9 @@ describe('Depth chart position cards', () => {
       expect(rows().length).toBe(3);
       expect(place.textContent).not.toMatch(/Hallström|Rossi/);
       // The flag still explains the empty place.
-      expect(el.querySelector('.flags')!.textContent).toContain('no backup after Hallström leaves');
+      const flags = el.querySelector('.flags')!.textContent;
+      expect(flags).toContain('D (CR) has no starter after Hallström leaves');
+      expect(flags).toContain('D (CR) has only one player');
       expect(el.querySelector('.chip.left, .dl-row.left, .row-btn.left')).toBeNull();
       store.setSeason(2026);
       await fixture.whenStable();
