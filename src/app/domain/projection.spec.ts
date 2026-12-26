@@ -82,6 +82,8 @@ describe('labels', () => {
     expect(formatDate('2048-11-30')).toBe('30 Nov 2048');
     expect(formatDate('2027-06-30', 'long')).toBe('30 June 2027');
     expect(formatStars(4)).toBe('4.0');
+    expect(formatStars(0)).toBe('–');
+    expect(formatStars(0, 3)).toBe('0.0–3.0');
     expect(formatStars(2, 3)).toBe('2.0–3.0');
     expect(formatStars(3, 3)).toBe('3.0');
   });
@@ -93,6 +95,7 @@ describe('names', () => {
   it('uses the last word as the surname', () => {
     expect(surname(named('Tom Ashworth'))).toBe('Ashworth');
     expect(shortName(named('Tom Ashworth'))).toBe('T. Ashworth');
+    expect(shortName(named('𠮷野 Sato'))).toBe('𠮷. Sato');
   });
 
   it('keeps particles with the surname', () => {

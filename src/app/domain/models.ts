@@ -278,5 +278,6 @@ export function formatMonthYear(iso: string): string {
 
 /** Stars as FM prints them: "4.0", or "2.0–3.0" for a range. */
 export function formatStars(min: number, max?: number): string {
+  if (!min && !max) return '–';
   return max !== undefined && max !== min ? `${min.toFixed(1)}–${max.toFixed(1)}` : min.toFixed(1);
 }

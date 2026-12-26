@@ -630,7 +630,8 @@ export class PlanStore {
 
   /** The tier the next player added to a position gets: the first open one, else the last. */
   nextTier(slotId: string): number {
-    return Math.min(firstOpen(this.plan().slots[slotId] ?? []), this.tiers() - 1);
+    const list = this.plan().slots[slotId] ?? [];
+    return Math.min(firstOpen(list), Math.max(this.tiers(), list.length) - 1);
   }
 
   /** Opens the add sheet for a position, or for one of its open tiers. */
@@ -648,7 +649,11 @@ export class PlanStore {
   addCover(playerId: string, to: string): void {
     const list = this.plan().slots[to] ?? [];
     const player = this.byId().get(playerId);
-    if (!player || list.includes(playerId)) return;
+    if (!player) return;
+    if (list.includes(playerId)) {
+      this.say(`${this.nameOf(player)} already plays ${this.slotLabel(to)}. Pick another position to cover`);
+      return;
+    }
     const tier = firstOpen(list);
     if (tier >= this.tiers()) {
       const hidden = list.map((id) => this.byId().get(id)!).filter((p) => p && this.hides(p));

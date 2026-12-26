@@ -1889,6 +1889,10 @@ input {
   color: var(--amber-text);
 }
 
+.notice {
+  overflow-wrap: anywhere;
+}
+
 /* Just said: held at the foot of the screen, so Undo is in view wherever the change was made. */
 .notice.fresh {
   position: sticky;
@@ -2734,7 +2738,7 @@ input {
 .import-target .segmented label > span {
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 28ch;
+  max-width: min(28ch, 100%);
 }
 
 .import-band.named {
@@ -2914,6 +2918,11 @@ app-manual-start {
   font: 600 19px/1.15 var(--cond);
   letter-spacing: 0.01em;
   overflow-wrap: anywhere;
+}
+
+.save-row-text .open-tag {
+  flex: none;
+  white-space: nowrap;
 }
 
 .save-row-text small {
@@ -3527,6 +3536,28 @@ dialog.confirm::backdrop {
     bottom: calc(70px + env(safe-area-inset-bottom));
   }
 
+  /* The details cover the foot of the screen, so what just happened is said at the top. */
+  .page:has(app-player-detail) .notice.fresh {
+    position: fixed;
+    z-index: 11;
+    top: 12px;
+    bottom: auto;
+    left: 16px;
+    right: 16px;
+    width: auto;
+  }
+
+  .sq .c-edit .edited {
+    display: flex;
+    justify-content: center;
+    margin: 4px 0 -4px;
+    padding: 0 3px;
+  }
+
+  .sq .c-edit .edited .icon {
+    display: none;
+  }
+
   .dl-group .add-here {
     top: 0;
     right: 0;
@@ -4110,6 +4141,7 @@ dialog.editor::backdrop {
 }
 
 .sq-wrap {
+  container: squad / inline-size;
   min-width: 0;
   padding: 0 24px 32px;
   overflow-x: auto;
@@ -4527,9 +4559,73 @@ dialog.editor::backdrop {
     grid-column: 1 / -1;
   }
 
-  .sq .c-plan,
-  .sq .c-bar,
+}
+
+/* Edit and Remove stay in view: what the other columns say too goes first. The boards' letters are wider. */
+@container squad (max-width: 1200px) {
+  .sq .c-bar {
+    display: none;
+  }
+}
+
+@container squad (max-width: 1140px) {
+  .sq .c-run {
+    display: none;
+  }
+}
+
+@container squad (max-width: 910px) {
+  .sq .c-plan {
+    display: none;
+  }
+}
+
+@container squad (max-width: 790px) {
   .sq .role {
+    display: none;
+  }
+}
+
+@container squad (max-width: 690px) {
+  .sq .also,
+  .sq .nm small {
+    display: none;
+  }
+}
+
+@container squad (max-width: 625px) {
+  .sq .c-pot {
+    display: none;
+  }
+}
+
+@container squad (max-width: 1285px) {
+  [data-board] .sq .c-bar {
+    display: none;
+  }
+}
+
+@container squad (max-width: 1220px) {
+  [data-board] .sq .c-run {
+    display: none;
+  }
+}
+
+@container squad (max-width: 985px) {
+  [data-board] .sq .c-plan {
+    display: none;
+  }
+}
+
+@container squad (max-width: 850px) {
+  [data-board] .sq .role {
+    display: none;
+  }
+}
+
+@container squad (max-width: 730px) {
+  [data-board] .sq .also,
+  [data-board] .sq .nm small {
     display: none;
   }
 }
@@ -4742,9 +4838,8 @@ dialog.editor::backdrop {
 }
 
 .tl-nm {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .tl-nm .icon {

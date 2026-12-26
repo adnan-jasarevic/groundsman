@@ -114,6 +114,26 @@ describe('Saves & backup', () => {
     expect(await file!.text()).toContain('Marek Sild');
   });
 
+  it('says when one save was backed up, which is everything when it is the only one', async () => {
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x' }));
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    const { fixture, el } = await open('/saves');
+    const backUp = async () => {
+      [...el.querySelectorAll<HTMLButtonElement>('.save-row button')]
+        .find((b) => b.textContent!.trim().startsWith('Back up'))!
+        .click();
+      await fixture.whenStable();
+    };
+    await backUp();
+    expect(el.querySelector('.saves-notice')?.textContent).toContain('for Harrowgate Town');
+    expect(library.lastBackup()).toBeNull();
+    store.deleteSave(other.id);
+    await fixture.whenStable();
+    await backUp();
+    expect(library.lastBackup()).not.toBeNull();
+    vi.unstubAllGlobals();
+  });
+
   it('restores a backup next to the saves already here', async () => {
     const { fixture, el } = await open('/saves');
     const file = new File(

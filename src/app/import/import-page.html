@@ -13,7 +13,7 @@
               type="radio"
               name="import-target"
               [checked]="target() === 'update'"
-              (change)="setTarget('update')"
+              (change)="choose('update')"
             />
             <span>Update {{ cur.name }}</span>
           </label>
@@ -22,7 +22,7 @@
               type="radio"
               name="import-target"
               [checked]="target() === 'new'"
-              (change)="setTarget('new')"
+              (change)="choose('new')"
             />
             <span>New save</span>
           </label>

@@ -18,6 +18,7 @@ import {
   ContractState,
   contractState,
   isAgeing,
+  isLoanedOut,
   goneFrom,
   shortName,
 } from '../domain/projection';
@@ -265,8 +266,9 @@ export class TimelinePage {
     return this.store.seasons().map((season) => {
       const hidden = (p?: Player) => !!p && this.store.hides(p, season);
       const empties = tiered && players.some(hidden);
+      const onLoan = (p?: Player) => !!p && isLoanedOut(p, base, season);
       const shown = empties
-        ? ids.map((id) => (hidden(byId.get(id)) ? GAP : id))
+        ? ids.filter((id) => !onLoan(byId.get(id))).map((id) => (hidden(byId.get(id)) ? GAP : id))
         : activeTiers(ids, byId, base, season, style);
       const tiers = shown.map((id): Entry | null => {
         if (isGap(id)) return null;

@@ -276,6 +276,8 @@ export class DepthChart implements OnDestroy {
   protected hideTips(): void {
     this.tips.set(false);
     setItem(TIPS_KEY, 'read');
+    // The button is gone with the tips; Help has them too.
+    this.host.nativeElement.querySelector<HTMLElement>('.topbar .help-btn')?.focus({ preventScroll: true });
   }
 
   /** What letting go now would do to the position under the pointer. */

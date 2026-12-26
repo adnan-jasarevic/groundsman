@@ -115,7 +115,7 @@
       <section class="side-panel" aria-labelledby="backup-heading">
         <h2 id="backup-heading">Back up</h2>
         <p class="backup-age" [class.stale]="backupStale()">
-          <app-icon [name]="backupStale() ? 'clock' : 'check'" />{{ backupAge() }}
+          <app-icon [name]="library.lastBackup() && !backupStale() ? 'check' : 'clock'" />{{ backupAge() }}
         </p>
         <p>
           One file holds every save and its depth charts. Keep it somewhere safe, or restore it in

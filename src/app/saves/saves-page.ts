@@ -119,6 +119,9 @@ export class SavesPage {
     const entries = this.entryOf(s.id);
     if (!entries.length) return;
     downloadBackup(entries, s.name);
+    // With no other save this is a backup of everything.
+    if (this.library.saves().length === 1) this.library.markBackedUp();
+    this.status.set(`Backup file saved for ${s.name}`);
     if (this.deleting()?.id === s.id) this.backedUpFirst.set(true);
   }
 

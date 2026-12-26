@@ -92,6 +92,15 @@ describe('Player editor', () => {
     expect(store.editing()).toBe(first.id);
   });
 
+  it('closes when the browser goes back', async () => {
+    await edit(store.save().players[0].id);
+    expect(sheet().open).toBe(true);
+    await TestBed.inject(Router).navigateByUrl('/squad');
+    await fixture.whenStable();
+    expect(store.editing()).toBeNull();
+    expect(sheet().open).toBe(false);
+  });
+
   it('keeps what another tab changed about the player while the sheet was open', async () => {
     const [player] = store.save().players;
     const change = async (changes: Partial<Player>) => {

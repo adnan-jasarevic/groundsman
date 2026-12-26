@@ -176,6 +176,22 @@ describe('Depth chart position cards', () => {
       expect(store.plan().slots['mcl']).toContain('p11');
     });
 
+    it('changes the tier in one position without touching the other', async () => {
+      store.addTo('p21', 'aml');
+      store.addTo('p21', 'amr');
+      const { el, fixture } = await select('p21');
+      const [slot, tier] = el.querySelectorAll<HTMLSelectElement>('.move select');
+      slot.value = 'amr';
+      slot.dispatchEvent(new Event('change'));
+      tier.value = '0';
+      tier.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+      el.querySelector<HTMLButtonElement>('.move .btn.primary')!.click();
+      expect(store.plan().slots['amr'][0]).toBe('p21');
+      expect(store.plan().slots['aml']).toContain('p21');
+      expect(store.plan().slots['st']).toContain('p21');
+    });
+
     it('offers a tier there still is after the depth is lowered', async () => {
       const { el, fixture } = await select('p11');
       store.setTiers(5);

@@ -909,6 +909,62 @@ app-board-lines svg {
   }
 }
 
+/* A name on a board is never cut off either: letters get smaller, then very long names take two lines. */
+@media (min-width: 761px) {
+  [data-board] .pitch .tier .chip .name {
+    --marks: 0px;
+    container-type: inline-size;
+  }
+
+  [data-board] .pitch .tier .chip:not(.long) .name:has(.fam) {
+    --marks: 27px;
+  }
+
+  [data-board] .pitch .tier .chip .name:has(.ts) {
+    --marks: 17px;
+  }
+
+  [data-board] .pitch .tier .chip:not(.long) .name:has(.fam):has(.ts) {
+    --marks: 44px;
+  }
+
+  [data-board] .pitch .tier .chip[data-tier] .nm {
+    font-size: clamp(
+      var(--least, 12px),
+      (100cqi - var(--marks)) / (var(--len) * var(--letter, 0.42)),
+      var(--most, var(--name))
+    );
+  }
+
+  [data-board] .pitch .tier .chip[data-tier='starter'] .nm {
+    --letter: 0.68;
+    --least: 11px;
+    --most: var(--start);
+  }
+
+  [data-board] .pitch .tier .chip.long .fam {
+    display: none;
+  }
+
+  [data-board] .pitch .tier .chip.long .name {
+    align-items: center;
+  }
+
+  [data-board] .pitch .tier .chip.long .nm {
+    margin: 0;
+    padding: 0;
+    overflow-wrap: anywhere;
+    line-height: 0.95;
+    white-space: normal;
+  }
+
+  /* A mark beside the name takes that room from shorter ones too. */
+  [data-board] .pitch .tier .chip[data-tier='starter']:not(.long) .name:has(.ts) .nm {
+    padding-inline: 1px;
+    letter-spacing: -0.03em;
+  }
+}
+
 :root .pitch-wrap {
   container: board / inline-size;
 }
