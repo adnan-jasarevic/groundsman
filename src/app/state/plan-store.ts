@@ -7,7 +7,7 @@ import {
   linkedSignal,
   signal,
 } from '@angular/core';
-import { DEV_SAVE } from '../data/dev-save';
+import { FICTIONAL_SAVE } from '../../testing/fictional-save';
 import { BY_HAND, fmName, recordEdit } from '../domain/manual-edits';
 import { buildFormation, FORMATIONS, slotLabel } from '../domain/formations';
 import { firstLineup, isPlainSet, Lineup, LineupSet, newLineupId } from '../domain/lineups';
@@ -28,7 +28,17 @@ import {
   seasonFlags,
   shortName,
 } from '../domain/projection';
-import { firstOpen, fitTiers, isGap, playersOf, putAt, trimTiers, without } from '../domain/tiers';
+import {
+  firstOpen,
+  fitTiers,
+  isGap,
+  MAX_TIERS,
+  MIN_TIERS,
+  playersOf,
+  putAt,
+  trimTiers,
+  without,
+} from '../domain/tiers';
 import { BackupEntry, localDate } from './backup';
 import { allStored, getItem, padOpen, setItem } from './browser-storage';
 import { sameData } from './same-data';
@@ -36,8 +46,7 @@ import { SaveLibrary } from './save-library';
 import { readPlans, storedLibrary, StoredPlans } from './save-storage';
 import { ThemeStore } from './theme';
 
-export const MIN_TIERS = 2;
-export const MAX_TIERS = 5;
+export { MAX_TIERS, MIN_TIERS };
 export const DEFAULT_TIERS = 3;
 export const SEASONS_AHEAD = 3;
 /** How long a notice and its Undo stay in view, in ms. */
@@ -50,7 +59,7 @@ const NOTICE_FRESH = 12_000;
  */
 export const SAVE = new InjectionToken<SaveFile | null>('SAVE', {
   providedIn: 'root',
-  factory: () => inject(SaveLibrary).active() ?? (typeof ngDevMode === 'undefined' || ngDevMode ? DEV_SAVE : null),
+  factory: () => inject(SaveLibrary).active() ?? (typeof ngDevMode === 'undefined' || ngDevMode ? FICTIONAL_SAVE : null),
 });
 
 /** Stand-in while there's no squad, so the planner's views stay empty rather than missing. */
@@ -84,7 +93,7 @@ export class PlanStore {
   readonly season = signal(this.save().currentSeason);
 
   private readonly stored = readPlans(this.save().id);
-  readonly formationId = signal(this.stored?.formationId ?? FORMATIONS[0].id);
+  readonly formationId = signal(formationIn(this.save(), this.stored?.formationId));
   readonly tiers = signal(this.stored?.tiers ?? DEFAULT_TIERS);
   /** Every lineup the user has arranged, by lineup id: all formations, not just what's on screen. */
   private readonly plans = signal<Record<string, DepthPlan>>(this.stored?.plans ?? {});
@@ -234,6 +243,18 @@ export class PlanStore {
     if (!this.hasSave() || state.every((value, i) => value === this.written[i])) return;
     this.written = state;
     this.library.putPlans(this.save().id, this.storedPlans(), this.known);
+    // The site data was cleared while this tab was open: the squad has to come along again.
+    if (this.library.activeId() === this.save().id && !storedLibrary()) this.library.put(this.save());
+  }
+
+  /**
+   * Stores the open save again, over anything newer. For what the browser wouldn't
+   * store before: it exists in this tab only, and reading the save again would drop it.
+   */
+  storeAgain(): void {
+    if (!this.hasSave() || this.library.activeId() !== this.save().id) return;
+    this.library.put(this.save());
+    this.library.putPlans(this.save().id, this.storedPlans(), this.known);
   }
 
   /**
@@ -284,7 +305,7 @@ export class PlanStore {
       for (const id of lineupIds(this.lineupSets())) this.known.add(id);
     }
     if (!this.formations().some((f) => f.id === this.formationId())) {
-      this.formationId.set(plans?.formationId ?? FORMATIONS[0].id);
+      this.formationId.set(formationIn(this.save(), plans?.formationId));
     }
     this.written = this.planState();
     this.closeWhatIsGone();
@@ -725,6 +746,7 @@ export class PlanStore {
   /** Opens another save from this browser. */
   switchTo(id: string): void {
     if (id === this.save().id && this.hasSave()) return;
+    if (!allStored()) this.storeAgain();
     const entry = this.library.entry(id);
     if (!entry) return;
     this.library.setActive(id);
@@ -746,10 +768,11 @@ export class PlanStore {
   }
 
   rename(id: string, name: string): void {
-    const entry = this.library.entry(id);
+    // The open one from memory: storage may have refused its latest changes.
+    const stored = this.hasSave() && this.save().id === id ? this.save() : this.library.entry(id)?.save;
     const trimmed = name.trim();
-    if (!entry || !trimmed) return;
-    const save = { ...entry.save, name: trimmed };
+    if (!stored || !trimmed) return;
+    const save = { ...stored, name: trimmed };
     this.library.put(save);
     if (this.save().id !== id) return;
     this.save.set(save);
@@ -945,7 +968,7 @@ export class PlanStore {
     this.save.set(save ?? NO_SAVE);
     this.hasSave.set(save !== null);
     this.season.set((save ?? NO_SAVE).currentSeason);
-    this.formationId.set(stored?.formationId ?? FORMATIONS[0].id);
+    this.formationId.set(formationIn(this.save(), stored?.formationId));
     this.tiers.set(stored?.tiers ?? DEFAULT_TIERS);
     this.plans.set(stored?.plans ?? {});
     this.lineupSets.set(stored?.lineups ?? {});
@@ -984,6 +1007,12 @@ const COVER_KEY = 'groundsman.dragAddsCover';
 /** On unless the user has switched it off. */
 function readCoverMode(): boolean {
   return getItem(COVER_KEY) !== 'off';
+}
+
+/** A formation this save has: a stored id can be of one that was deleted since, also in another tab. */
+function formationIn(save: SaveFile, id: string | undefined): string {
+  const known = [...FORMATIONS, ...(save.formations ?? [])].some((f) => f.id === id);
+  return known ? id! : FORMATIONS[0].id;
 }
 
 function lineupIds(sets: Record<string, LineupSet>): Set<string> {

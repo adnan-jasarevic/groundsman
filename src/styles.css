@@ -208,6 +208,14 @@ input {
   white-space: nowrap;
 }
 
+.save .save-text strong {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .save-chevron {
   margin-left: auto;
   color: var(--chalk-3);
@@ -448,6 +456,23 @@ input {
 
 .rail-backup:hover {
   color: var(--chalk);
+}
+
+/* The backup reminder, where there's no room for the rail's foot. */
+.rail-due {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  font-size: 13px;
+  color: var(--chalk-2);
+  text-decoration: none;
+}
+
+.rail-due span {
+  color: var(--chalk);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* Storage refused a write: the rail says so until it works again. */
@@ -3073,6 +3098,11 @@ dialog.confirm::backdrop {
   padding: 22px 22px 18px;
 }
 
+.confirm h2,
+.confirm q {
+  overflow-wrap: anywhere;
+}
+
 .confirm h2 {
   font: 600 26px/1.05 var(--cond);
   overflow-wrap: anywhere;
@@ -3396,6 +3426,13 @@ dialog.confirm::backdrop {
 
   .soon-panel {
     display: grid;
+  }
+
+  .rail-due:not(.on) {
+    display: flex;
+    order: 4;
+    width: 100%;
+    min-height: 32px;
   }
 
   .rail .rail-foot.warn {

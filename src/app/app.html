@@ -43,6 +43,12 @@
           }
         </span>
       </div>
+      <!-- Shown where the rail has no foot to say it. -->
+      @if (library.backupDue() && !store.save().sample && !tutorial.playing()) {
+        <a class="rail-due" routerLink="/saves" routerLinkActive="on">
+          <app-icon name="clock" [size]="16" />{{ backupText() }}<span>Back up</span>
+        </a>
+      }
     }
   </nav>
   @for (n of [tutorial.redraws()]; track n) { <router-outlet /> }

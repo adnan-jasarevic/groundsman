@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import { RuleSet } from '../domain/models';
 import { isEdited, presetOf } from '../domain/registration';
+import { mergeRules } from './merge-rules';
 import { PlanStore } from '../state/plan-store';
 import { Icon } from '../ui/icon';
 
@@ -164,6 +165,8 @@ export class RegistrationSheet {
 
   protected readonly fields = FIELDS;
   protected readonly draft = signal<RuleSet[]>([]);
+  /** The rules as they were when the sheet opened. */
+  private opened: RuleSet[] = [];
   protected readonly tried = signal(false);
 
   protected readonly problems = computed(() =>
@@ -190,7 +193,8 @@ export class RegistrationSheet {
           if (dialog.open) dialog.close();
           return;
         }
-        this.draft.set(this.store.rules().map((r) => ({ ...r })));
+        this.opened = this.store.rules();
+        this.draft.set(this.opened.map((r) => ({ ...r })));
         this.tried.set(false);
         afterNextRender(
           () => {
@@ -274,7 +278,8 @@ export class RegistrationSheet {
       );
       return;
     }
-    this.store.setRules(this.draft().map((r) => ({ ...r, name: r.name.trim() })));
+    const edited = this.draft().map((r) => ({ ...r, name: r.name.trim() }));
+    this.store.setRules(mergeRules(this.opened, edited, this.store.rules()));
     this.open.set(false);
   }
 

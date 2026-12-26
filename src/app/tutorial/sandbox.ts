@@ -1,7 +1,7 @@
 import { ApplicationRef, inject, Injectable, OnDestroy } from '@angular/core';
 import { TIPS_KEY } from '../depth-chart/depth-chart';
 import { BackupEntry } from '../state/backup';
-import { closePad, getItem, openPad } from '../state/browser-storage';
+import { allStored, closePad, getItem, openPad } from '../state/browser-storage';
 import { PlanStore } from '../state/plan-store';
 import { SaveLibrary } from '../state/save-library';
 import { onlySave } from '../state/save-storage';
@@ -11,8 +11,10 @@ import { SAMPLE_PLANS, SAMPLE_SAVE } from './sample-squad';
 /** Where the user was, to put back afterwards. Their squad itself stays in the browser. */
 interface Before {
   id: string | null;
-  /** The open save when it isn't one from the list: the development squad. */
+  /** The open save when the browser doesn't have it as it is: the development squad, or with storage full. */
   unlisted: BackupEntry | null;
+  /** It has changes the browser wouldn't store. */
+  unstored: boolean;
   season: number;
   selected: string | null;
   trying: ReturnType<ThemeStore['trying']>;
@@ -41,7 +43,9 @@ export class Sandbox implements OnDestroy {
       const save = this.store.hasSave() ? this.store.save() : null;
       this.before = {
         id: save?.id ?? null,
-        unlisted: save && this.library.activeId() !== save.id ? this.store.entry() : null,
+        unlisted:
+          save && (!allStored() || this.library.activeId() !== save.id) ? this.store.entry() : null,
+        unstored: !allStored(),
         season: this.store.season(),
         selected: this.store.selectedId(),
         trying: this.themes.trying(),
@@ -64,6 +68,7 @@ export class Sandbox implements OnDestroy {
     for (const key of STORED_LOOK) delete this.look[key];
     closePad();
     this.store.reopen(before.id, before.unlisted);
+    if (before.unstored) this.store.storeAgain();
     if (before.id && this.store.save().id === before.id) {
       if (this.store.seasons().includes(before.season)) this.store.setSeason(before.season);
       if (this.store.byId().has(before.selected ?? '')) this.store.selectedId.set(before.selected);

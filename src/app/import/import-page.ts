@@ -78,6 +78,9 @@ export class ImportPage {
   /** The later season only corrects a wrong one. */
   protected readonly sameSeason = signal(false);
 
+  /** Set when the save being updated was deleted in another tab: its name. */
+  private readonly lost = signal('');
+
   protected readonly club = signal('');
   /** Typed by the user; until then the name follows the club. */
   protected readonly typedName = signal<string | null>(null);
@@ -169,6 +172,9 @@ export class ImportPage {
       const who = i.player ? `${i.player}, row ${i.row}` : `Row ${i.row}`;
       return `${who}: ${i.message}${i.skipped ? ' Not imported.' : ''}`;
     });
+    if (this.lost()) {
+      lines.unshift(`${this.lost()} was deleted in another tab, so this import starts a new save.`);
+    }
     if (loaded.guessed) {
       lines.unshift(
         "This file isn't saved as UTF-8, so some accented letters may be wrong. Check the names before you import.",
@@ -272,16 +278,22 @@ export class ImportPage {
       .queryParamMap.pipe(takeUntilDestroyed())
       .subscribe((params) => this.setTarget(params.get('as') === 'new' ? 'new' : 'update'));
     // Another save can be opened from the rail during a preview; its details and choices are its own.
-    let openId = this.current()?.id;
+    let before = this.current();
     effect(() => {
-      const id = this.current()?.id;
+      const now = this.current();
       untracked(() => {
-        const loaded = this.loaded();
-        if (id !== openId && loaded && !this.asNew()) {
-          this.forgetChoices();
+        const was = before;
+        before = now;
+        if (!was || was.id === now?.id || !this.loaded() || this.target() === 'new') return;
+        this.forgetChoices();
+        if (this.library.saves().some((s) => s.id === was.id)) {
           this.prefill();
+          return;
         }
-        openId = id;
+        // Deleted in another tab. The next save opened by itself, and nobody asked to replace that one.
+        this.target.set('new');
+        this.forgetSeason();
+        this.lost.set(was.name);
       });
     });
   }
@@ -345,6 +357,7 @@ export class ImportPage {
   }
 
   protected chooseAnother(): void {
+    this.lost.set('');
     this.loaded.set(null);
     this.error.set('');
     this.showAllProblems.set(false);
@@ -462,6 +475,8 @@ export class ImportPage {
       );
       return;
     }
+    // With nothing to update now, a save another tab adds later isn't the one to replace.
+    if (!this.current()) this.target.set('new');
     this.error.set('');
     this.pasteText.set('');
     this.pasteOpen.set(false);

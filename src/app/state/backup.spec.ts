@@ -93,6 +93,50 @@ describe('backup files', () => {
     expect(parseBackup(JSON.stringify(makeBackup([{ save, plans }])))[0].save).toEqual(save);
   });
 
+  it('leaves out what the screens could not show, and says so', () => {
+    const [first, ...rest] = mine.players;
+    const odd = {
+      ...first,
+      nationality: 7,
+      ability: 90,
+      positions: { ...first.positions, XX: 4, ST: 9 },
+      potentialMax: 'high',
+      squadStatus: { a: 1 },
+      transferStatus: 'gone',
+      askingPrice: 12,
+      fm: { positions: { YY: 1 }, ability: 'x', name: 'Al Bo', wrong: 1 },
+    };
+    const read = (save: unknown, own: unknown = plans) =>
+      parseBackup(JSON.stringify(makeBackup([{ save: save as never, plans: own as never }])))[0];
+
+    const { save, repaired } = read({ ...mine, players: [odd, ...rest] });
+    const player = save.players[0];
+    expect(repaired).toBe(true);
+    expect(player).toMatchObject({ name: first.name, nationality: '', ability: 5 });
+    expect(Object.keys(player.positions)).not.toContain('XX');
+    expect(player.positions.ST).toBeUndefined();
+    for (const key of ['potentialMax', 'squadStatus', 'transferStatus', 'askingPrice'])
+      expect(player).not.toHaveProperty(key);
+    expect(player.fm).toEqual({ positions: {}, name: 'Al Bo' });
+    expect(save.players.slice(1)).toEqual(rest);
+
+    const deep = read(mine, { ...plans, tiers: 1e9, plans: { '433': 5, '442': { slots: {} } } });
+    expect(deep).toMatchObject({ repaired: true, plans: { tiers: 5 } });
+    expect(deep.plans!.plans).toEqual({ '442': { slots: {} } });
+    expect(read(mine).repaired).toBeUndefined();
+  });
+
+  it('refuses ids every object already has, and squads too big to draw', () => {
+    const [first, ...rest] = mine.players;
+    for (const players of [
+      [{ ...first, id: 'constructor' }, ...rest],
+      Array.from({ length: 2001 }, (_, i) => ({ ...first, id: `p-${i}` })),
+    ]) {
+      const text = JSON.stringify(makeBackup([{ save: { ...mine, players }, plans }]));
+      expect(() => parseBackup(text)).toThrow('damaged');
+    }
+  });
+
   it('names a save that has none after its club', () => {
     const unnamed: Partial<typeof mine> = { ...mine };
     delete unnamed.name;

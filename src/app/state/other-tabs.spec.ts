@@ -90,6 +90,21 @@ describe('Another tab', () => {
     expect(store.season()).toBe(store.baseSeason() + 1);
   });
 
+  it('can delete the formation shown here, and changes here are still kept', () => {
+    const cells = ['st-2', 'am-0', 'am-2', 'am-4', 'dm-1', 'dm-3', 'd-0', 'd-1', 'd-3', 'd-4'];
+    store.saveFormation({ id: 'own', name: 'Own', cells });
+    store.setFormation('own');
+    TestBed.tick();
+    elsewhere('save.mine', { ...store.save(), formations: [] });
+    const shown = store.formation().id;
+    expect(store.formationId()).toBe(shown);
+    store.move('p24', null, store.formation().slots[0].id, 0);
+    TestBed.tick();
+    const plans = read<StoredPlans>('plans.mine');
+    expect(plans.formationId).toBe(shown);
+    expect(Object.values(plans.plans[shown].slots).flat()).toContain('p24');
+  });
+
   it('can add and delete lineups', () => {
     store.addLineup('Cup', 'copy');
     TestBed.tick();

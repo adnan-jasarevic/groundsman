@@ -631,6 +631,12 @@
   [data-board] .rail-foot:not(.warn) {
     display: none;
   }
+
+  [data-board] .rail-due:not(.on) {
+    display: flex;
+    order: 6;
+    flex-basis: 100%;
+  }
 }
 
 @media (min-width: 761px) and (max-width: 1180px) {
@@ -1262,11 +1268,11 @@
     padding: 8px 12px;
   }
 
-  :root .rail:has(.rail-foot.warn) {
+  :root .rail:has(.rail-foot.warn, .rail-due:not(.on)) {
     flex-wrap: wrap;
   }
 
-  :root .rail:has(.rail-foot.warn) .switcher {
+  :root .rail:has(.rail-foot.warn, .rail-due:not(.on)) .switcher {
     flex-basis: 130px;
   }
 
@@ -1301,6 +1307,7 @@
   }
 
   :root .save .save-text strong {
+    display: block;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

@@ -43,15 +43,40 @@ describe('saves in this browser', () => {
   });
 
   it('starts from the squad when the stored plans are damaged', () => {
-    const plans = [
-      '{}',
-      '{"formationId":"433","tiers":3,"plans":{"433":{}}}',
-      '{"formationId":"433","tiers":3,"plans":{"433":{"slots":{"st":5}}}}',
-    ];
-    for (const junk of plans) {
+    for (const junk of ['{}', '{"formationId":"433","tiers":3}', '{"tiers":3,"plans":{}}']) {
       localStorage.setItem('groundsman.plans.x', junk);
       expect(readPlans('x')).toBeNull();
     }
+  });
+
+  it('leaves out only the plan it cannot read', () => {
+    const good = { slots: { st: ['p24'] } };
+    for (const bad of [{}, { slots: { st: 5 } }, { slots: { st: [5] } }]) {
+      const stored = { formationId: '433', tiers: 3, plans: { '433': bad, '442': good } };
+      localStorage.setItem('groundsman.plans.x', JSON.stringify(stored));
+      expect(readPlans('x')?.plans).toEqual({ '442': good });
+    }
+  });
+
+  it('keeps the depth to what the planner can draw', () => {
+    for (const [tiers, read] of [
+      [1e9, 5],
+      [0, 2],
+      [-4, 2],
+      [3.4, 3],
+      [4, 4],
+    ]) {
+      localStorage.setItem(
+        'groundsman.plans.x',
+        JSON.stringify({ formationId: '433', tiers, plans: {} }),
+      );
+      expect(readPlans('x')?.tiers).toBe(read);
+    }
+  });
+
+  it('finds saves the list is missing for', () => {
+    localStorage.setItem('groundsman.save.good', JSON.stringify({ ...mine, id: 'good' }));
+    expect(readLibrary()).toMatchObject({ activeId: 'good', ids: ['good'] });
   });
 
   it('suggests a name from the club that no save uses yet', () => {
@@ -98,6 +123,26 @@ describe('saves in this browser', () => {
       store.rename(mine.id, 'Long game');
       store.undo()?.();
       expect(store.save().name).toBe('Long game');
+    });
+
+    it('opens on a formation there is when the stored one was deleted', () => {
+      const plans = { formationId: 'own-gone', tiers: 3, plans: {} };
+      library.add([{ save: other, plans }]);
+      store.switchTo(other.id);
+      expect(store.formationId()).toBe('4231w');
+      expect(store.formation().id).toBe('4231w');
+    });
+
+    it('can still be opened when the site data was cleared with the planner open', () => {
+      localStorage.clear();
+      store.savePlayer({ ...mine.players[0], id: 'new', name: 'Marek Sild' });
+      TestBed.tick();
+      expect(localStorage.getItem('groundsman.library')).toContain(mine.id);
+      localStorage.clear();
+      store.move('p24', null, 'st', 0);
+      TestBed.tick();
+      expect(readLibrary()).toMatchObject({ activeId: mine.id, ids: [mine.id] });
+      expect(readSave(mine.id)?.players.map((p) => p.id)).toContain('new');
     });
 
     it('opens the next save after deleting the open one, and none after the last', () => {
@@ -210,6 +255,19 @@ describe('saves the browser will not store', () => {
         localStorage.getItem('groundsman.save.other')!.length * 4,
       );
       expect(library.bytes()).toBeGreaterThanOrEqual(bytes - 200);
+      store.switchTo(mine.id);
+      expect(store.byId().has('new')).toBe(true);
+    });
+
+    it('keeps them when another tab stored something newer, whatever is done here', () => {
+      const newer = JSON.stringify({ ...mine, players: mine.players.slice(0, 5) });
+      setItem.call(localStorage, `groundsman.save.${mine.id}`, newer);
+      store.rename(mine.id, 'Long');
+      expect(store.byId().has('new')).toBe(true);
+      const newest = JSON.stringify({ ...mine, players: mine.players.slice(0, 4) });
+      setItem.call(localStorage, `groundsman.save.${mine.id}`, newest);
+      store.switchTo(other.id);
+      TestBed.tick();
       store.switchTo(mine.id);
       expect(store.byId().has('new')).toBe(true);
     });

@@ -51,8 +51,30 @@ describe('quotes in CSV exports', () => {
   });
 
   it('stays quick when every row has an open quote', () => {
-    const csv = 'Player,Age\n' + '"x"",20\n'.repeat(20_000);
-    expect(rows(csv).length).toBe(20_000);
+    const csv = 'Player,Age\n' + '"x"",20\n'.repeat(2000);
+    expect(rows(csv).length).toBe(2000);
+  });
+
+  it('turns away what is far too big for a squad view, before it can hang the page', () => {
+    const tooBig = [
+      'Player,Age\n' + 'Al Bo,20\n'.repeat(2001),
+      'Player' + ',Age'.repeat(200) + '\nAl Bo,20',
+      'Player,Age\n' + '"x,'.repeat(30_000) + '20',
+      'Player,Age\n' + 'x'.repeat(50_001),
+      '<table><tr><td>Player</td></tr></table>' + ' '.repeat(5_000_000),
+      '<table>' + '<div>'.repeat(5000) + '<tr><td>Player</td></tr></table>',
+    ];
+    for (const text of tooBig) {
+      const start = performance.now();
+      expect(() => readTable(text), text.slice(0, 40)).toThrow('too big');
+      expect(performance.now() - start).toBeLessThan(2000);
+    }
+  });
+
+  it('reads HTML that leaves out closing tags, however many rows it has', () => {
+    const row = '<tr><td>Al Bo<td>20<br>';
+    const html = `<table><tr><th>Player<th>Age${row.repeat(500)}</table>`;
+    expect(rows(html).length).toBe(500);
   });
 
   it('writes accents in one form, however the export stores them', () => {

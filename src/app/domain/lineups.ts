@@ -44,7 +44,7 @@ export function readSets(value: unknown): Record<string, LineupSet> {
   const sets: Record<string, LineupSet> = {};
   if (!isObject(value)) return sets;
   for (const [formationId, set] of Object.entries(value)) {
-    if (!isObject(set) || !Array.isArray(set['list'])) continue;
+    if (!isSafeId(formationId) || !isObject(set) || !Array.isArray(set['list'])) continue;
     const seen = new Set<string>();
     const list = (set['list'] as unknown[]).flatMap((entry) => {
       if (!isObject(entry)) return [];
@@ -70,20 +70,33 @@ export function readExtraPlans(
   if (!isObject(value)) return plans;
   for (const { list } of Object.values(sets)) {
     for (const { id } of list) {
-      if (isExtraLineup(id) && isPlan(value[id])) plans[id] = value[id];
+      const plan = isExtraLineup(id) ? readPlan(value[id]) : null;
+      if (plan) plans[id] = plan;
     }
   }
   return plans;
 }
 
-export function isPlan(value: unknown): value is DepthPlan {
-  return (
-    isObject(value) &&
-    isObject(value['slots']) &&
-    Object.values(value['slots']).every(
-      (ids) => Array.isArray(ids) && ids.every((id) => typeof id === 'string'),
-    )
-  );
+/** Far more than any position holds, so only a tampered plan is cut. */
+const MOST_IN_SLOT = 50;
+
+/** A plan as the planner can use it, or null when it can't be read. */
+export function readPlan(value: unknown): DepthPlan | null {
+  if (!isObject(value) || !isObject(value['slots'])) return null;
+  const slots = Object.entries(value['slots']).filter(([id]) => isSafeId(id));
+  if (!slots.every(([, ids]) => Array.isArray(ids) && ids.every((id) => typeof id === 'string')))
+    return null;
+  return {
+    ...(value as unknown as DepthPlan),
+    slots: Object.fromEntries(
+      (slots as [string, string[]][]).map(([id, ids]) => [id, ids.slice(0, MOST_IN_SLOT)]),
+    ),
+  };
+}
+
+/** False for names every object already has, such as "constructor": looking those up finds the wrong thing. */
+export function isSafeId(id: string): boolean {
+  return !(id in {});
 }
 
 export function isObject(value: unknown): value is Record<string, unknown> {

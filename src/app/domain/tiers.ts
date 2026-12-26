@@ -5,6 +5,9 @@
  */
 export const GAP = '';
 
+export const MIN_TIERS = 2;
+export const MAX_TIERS = 5;
+
 export function isGap(id: string | undefined): boolean {
   return id === undefined || id === GAP;
 }
