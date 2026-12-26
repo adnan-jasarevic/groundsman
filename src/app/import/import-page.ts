@@ -81,9 +81,6 @@ export class ImportPage {
   protected readonly club = signal('');
   /** Typed by the user; until then the name follows the club. */
   protected readonly typedName = signal<string | null>(null);
-  protected readonly style = signal<SeasonStyle>('split');
-  protected readonly season = signal<number | null>(null);
-
   /** The open save, which an import can update; a sample squad doesn't count. */
   protected readonly current = computed(() =>
     this.store.hasSave() && !this.store.save().sample ? this.store.save() : null,
@@ -95,6 +92,29 @@ export class ImportPage {
 
   /** The squad an import would replace, or none when it starts a new save. */
   private readonly existing = computed(() => (this.asNew() ? null : this.current()));
+
+  /** Set by the user; until then an update keeps the save's own and a new save takes the export's best guess. */
+  private readonly pickedStyle = signal<SeasonStyle | null>(null);
+  /** Typed by the user, null while the box holds no whole number. */
+  private readonly typedSeason = signal<number | null | undefined>(undefined);
+
+  protected readonly style = computed<SeasonStyle>(
+    () =>
+      this.pickedStyle() ??
+      this.existing()?.seasonStyle ??
+      guessSeasonStyle(this.loaded()?.result.players ?? []) ??
+      'split',
+  );
+  /** Only the user moves a save on to another season, so an update never guesses one. */
+  protected readonly season = computed<number | null>(() => {
+    const typed = this.typedSeason();
+    if (typed !== undefined) return typed;
+    return (
+      this.existing()?.currentSeason ??
+      guessCurrentSeason(this.loaded()?.result.players ?? [], this.style()) ??
+      new Date().getFullYear()
+    );
+  });
 
   protected readonly suggestedName = computed(() =>
     suggestName(
@@ -259,7 +279,7 @@ export class ImportPage {
         const loaded = this.loaded();
         if (id !== openId && loaded && !this.asNew()) {
           this.forgetChoices();
-          this.prefill(loaded.result);
+          this.prefill();
         }
         openId = id;
       });
@@ -345,6 +365,7 @@ export class ImportPage {
   }
 
   protected setTarget(target: 'update' | 'new'): void {
+    if (target !== this.target()) this.forgetSeason();
     this.target.set(target);
     const loaded = this.loaded();
     // The club box follows the choice: the open save's club for an update, blank for a new save.
@@ -354,17 +375,12 @@ export class ImportPage {
   }
 
   protected setStyle(style: SeasonStyle): void {
-    const players = this.loaded()?.result.players ?? [];
-    // Follow the guess across a style change unless the season was typed in.
-    if (this.season() === guessCurrentSeason(players, this.style())) {
-      this.season.set(guessCurrentSeason(players, style) ?? this.season());
-    }
-    this.style.set(style);
+    this.pickedStyle.set(style);
   }
 
   protected setSeason(event: Event): void {
     const value = (event.target as HTMLInputElement).valueAsNumber;
-    this.season.set(Number.isInteger(value) ? value : null);
+    this.typedSeason.set(Number.isInteger(value) ? value : null);
   }
 
   protected confirm(): void {
@@ -449,20 +465,21 @@ export class ImportPage {
     this.error.set('');
     this.pasteText.set('');
     this.pasteOpen.set(false);
-    this.prefill(result);
+    this.prefill();
     this.loaded.set({ result, fileName, guessed });
   }
 
-  /** The club and season boxes, from the save being updated and what the export suggests. */
-  private prefill(result: SquadImport): void {
-    const existing = this.existing();
-    const style = guessSeasonStyle(result.players) ?? existing?.seasonStyle ?? 'split';
-    this.club.set(existing?.club ?? this.club());
+  /** The details as the save being updated has them, or for a new save as the export suggests. */
+  private prefill(): void {
+    this.club.set(this.existing()?.club ?? this.club());
     this.typedName.set(null);
-    this.style.set(style);
-    this.season.set(
-      guessCurrentSeason(result.players, style) ?? existing?.currentSeason ?? new Date().getFullYear(),
-    );
+    this.forgetSeason();
+  }
+
+  private forgetSeason(): void {
+    this.pickedStyle.set(null);
+    this.typedSeason.set(undefined);
+    this.sameSeason.set(false);
   }
 
   private fail(message: string): void {

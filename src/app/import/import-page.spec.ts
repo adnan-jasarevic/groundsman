@@ -112,6 +112,99 @@ describe('Import from FM', () => {
       expect(chosen(el)).toBe('Update Alpha');
     });
 
+    describe('and the season they are in', () => {
+      const typed = {
+        ...FICTIONAL_SAVE.players[0],
+        id: 'm-1',
+        name: 'Typed In',
+        age: 20,
+        added: true,
+      };
+      const csv = (...ends: string[]) =>
+        [
+          'Player,Position,Age,Expires',
+          ...ends.map((end, i) => `Player ${'ABC'[i]},ST (C),2${i},${end}`),
+        ].join('\n');
+      const seasonBox = (el: HTMLElement) =>
+        el.querySelector<HTMLInputElement>('input[aria-describedby="season-hint"]')!;
+      const chosenStyle = (el: HTMLElement) =>
+        el.querySelector('.segmented:has([name=season-style]) .on')?.textContent;
+
+      async function preview(url: string, text: string) {
+        const page = await open(url);
+        page.el.querySelector<HTMLButtonElement>('.paste .text-btn')!.click();
+        await page.fixture.whenStable();
+        const box = page.el.querySelector('textarea')!;
+        box.value = text;
+        box.dispatchEvent(new Event('input'));
+        await page.fixture.whenStable();
+        page.el.querySelector<HTMLButtonElement>('.paste .btn')!.click();
+        await page.fixture.whenStable();
+        return page;
+      }
+
+      beforeEach(() => {
+        TestBed.inject(PlanStore).applyImport(
+          { ...save('s-a', 'Alpha'), currentSeason: 2030, seasonStyle: 'split', players: [typed] },
+          [],
+          false,
+        );
+      });
+
+      it('never changes it, whenever the contracts in the export end', async () => {
+        const store = TestBed.inject(PlanStore);
+        for (const ends of [
+          ['30/06/2033', '30/06/2034'],
+          ['30/06/2029', '30/06/2032'],
+          ['30/11/2031', '30/11/2032'],
+        ]) {
+          const { fixture, el } = await preview('/import', csv(...ends));
+          expect(seasonBox(el).value).toBe('2030');
+          expect(chosenStyle(el)).toContain('2030/31');
+          expect(el.querySelector('#same-season')).toBeNull();
+          el.querySelector<HTMLButtonElement>('.import-foot .btn.primary')!.click();
+          await fixture.whenStable();
+          expect(store.save()).toMatchObject({ currentSeason: 2030, seasonStyle: 'split' });
+          expect(store.byId().get('m-1')!.age).toBe(20);
+          fixture.destroy();
+        }
+      });
+
+      it('moves on when the user says so', async () => {
+        const { fixture, el } = await preview('/import', csv('30/06/2033'));
+        seasonBox(el).value = '2031';
+        seasonBox(el).dispatchEvent(new Event('input'));
+        await fixture.whenStable();
+        expect(el.querySelector('#same-season')).not.toBeNull();
+        el.querySelector<HTMLButtonElement>('.import-foot .btn.primary')!.click();
+        await fixture.whenStable();
+        const store = TestBed.inject(PlanStore);
+        expect(store.save().currentSeason).toBe(2031);
+        expect(store.byId().get('m-1')!.age).toBe(21);
+      });
+
+      it('guesses it for a new save only', async () => {
+        const { fixture, el } = await preview('/import?as=new', csv('30/11/2041'));
+        expect(seasonBox(el).value).toBe('2041');
+        expect(chosenStyle(el)).toContain('one year');
+        el.querySelector<HTMLInputElement>('.import-target input')!.dispatchEvent(
+          new Event('change'),
+        );
+        await fixture.whenStable();
+        expect(chosen(el)).toBe('Update Alpha');
+        expect(seasonBox(el).value).toBe('2030');
+        expect(chosenStyle(el)).toContain('2030/31');
+      });
+
+      it('follows a season started in the meantime', async () => {
+        const { fixture, el } = await preview('/import', csv('30/06/2033'));
+        const store = TestBed.inject(PlanStore);
+        store.startSeason({ ...store.save(), currentSeason: 2031 }, []);
+        await fixture.whenStable();
+        expect(seasonBox(el).value).toBe('2031');
+      });
+    });
+
     it("takes the other save's club when it is opened during a preview", async () => {
       const { fixture, el } = await open('/import');
       (el.querySelector('.paste .text-btn') as HTMLButtonElement).click();

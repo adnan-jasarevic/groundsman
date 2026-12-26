@@ -68,6 +68,29 @@ describe('Player editor', () => {
     await fixture.whenStable();
   });
 
+  it('changes a player whose age or stars an import or a new season left out of range', async () => {
+    const [first, second] = store.save().players;
+    store.save.set({
+      ...store.save(),
+      players: [
+        { ...first, age: 61 },
+        { ...second, age: 13, ability: 3.5, potential: 3, potentialMax: 4 },
+        ...store.save().players.slice(2),
+      ],
+    });
+    for (const { id } of [first, second]) {
+      await edit(id);
+      type('#ef-contract', '2055-06-30');
+      await save();
+      expect(store.editing()).toBeNull();
+      expect(store.byId().get(id)!.contractExpires).toBe('2055-06-30');
+    }
+    await edit(first.id);
+    type('#ef-age', '62');
+    await save();
+    expect(store.editing()).toBe(first.id);
+  });
+
   it('adds one target after another without closing the sheet', async () => {
     const before = store.shortlist().length;
     await edit('new-target');

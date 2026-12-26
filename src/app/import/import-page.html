@@ -84,7 +84,9 @@
         <span>Current season</span>
         <input type="number" inputmode="numeric" min="1900" max="2300" [value]="season()" (input)="setSeason($event)"
           aria-describedby="season-hint" />
-        <small id="season-hint">Taken from the earliest contract end. Check it matches your save.</small>
+        <small id="season-hint">{{ asNew()
+          ? 'Taken from the earliest contract end. Check it matches your save.'
+          : 'As in your save. Change it only when your game is in another season.' }}</small>
       </label>
     </section>
 

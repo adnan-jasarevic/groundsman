@@ -1,5 +1,6 @@
 import { FICTIONAL_SAVE } from '../../testing/fictional-save';
 import { CustomFormation, Player, SaveFile } from '../domain/models';
+import { nextSeason } from '../domain/new-season';
 import {
   buildSave,
   guessCurrentSeason,
@@ -72,18 +73,15 @@ describe('planImport', () => {
   });
 
   it('keeps the stored value when a cell could not be read', () => {
-    const issues = [
-      { row: 1, player: 'Tom Ashworth', column: 'contractExpires' as const, message: 'x', skipped: false },
-      { row: 1, player: 'Tom Ashworth', column: 'potential' as const, message: 'x', skipped: false },
-    ];
     const imported = row({
       name: 'Tom Ashworth',
       positions: { GK: 4 },
       ability: { min: 3.5, max: 3.5 },
       potential: undefined,
       contractExpires: undefined,
+      unread: ['contractExpires', 'potential'],
     });
-    const [stay] = planImport([imported], mine, issues).staying;
+    const [stay] = planImport([imported, row()], mine).staying;
     expect(stay.player.contractExpires).toBe(ashworth.contractExpires);
     expect(stay.player.potential).toBe(ashworth.potential);
     expect(stay.changes).toEqual([]);
@@ -220,16 +218,9 @@ describe('planImport with hand edits', () => {
   });
 
   it('keeps an edit when the export could not say', () => {
-    const unread = [
-      {
-        row: 1,
-        player: 'Tom Ashworth',
-        column: 'contractExpires' as const,
-        message: 'x',
-        skipped: false,
-      },
-    ];
-    const a = planImport([ashRow({ contractExpires: undefined })], withEdit, unread);
+    const other = row();
+    const unread = ashRow({ contractExpires: undefined, unread: ['contractExpires'] });
+    const a = planImport([unread, other], withEdit);
     const b = planImport([ashRow({ contractExpires: undefined })], withEdit);
     for (const preview of [a, b]) {
       expect(preview.edits).toEqual([]);
@@ -444,6 +435,34 @@ describe('names that need a closer look', () => {
     expect(back.staying.map((s) => s.player.id)).toEqual(['gk']);
     expect(back.arriving.map((p) => p.age)).toEqual([23]);
     expect(back.removed).toEqual([]);
+  });
+
+  it('still knows a player a new season made older than their birthday has', () => {
+    const { save: next } = nextSeason(save([keeper], ['Tiago']));
+    const preview = planImport([stRow(), gkRow({ age: keeper.age })], next);
+    expect(preview.staying.map((s) => s.player.id)).toEqual(['gk']);
+    expect(preview.leaving).toEqual([]);
+    expect(preview.removedSeen).toEqual([{ name: 'Tiago', back: false }]);
+  });
+
+  it("keeps one namesake's unreadable value without holding back the other's", () => {
+    const rows = [
+      stRow({ contractExpires: undefined, unread: ['contractExpires'] }),
+      gkRow({ contractExpires: '2055-06-30' }),
+    ];
+    const by = new Map(planImport(rows, save([striker, keeper])).players.map((p) => [p.id, p]));
+    expect(by.get('st')!.contractExpires).toBe(striker.contractExpires);
+    expect(by.get('gk')!.contractExpires).toBe('2055-06-30');
+  });
+
+  it('keeps the nation, and an edit to it, when the export leaves it blank', () => {
+    const edited = { ...keeper, nationality: 'POR', fm: { nationality: 'BRA' } };
+    const rows = [stRow({ nationality: undefined }), gkRow({ nationality: undefined }), row({ nationality: 'EST' })];
+    const by = new Map(
+      planImport(rows, save([{ ...striker, nationality: 'BRA' }, edited])).players.map((p) => [p.id, p]),
+    );
+    expect(by.get('st')!.nationality).toBe('BRA');
+    expect(by.get('gk')).toMatchObject({ nationality: 'POR', fm: { nationality: 'BRA' } });
   });
 
   it('matches a player removed and then typed in again', () => {

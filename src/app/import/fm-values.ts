@@ -75,10 +75,14 @@ function toStar(text: string): number | null {
   return n >= 0.5 && n <= 5 && Number.isInteger(n * 2) ? n : null;
 }
 
+/** The ages an export can hold and a player can be given by hand. */
+export const MIN_AGE = 10;
+export const MAX_AGE = 60;
+
 export function parseAge(value: string): number | null {
   if (!/^\d{1,2}$/.test(value.trim())) return null;
   const age = Number(value);
-  return age >= 10 && age <= 60 ? age : null;
+  return age >= MIN_AGE && age <= MAX_AGE ? age : null;
 }
 
 export type DateOrder = 'dmy' | 'mdy';
