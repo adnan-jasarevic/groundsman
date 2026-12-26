@@ -134,7 +134,7 @@ export function planImport(
   const skipped = new Set(
     issues.filter((i) => i.skipped && i.player).map((i) => nameKey(i.player!)),
   );
-  const matches = matchRows(imported, current, removedBefore, [...skipped]);
+  const matches = matchRows(imported, current, removedBefore, [...skipped], seasonsOn);
   const bringBack = new Set([...choices.bringBack].map(nameKey));
   const shortlist = new Map(targets.map((t) => [t.id, movedOn(t, years)]));
   const targetRows = matchTargets(

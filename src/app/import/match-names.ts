@@ -28,9 +28,10 @@ const MOST_NAMESAKES = 6;
 const NOT_THEM = 1000;
 
 /**
- * Finds the stored player for each export row by name. A name only one row and
- * one stored player have is a match whatever else changed. Between namesakes
- * the closest by age and positions go together, whatever order the rows are in.
+ * Finds the stored player for each export row by name. Between namesakes the
+ * closest by age and positions go together, whatever order the rows are in.
+ * Someone whose age or positions can't be the stored player's is a different
+ * person with their name, also when each side has only one.
  *
  * The save knows removed players by name only, so rows go to the players still
  * in the squad first, and each removal leaves out one of the rows left over.
@@ -45,23 +46,28 @@ export function matchRows(
   removed: string[],
   /** Names with a row that couldn't be read. */
   skipped: string[],
+  /** How many seasons later than the save the export is said to be. */
+  seasons = 0,
 ): RowMatches {
   const out: RowMatches = { stored: new Map(), removed: new Set() };
   const rowsBy = groupBy(rows, (r) => nameKey(r.name));
   const playersBy = groupBy(players, (p) => nameKey(fmName(p)));
   const removedBy = groupBy(removed, nameKey);
   const skippedKeys = new Set(skipped.map(nameKey));
+  const single = [...rowsBy].flatMap(([key, named]): [ImportedPlayer, Player][] => {
+    const stored = playersBy.get(key) ?? [];
+    return named.length === 1 && stored.length === 1 ? [[named[0], stored[0]]] : [];
+  });
+  const years = usualYears(single, seasons);
 
   for (const [key, named] of rowsBy) {
     const stored = playersBy.get(key) ?? [];
     const removals = removedBy.get(key)?.length ?? 0;
     // Someone else with this name isn't accounted for, so a row may be theirs.
     const others = removals > 0 || skippedKeys.has(key);
-    if (named.length === 1 && stored.length === 1 && !others) {
-      out.stored.set(named[0], stored[0]);
-      continue;
-    }
-    for (const [row, player] of closest(named, stored, others)) out.stored.set(row, player);
+    const fits = (r: ImportedPlayer, p: Player) =>
+      samePerson(r, p, years) && (!others || couldBe(r, p));
+    for (const [row, player] of closest(named, stored, fits)) out.stored.set(row, player);
   }
 
   const taken = new Set(out.stored.values());
@@ -113,14 +119,17 @@ export function looksLike(row: ImportedPlayer, target: Player): boolean {
 function closest(
   named: ImportedPlayer[],
   stored: Player[],
-  others: boolean,
+  fits: (row: ImportedPlayer, player: Player) => boolean,
 ): [ImportedPlayer, Player][] {
   if (named.length > MOST_NAMESAKES || stored.length > MOST_NAMESAKES) {
-    return stored.slice(0, named.length).map((p, i) => [named[i], p]);
+    return stored
+      .slice(0, named.length)
+      .map((p, i): [ImportedPlayer, Player] => [named[i], p])
+      .filter(([r, p]) => fits(r, p));
   }
   const rows = [...named].sort(inOrder);
   const costs = rows.map((r) =>
-    stored.map((p) => (others && !couldBe(r, p) ? NOT_THEM : distance(r, p))),
+    stored.map((p) => (fits(r, p) ? distance(r, p) : NOT_THEM)),
   );
   let best: { cost: number; picks: number[] } = { cost: Infinity, picks: [] };
   const spare = Math.max(0, rows.length - stored.length);
@@ -157,6 +166,33 @@ function distance(row: ImportedPlayer, p: Player): number {
     // FM's own player before one typed in by hand, who stays without a row too.
     (p.added ? 0.001 : 0)
   );
+}
+
+/** Birthdays and a season moved on by hand put someone this far off the rest of the squad at most. */
+const YEARS_OFF = 2;
+
+/**
+ * How much older the squad is in the export than in the save. The save's season
+ * may not have been moved on, and the export can be an older one, so the players
+ * themselves say. With few of them, the seasons between the two have a say too.
+ */
+function usualYears(pairs: [ImportedPlayer, Player][], seasons: number): number {
+  const years = pairs
+    .filter(([row, p]) => sharedPositions(row, p) > 0)
+    .map(([row, p]) => row.age - (fmValue(p, 'age') as number));
+  years.push(seasons);
+  years.sort((a, b) => a - b);
+  const low = years[Math.floor((years.length - 1) / 2)];
+  const high = years[Math.floor(years.length / 2)];
+  return Math.abs(low - seasons) <= Math.abs(high - seasons) ? low : high;
+}
+
+/** Whether a row can be the player with its name: a position in common, and as much older as the rest of the squad. */
+function samePerson(row: ImportedPlayer, p: Player, years: number): boolean {
+  const older = row.age - (fmValue(p, 'age') as number);
+  if (Math.abs(older - years) > YEARS_OFF) return false;
+  // Positions that couldn't be read say nothing.
+  return !!row.unread?.includes('position') || sharedPositions(row, p) > 0;
 }
 
 /**
