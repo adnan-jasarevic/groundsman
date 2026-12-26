@@ -11,6 +11,11 @@ export function nameKey(name: string): string {
   return name.normalize('NFC').replace(/"/g, '');
 }
 
+/** A name as people type it: accents, capitals and spacing don't count. */
+function looseKey(name: string): string {
+  return fold(nameKey(name)).replace(/\s+/g, ' ').trim();
+}
+
 export interface RowMatches {
   /** The stored player each row belongs to. Rows without one are new, or left out. */
   stored: Map<ImportedPlayer, Player>;
@@ -30,6 +35,9 @@ const NOT_THEM = 1000;
  * The save knows removed players by name only, so rows go to the players still
  * in the squad first, and each removal leaves out one of the rows left over.
  * If nothing tells those apart, the oldest is taken to be the removed one.
+ *
+ * A player typed in by hand may lack the accents, so one who looks like a row
+ * nobody else took is that player.
  */
 export function matchRows(
   rows: ImportedPlayer[],
@@ -54,10 +62,21 @@ export function matchRows(
       continue;
     }
     for (const [row, player] of closest(named, stored, others)) out.stored.set(row, player);
+  }
+
+  const taken = new Set(out.stored.values());
+  const unread = new Set(skipped.map(looseKey));
+  const typed = players.filter((p) => p.added && !taken.has(p) && !unread.has(looseKey(fmName(p))));
+  const left = rows.filter((r) => !out.stored.has(r));
+  for (const [row, player] of matchTargets(left, typed)) {
+    if (looksLike(row, player)) out.stored.set(row, player);
+  }
+
+  for (const [key, named] of rowsBy) {
     named
       .filter((r) => !out.stored.has(r))
       .sort((a, b) => b.age - a.age || inOrder(a, b))
-      .slice(0, removals)
+      .slice(0, removedBy.get(key)?.length ?? 0)
       .forEach((r) => out.removed.add(r));
   }
   return out;
@@ -71,10 +90,9 @@ export function matchTargets(
   rows: ImportedPlayer[],
   targets: Player[],
 ): Map<ImportedPlayer, Player> {
-  const loose = (name: string) => fold(nameKey(name)).replace(/\s+/g, ' ').trim();
-  const byName = groupBy(targets, (t) => loose(t.name));
+  const byName = groupBy(targets, (t) => looseKey(fmName(t)));
   const pairs = rows.flatMap((row) =>
-    (byName.get(loose(row.name)) ?? []).map((target) => ({ row, target, d: distance(row, target) })),
+    (byName.get(looseKey(row.name)) ?? []).map((target) => ({ row, target, d: distance(row, target) })),
   );
   const out = new Map<ImportedPlayer, Player>();
   const taken = new Set<Player>();

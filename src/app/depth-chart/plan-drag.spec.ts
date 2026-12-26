@@ -88,6 +88,7 @@ describe('placeAt', () => {
       }
     </div>
     <nav data-over-plan data-box="0,230,200,30"></nav>
+    <aside data-over-plan="sheet" data-box="0,0,200,400" [style.position]="sheet()"></aside>
   `,
 })
 class Board {
@@ -95,6 +96,7 @@ class Board {
   readonly drops: PlanDrop[] = [];
   readonly clicks = signal(0);
   readonly dock = signal(false);
+  readonly sheet = signal('static');
 }
 
 describe('PlanDrag', () => {
@@ -177,6 +179,24 @@ describe('PlanDrag', () => {
     fire(window, 'pointerup', 60, 245);
     await settle();
     expect(board.drops).toEqual([]);
+  });
+
+  it('drops nothing through the details while they are a sheet over the plan', async () => {
+    for (const [position, drops] of [
+      ['fixed', 0],
+      ['static', 1],
+    ] as const) {
+      board.sheet.set(position);
+      await fixture.whenStable();
+      fire(button(), 'pointerdown', 50, 10);
+      fire(window, 'pointermove', 60, 20);
+      await settle();
+      fire(window, 'pointermove', 60, 210);
+      await settle();
+      fire(window, 'pointerup', 60, 210);
+      await settle();
+      expect(board.drops.length).toBe(drops);
+    }
   });
 
   it('takes a finger below the bench dock for the dock', async () => {

@@ -66,7 +66,8 @@ const GHOST_MAX = 320;
  *
  * - `data-drag`: a player who can be picked up (the value is their id), with
  *   `data-from` naming the position they're in, if any
- * - `data-over-plan`, anywhere on the page: lies over the plan, so nothing is dropped through it
+ * - `data-over-plan`, anywhere on the page: lies over the plan, so nothing is dropped through it.
+ *   Given as "sheet", only while it is fixed over the page
  * - `data-drop`: somewhere to drop (a position id, or the bench), with
  *   `data-places` on the element whose children are its tiers
  * - `data-no-drag`: buttons inside a player's row that never start a drag
@@ -274,9 +275,12 @@ export class PlanDrag implements OnDestroy {
     const { scrollX, scrollY } = this.win;
     this.zones = [];
     this.pinned = [];
-    this.covers = [...this.doc.querySelectorAll('[data-over-plan]')].map((el) =>
-      toBox(el.getBoundingClientRect(), 0, 0),
-    );
+    this.covers = [...this.doc.querySelectorAll<HTMLElement>('[data-over-plan]')]
+      .filter(
+        (el) =>
+          el.dataset['overPlan'] !== 'sheet' || this.win.getComputedStyle(el).position === 'fixed',
+      )
+      .map((el) => toBox(el.getBoundingClientRect(), 0, 0));
     for (const el of this.host.querySelectorAll<HTMLElement>('[data-drop]')) {
       const fixed = 'pinned' in el.dataset;
       const box = toBox(el.getBoundingClientRect(), fixed ? 0 : scrollX, fixed ? 0 : scrollY);

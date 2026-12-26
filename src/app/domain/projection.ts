@@ -7,7 +7,7 @@ import {
   SeasonStyle,
 } from './models';
 import { slotLabel } from './formations';
-import { GAP, playersOf, without } from './tiers';
+import { GAP, playersOf, trimTiers, without } from './tiers';
 
 export const AGEING_FROM = 33;
 
@@ -162,6 +162,8 @@ export function seasonFlags(
   baseSeason: number,
   season: number,
   style: SeasonStyle,
+  /** Players not shown this season: their tier is open, and nobody moves up into it. */
+  hidden: (player: Player) => boolean = () => false,
 ): Flag[] {
   const flags: Flag[] = [];
   const counted = new Set<string>();
@@ -172,18 +174,28 @@ export function seasonFlags(
 
   for (const slot of formation.slots) {
     const ids = plan.slots[slot.id] ?? [];
-    const tiers = activeTiers(ids, byId, baseSeason, season, style);
+    const open = ids.map((id) => {
+      const p = byId.get(id);
+      return p && hidden(p) ? GAP : id;
+    });
+    const tiers = trimTiers(activeTiers(open, byId, baseSeason, season, style));
     const active = playersOf(tiers);
     const noStarter = tiers[0] === GAP;
     const label = slotLabel(formation, slot);
     if (noStarter) {
-      flags.push({ kind: 'no-starter', severity: 'critical', text: `${label} has no starter`, slotId: slot.id });
+      const first = byId.get(ids[0]);
+      const after = first && goneFrom(first, season, style, baseSeason) ? ` after ${surname(first)} leaves` : '';
+      flags.push({ kind: 'no-starter', severity: 'critical', text: `${label} has no starter${after}`, slotId: slot.id });
     }
     if (active.length === 0) {
       flags.push({ kind: 'empty', severity: 'critical', text: `${label} has nobody ${ids.length ? 'left ' : ''}to play there`, slotId: slot.id });
     } else if (active.length === 1) {
       // Name the leaver only in the season they go; later seasons just say the cover is missing.
-      const leaver = ids.map((id) => byId.get(id)).find((p) => p && goneFrom(p, season, style, baseSeason));
+      // An open first tier has already named its own.
+      const leaver = ids
+        .slice(noStarter ? 1 : 0)
+        .map((id) => byId.get(id))
+        .find((p) => p && goneFrom(p, season, style, baseSeason));
       // Under an open first tier, the one player left can be the backup.
       const lacks = noStarter ? 'only one player' : 'no backup';
       flags.push({

@@ -367,14 +367,23 @@ export class DepthChart implements OnDestroy {
     });
   });
 
-  /** "3 deep · 2 in 28/29": cover now and two seasons on (or the last planned season). */
+  /** "3 deep · 2 in 28/29": cover now and two seasons on (or the last planned season), without anyone out on loan. */
   protected readonly depth = computed(() => {
     const seasons = this.store.seasons();
     const now = seasons.indexOf(this.store.season());
     const later = Math.min(now + 2, seasons.length - 1);
     const laterText = this.shortSeason(seasons[later]);
+    const base = this.store.baseSeason();
     return new Map(
-      this.cover().map((row) => [row.id, { now: row.counts[now], later: row.counts[later], laterText }]),
+      this.orderedSlots().map((slot) => {
+        const deep = (i: number) =>
+          this.players(slot).filter(
+            (p) =>
+              contractState(p, seasons[i], this.store.seasonStyle(), base) !== 'left' &&
+              !isLoanedOut(p, base, seasons[i]),
+          ).length;
+        return [slot.id, { now: deep(now), later: deep(later), laterText }];
+      }),
     );
   });
 

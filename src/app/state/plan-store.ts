@@ -25,6 +25,7 @@ import {
   autoAssign,
   ContractState,
   contractState,
+  isLoanedOut,
   seasonFlags,
   shortName,
 } from '../domain/projection';
@@ -147,7 +148,12 @@ export class PlanStore {
   readonly plan = computed<DepthPlan>(() => {
     const existing = this.plans()[this.lineupId()];
     if (existing) return knownOnly(existing, this.byId());
-    return autoAssign(this.formation(), this.save().players, this.tiers());
+    const base = this.baseSeason();
+    const here = this.save().players.filter(
+      (p) =>
+        contractState(p, base, this.seasonStyle(), base) !== 'left' && !isLoanedOut(p, base, base),
+    );
+    return autoAssign(this.formation(), here, this.tiers());
   });
 
   /**
@@ -174,6 +180,7 @@ export class PlanStore {
       this.baseSeason(),
       this.season(),
       this.seasonStyle(),
+      (p) => this.hides(p),
     ),
   );
 
@@ -645,8 +652,11 @@ export class PlanStore {
     this.addingTier.set(null);
   }
 
-  /** Add a player as extra cover in another slot, keeping their current places. */
-  addCover(playerId: string, to: string): void {
+  /**
+   * Add a player as extra cover in another slot, keeping their current places. They
+   * take the tier asked for, or the first open one, but never push anyone out.
+   */
+  addCover(playerId: string, to: string, at?: number): void {
     const list = this.plan().slots[to] ?? [];
     const player = this.byId().get(playerId);
     if (!player) return;
@@ -661,7 +671,7 @@ export class PlanStore {
       this.say(`${this.slotLabel(to)} is full${counting}. Raise the depth or move someone out first`);
       return;
     }
-    this.move(playerId, null, to, tier, true);
+    this.move(playerId, null, to, at ?? tier, true);
   }
 
   resetPlan(): void {

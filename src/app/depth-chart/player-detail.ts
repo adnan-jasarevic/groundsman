@@ -109,7 +109,7 @@ import { AbilityBar } from '../ui/figures';
           <div class="move-row">
             <button type="submit" class="btn primary"><app-icon name="arrow" />Move here</button>
             @if (!p.target) {
-              <button type="button" class="btn" (click)="store.addCover(p.id, moveSlot())">Also cover</button>
+              <button type="button" class="btn" (click)="store.addCover(p.id, moveSlot(), moveTier())">Also cover</button>
             }
           </div>
         </form>
