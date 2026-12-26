@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { formatStars, Player } from '../domain/models';
 
-/** FM's star value as a figure: 3 → "3.0", 3.5 → "3.5". */
+/** FM's star value as a figure: 3 → "3.0", 3.5 → "3.5". No player has 0 stars: it's a rating nobody gave. */
 export function rating(value: number): string {
-  return value.toFixed(1);
+  return formatStars(value);
 }
 
 /** Potential as a figure, or a range when FM gives one ("3.5–4.0"). */

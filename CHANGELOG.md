@@ -2,6 +2,20 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0 were numbered afterwards from the project's history.
 
+## 0.9.6 - 2026-12-26
+
+- Names are no longer cut off on the board themes' pitch, on the cards with a shirt per player, or on the season timeline.
+- Edit and Remove on the Squad screen stay in view in narrower windows. On phones, marking a player as edited no longer squeezes the names.
+- Letting go of a player over the phone's tab bar or a board's tray no longer drops them on the position behind it. On phones, below the bench counts as the bench.
+- Move here keeps a player's other positions when you only change their tier in one. Also cover says so when they already play there.
+- On phones, messages and Undo show above a player's open details.
+- Adding to a position that is deeper than the depth you picked puts the player last, and Move here offers all its tiers.
+- With players who have left hidden, the season timeline no longer counts someone out on loan as cover.
+- A missing rating shows as a dash instead of 0.0.
+- The player sheet closes with the browser's Back, and Add save always starts a new save.
+- Backing up a single save says it worked, and counts as a full backup when it's your only save.
+- Registration rules ask for a whole number when one is missing, and a file dropped beside the import box no longer opens in place of the app.
+
 ## 0.9.5 - 2026-12-26
 
 - Changes made in one tab are no longer lost when another tab deletes the formation on screen, or changes the player or registration rules you have open.

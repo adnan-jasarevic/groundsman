@@ -52,7 +52,12 @@ interface Loaded {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon, RouterLink, HelpButton, ManualStart],
   templateUrl: './import-page.html',
-  host: { class: 'page' },
+  host: {
+    class: 'page',
+    // A file let go beside the box would open in place of the app.
+    '(window:dragover)': 'keepFile($event)',
+    '(window:drop)': 'keepFile($event)',
+  },
 })
 export class ImportPage {
   protected readonly store = inject(PlanStore);
@@ -340,6 +345,10 @@ export class ImportPage {
     if (file) void this.readFile(file);
   }
 
+  protected keepFile(event: DragEvent): void {
+    if (event.dataTransfer?.types.includes('Files')) event.preventDefault();
+  }
+
   protected onDragOver(event: DragEvent): void {
     event.preventDefault();
     this.dragOver.set(true);
@@ -375,6 +384,16 @@ export class ImportPage {
   protected cancel(): void {
     this.chooseAnother();
     if (this.store.hasSave()) void this.router.navigate(['/depth-chart']);
+  }
+
+  /** Keeps the address in step, so Add save in the menu works again after a change of mind. */
+  protected choose(target: 'update' | 'new'): void {
+    this.setTarget(target);
+    void this.router.navigate([], {
+      queryParams: { as: target === 'new' ? 'new' : null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   protected setTarget(target: 'update' | 'new'): void {

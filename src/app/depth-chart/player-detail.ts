@@ -194,7 +194,11 @@ export class PlayerDetail {
     return p ? this.store.slotsOf(p.id) : [];
   });
 
-  protected readonly tierOptions = computed(() => Array.from({ length: this.store.tiers() }, (_, i) => i));
+  /** A lineup arranged at a greater depth keeps its extra tiers. */
+  protected readonly tierOptions = computed(() => {
+    const filled = this.store.plan().slots[this.moveSlot()]?.length ?? 0;
+    return Array.from({ length: Math.max(this.store.tiers(), filled) }, (_, i) => i);
+  });
 
   protected tierLower = tierName;
 
@@ -222,7 +226,10 @@ export class PlayerDetail {
   protected moveTo(): void {
     const p = this.store.selected();
     if (!p) return;
-    const from = this.places()[0]?.slotId ?? null;
-    this.store.move(p.id, from, this.moveSlot(), this.moveTier());
+    const to = this.moveSlot();
+    const places = this.places();
+    // Another tier where they already play leaves their other places alone.
+    const from = (places.find((pl) => pl.slotId === to) ?? places[0])?.slotId ?? null;
+    this.store.move(p.id, from, to, this.moveTier());
   }
 }

@@ -307,6 +307,7 @@
 
   /* Very long names take two lines where even the smallest letters are too wide. */
   [data-shirts] .tier .chip.long .name {
+    flex-wrap: nowrap;
     align-items: center;
     height: auto;
     max-height: 28px;
@@ -387,12 +388,15 @@
       grid-template-columns: 35px auto auto minmax(0, 1fr);
     }
 
-    .tier .chip:not([data-tier='starter']) .name {
+    .tier .chip:not([data-tier='starter'], .long) .name {
       height: 19px;
+    }
+
+    .tier .chip:not([data-tier='starter']) .name {
       margin-right: 18px;
     }
 
-    .tier .chip:not([data-tier='starter']) .nm {
+    .tier .chip:not([data-tier='starter'], .long) .nm {
       line-height: 19px;
     }
 

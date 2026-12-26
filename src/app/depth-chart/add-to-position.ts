@@ -272,7 +272,7 @@ export class AddToPosition {
     const text = `Goes in as ${tierName(tier)}. ${moved && `${moved}. `}Anyone already in the plan keeps their other place too.`;
     const out = pushed && this.store.byId().get(pushed);
     return out
-      ? `All ${this.store.tiers()} tiers are taken, so ${this.store.nameOf(out)} drops out. ${text}`
+      ? `All ${ids.length} tiers are taken, so ${this.store.nameOf(out)} drops out. ${text}`
       : text;
   });
 

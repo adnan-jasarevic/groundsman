@@ -3,7 +3,7 @@ import { provideRouter, Router } from '@angular/router';
 import { FICTIONAL_SAVE } from '../../testing/fictional-save';
 import { App } from '../app';
 import { routes } from '../app.routes';
-import { SaveFile } from '../domain/models';
+import { Player, SaveFile } from '../domain/models';
 import { PlanStore, SAVE } from '../state/plan-store';
 import { ThemeStore } from '../state/theme';
 
@@ -108,6 +108,20 @@ describe('Season timeline', () => {
         l.querySelector('.tl-t')!.textContent!.trim(),
         l.querySelector('.tl-nm')!.textContent!.trim(),
       ]);
+
+    it('still leaves out who is on loan this season', async () => {
+      const store = TestBed.inject(PlanStore);
+      const change: Record<string, Partial<Player>> = {
+        p06: { transferStatus: 'loaned-out' },
+        p25: { contractExpires: '2026-06-30' },
+      };
+      const players = store.save().players.map((p) => ({ ...p, ...change[p.id] }));
+      store.save.set({ ...store.save(), players });
+      const { el } = await open();
+      const [now] = row(el, /^D \(CR\)$/).querySelectorAll('td');
+      expect(now.textContent).not.toContain('Hallström');
+      expect(now.getAttribute('data-thin')).toBe('no-cover');
+    });
 
     it('leaves their tier open without a name, and nobody moves up', async () => {
       const { el } = await open();
@@ -219,6 +233,24 @@ describe('Season timeline', () => {
       await fixture.whenStable();
       expect(el.querySelector<HTMLDialogElement>('dialog.rg-sheet')!.open).toBe(true);
       expect(el.querySelectorAll('.rg-card').length).toBe(2);
+    });
+
+    it('asks for a whole number where one is missing or broken', async () => {
+      const { fixture, el } = await open();
+      el.querySelector<HTMLButtonElement>('.rg-none .btn')!.click();
+      await fixture.whenStable();
+      const box = el.querySelector<HTMLInputElement>('[id^="rg-homegrownPlaces"]')!;
+      for (const [value, text] of [
+        ['', 'Use whole numbers'],
+        ['-1', 'Use whole numbers'],
+        ['90', "can't be more than the squad size"],
+      ]) {
+        box.value = value;
+        box.dispatchEvent(new Event('input'));
+        el.querySelector('.rg-sheet form')!.dispatchEvent(new Event('submit'));
+        await fixture.whenStable();
+        expect(el.querySelector('.rg-sum.ef-error')!.textContent).toContain(text);
+      }
     });
 
     it('checks each season, flags the ones that fail and opens the detail', async () => {

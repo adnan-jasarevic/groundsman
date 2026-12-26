@@ -83,13 +83,18 @@ describe('placeAt', () => {
           <div data-box="0,227,200,27">Open</div>
         </div>
       </div>
+      @if (dock()) {
+        <p data-drop="bench" data-pinned data-box="0,560,200,40">Bench</p>
+      }
     </div>
+    <nav data-over-plan data-box="0,230,200,30"></nav>
   `,
 })
 class Board {
   readonly drag = signal<PlanDragState | null>(null);
   readonly drops: PlanDrop[] = [];
   readonly clicks = signal(0);
+  readonly dock = signal(false);
 }
 
 describe('PlanDrag', () => {
@@ -150,16 +155,42 @@ describe('PlanDrag', () => {
     expect(board.drag()).toEqual({ id: 'p1', from: 'st', over: null });
     expect(ghost()).not.toBeNull();
     await settle();
-    fire(window, 'pointermove', 60, 240);
+    fire(window, 'pointermove', 60, 215);
     await settle();
-    expect(board.drag()!.over).toEqual({ zone: 'amc', index: 1 });
-    fire(window, 'pointerup', 60, 240, { altKey: true });
+    expect(board.drag()!.over).toEqual({ zone: 'amc', index: 0 });
+    fire(window, 'pointerup', 60, 215, { altKey: true });
     button().click();
     await settle();
-    expect(board.drops).toEqual([{ id: 'p1', from: 'st', to: 'amc', index: 1, altKey: true }]);
+    expect(board.drops).toEqual([{ id: 'p1', from: 'st', to: 'amc', index: 0, altKey: true }]);
     expect(board.clicks()).toBe(0);
     expect(board.drag()).toBeNull();
     expect(ghost()).toBeNull();
+  });
+
+  it('drops nothing through what lies over the plan', async () => {
+    fire(button(), 'pointerdown', 50, 10);
+    fire(window, 'pointermove', 60, 20);
+    await settle();
+    fire(window, 'pointermove', 60, 245);
+    await settle();
+    expect(board.drag()!.over).toBeNull();
+    fire(window, 'pointerup', 60, 245);
+    await settle();
+    expect(board.drops).toEqual([]);
+  });
+
+  it('takes a finger below the bench dock for the dock', async () => {
+    board.dock.set(true);
+    await fixture.whenStable();
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    fire(button(), 'pointerdown', 50, 10, { pointerType: 'touch' });
+    vi.advanceTimersByTime(600);
+    vi.useRealTimers();
+    await settle();
+    fire(window, 'pointermove', 60, window.innerHeight - 5, { pointerType: 'touch' });
+    await settle();
+    expect(board.drag()!.over).toEqual({ zone: 'bench', index: 0 });
+    fire(window, 'pointercancel', 60, 20, { pointerType: 'touch' });
   });
 
   it('puts the player back when let go outside, or on Escape', async () => {

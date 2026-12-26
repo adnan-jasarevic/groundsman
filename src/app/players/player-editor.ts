@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DOCUMENT,
   effect,
   ElementRef,
   inject,
@@ -12,6 +13,8 @@ import {
   viewChild,
   WritableSignal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationStart, Router } from '@angular/router';
 import { fieldValue, fmValue, formatValue, sameValue, withValue } from '../domain/manual-edits';
 import {
   Familiarity,
@@ -81,6 +84,7 @@ type Problem = 'name' | 'age' | 'positions' | 'potential' | 'contract';
 export class PlayerEditor {
   protected readonly store = inject(PlanStore);
   private readonly injector = inject(Injector);
+  private readonly doc = inject(DOCUMENT);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('sheet');
 
   protected readonly rows = PITCH_ROWS;
@@ -242,6 +246,12 @@ export class PlayerEditor {
   );
 
   constructor() {
+    // The browser's Back leaves the screen the sheet was opened on.
+    inject(Router)
+      .events.pipe(takeUntilDestroyed())
+      .subscribe((e) => {
+        if (e instanceof NavigationStart && this.store.editing() !== null) this.store.closeEditor();
+      });
     // Load the form whenever the sheet opens for someone, and open the dialog.
     effect(() => {
       const editing = this.store.editing();
@@ -418,6 +428,14 @@ export class PlayerEditor {
     if (!base) return;
     if (base.target) this.store.removeTarget(base.id);
     else this.store.removePlayer(base.id);
+    // Their details or row went too, so the focus goes to what happened, with its Undo.
+    afterNextRender(
+      () => {
+        if (this.doc.activeElement !== this.doc.body) return;
+        this.doc.querySelector<HTMLElement>('.notice')?.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
   }
 
   protected cancel(): void {

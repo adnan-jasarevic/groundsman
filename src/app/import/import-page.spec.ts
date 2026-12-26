@@ -112,6 +112,16 @@ describe('Import from FM', () => {
       expect(chosen(el)).toBe('Update Alpha');
     });
 
+    it('turns to a new save again after going back to the update by hand', async () => {
+      const { fixture, el } = await open('/import?as=new');
+      el.querySelector('.import-target input')!.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+      expect(chosen(el)).toBe('Update Alpha');
+      await router.navigateByUrl('/import?as=new');
+      await fixture.whenStable();
+      expect(chosen(el)).toBe('New save');
+    });
+
     describe('and the season they are in', () => {
       const typed = {
         ...FICTIONAL_SAVE.players[0],

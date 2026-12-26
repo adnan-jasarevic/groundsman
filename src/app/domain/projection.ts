@@ -287,5 +287,5 @@ export function shortName(player: Player): string {
   if (player.known) return player.known;
   const parts = nameParts(player);
   if (parts.length < 2) return player.name.trim();
-  return `${parts[0][0]}. ${parts.slice(surnameStart(parts)).join(' ')}`;
+  return `${[...parts[0]][0]}. ${parts.slice(surnameStart(parts)).join(' ')}`;
 }

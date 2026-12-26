@@ -66,6 +66,7 @@ const GHOST_MAX = 320;
  *
  * - `data-drag`: a player who can be picked up (the value is their id), with
  *   `data-from` naming the position they're in, if any
+ * - `data-over-plan`, anywhere on the page: lies over the plan, so nothing is dropped through it
  * - `data-drop`: somewhere to drop (a position id, or the bench), with
  *   `data-places` on the element whose children are its tiers
  * - `data-no-drag`: buttons inside a player's row that never start a drag
@@ -106,6 +107,8 @@ export class PlanDrag implements OnDestroy {
   private zones: Zone[] = [];
   /** Pinned to the window, in window coordinates. */
   private pinned: Zone[] = [];
+  /** What lies over the plan: a drop there isn't meant for the position underneath. */
+  private covers: Box[] = [];
   /** A drag that starts at the edge of the window doesn't scroll until the pointer has left it. */
   private resting = { top: false, bottom: false };
   private listeners = new AbortController();
@@ -271,10 +274,15 @@ export class PlanDrag implements OnDestroy {
     const { scrollX, scrollY } = this.win;
     this.zones = [];
     this.pinned = [];
+    this.covers = [...this.doc.querySelectorAll('[data-over-plan]')].map((el) =>
+      toBox(el.getBoundingClientRect(), 0, 0),
+    );
     for (const el of this.host.querySelectorAll<HTMLElement>('[data-drop]')) {
       const fixed = 'pinned' in el.dataset;
       const box = toBox(el.getBoundingClientRect(), fixed ? 0 : scrollX, fixed ? 0 : scrollY);
       if (box.right === box.left) continue;
+      // The finger is below the name it drags, so the dock reaches down to the edge of the screen.
+      if (fixed && this.touch) box.bottom = Math.max(box.bottom, this.win.innerHeight);
       const rows = el.querySelector('[data-places]')?.children ?? [];
       const places = [...rows].map((row) => toBox(row.getBoundingClientRect(), scrollX, scrollY));
       (fixed ? this.pinned : this.zones).push({ id: el.dataset['drop']!, box, places });
@@ -312,7 +320,9 @@ export class PlanDrag implements OnDestroy {
     const { x, y } = this.at;
     const over =
       placeAt(this.pinned, x, y, drag.over, 0) ??
-      placeAt(this.zones, x + this.win.scrollX, y + this.win.scrollY, drag.over);
+      (this.covers.some((c) => x >= c.left && x <= c.right && y >= c.top && y <= c.bottom)
+        ? null
+        : placeAt(this.zones, x + this.win.scrollX, y + this.win.scrollY, drag.over));
     if (over?.zone === drag.over?.zone && over?.index === drag.over?.index) return;
     this.drag.set({ ...drag, over });
   }

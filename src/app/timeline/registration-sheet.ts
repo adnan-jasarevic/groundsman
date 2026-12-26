@@ -223,10 +223,16 @@ export class RegistrationSheet {
 
   protected problemText(i: number): string {
     const p = this.problems()[i];
+    const rule = this.draft()[i];
+    const whole = FIELDS.every(
+      ({ key }) => Number.isInteger(rule[key]) && rule[key] >= 0 && rule[key] <= 99,
+    );
+    const numbers = 'Use whole numbers from 0 to 99, and a squad of at least 1.';
     if (p.has('name')) return 'Give this rule set a name.';
+    if (!whole) return numbers;
     if (p.has('homegrownPlaces')) return "Homegrown places can't be more than the squad size.";
     if (p.has('clubPlaces')) return "Club-trained places can't be more than the homegrown places.";
-    return 'Use whole numbers from 0 to 99, and a squad of at least 1.';
+    return numbers;
   }
 
   protected set<K extends keyof RuleSet>(i: number, key: K, value: RuleSet[K]): void {

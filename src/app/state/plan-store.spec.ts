@@ -18,6 +18,24 @@ describe('PlanStore', () => {
     store = TestBed.inject(PlanStore);
   });
 
+  it('adds below the last tier of a position that is deeper than the depth', () => {
+    store.setTiers(5);
+    for (const id of ['p01', 'p24', 'p25', 'p08', 'p10']) store.addTo(id, 'st');
+    const deep = store.plan().slots['st'].length;
+    expect(deep).toBe(5);
+    store.addLineup('Cup', 'copy');
+    store.setTiers(3);
+    store.openLineup(store.lineups()[0].id);
+    expect(store.plan().slots['st'].length).toBe(5);
+    expect(store.nextTier('st')).toBe(4);
+  });
+
+  it('says so when a player already plays where they are to cover', () => {
+    const id = store.plan().slots['st'][0];
+    store.addCover(id, 'st');
+    expect(store.notice()).toContain('already plays ST');
+  });
+
   it('pushes out a player who has left before anyone still at the club', () => {
     store.setSeason(2027);
     const slot = 'dcr';

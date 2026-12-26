@@ -289,7 +289,7 @@
   </div>
 
   @if (tray()) {
-    <footer class="tray">
+    <footer class="tray" data-over-plan>
       <ng-container [ngTemplateOutlet]="seasons" />
       <ng-container [ngTemplateOutlet]="said" />
       @if (view() === 'pitch') {

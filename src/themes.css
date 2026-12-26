@@ -1038,7 +1038,7 @@
   font-size: 13.5px;
 }
 
-@media (min-width: 761px) and (max-width: 1180px) {
+@media (min-width: 761px) and (max-width: 1340px) {
   /* Four seasons beside the menu, without scrolling sideways. */
   :root .tl-wrap {
     padding-inline: 12px;
@@ -1346,7 +1346,9 @@
     overflow-wrap: anywhere;
   }
 
+  /* Room for a surname, whatever the other columns hold. */
   :root .sq tbody th[scope='row'] {
+    min-width: 84px;
     padding-block: 3px;
   }
 
