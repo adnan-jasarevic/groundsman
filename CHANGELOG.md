@@ -2,6 +2,10 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0 were numbered afterwards from the project's history.
 
+## 0.9.8 - 2026-12-26
+
+- An import no longer mistakes a new signing for a player you had with the same name when their age or positions can't match.
+
 ## 0.9.7 - 2026-12-26
 
 - On tablets and small laptops, a player's details open as a sheet at the foot of the screen, as they do on phones.

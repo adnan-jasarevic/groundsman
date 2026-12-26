@@ -311,6 +311,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
         heading: 'Updating a save',
         points: [
           'Choose Update to refresh the save you have open, or New save to keep both.',
+          'Players are matched by name. If the age or positions can’t belong to the player you have, it’s someone new with the same name: they join, and yours leaves.',
           'Your edits stay. Where FM now says something different, pick whether to keep yours or take FM’s.',
           'Players you added stay even if the export leaves them out. Players you removed stay removed unless you bring them back.',
           'When the save moves on to a new season, players you added and shortlist targets get a year older, last season’s loans end, and players you added and marked as leaving go. The preview lists it all. If you’re only correcting the season, say so there and nobody changes.',
