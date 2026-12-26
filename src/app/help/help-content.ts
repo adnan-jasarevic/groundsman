@@ -291,7 +291,8 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
       {
         heading: 'Check before you import',
         points: [
-          'Give the save a name and check the club, how seasons run and the current season. The season is taken from the earliest contract end.',
+          'Give the save a name and check the club, how seasons run and the current season. For a new save, the season is taken from the earliest contract end.',
+          'Updating a save never changes its season by itself. If your game has moved on, change the season here, or press Start next season on the Squad screen first.',
           'The preview splits players into Arriving, Staying and Leaving, with what changed for each.',
           'Rows that could not be read are listed with the problem. Nothing is saved until you import.',
         ],
@@ -385,7 +386,7 @@ export const GUIDE_RULES: HelpTopic = {
       heading: 'Seasons',
       points: [
         'Plans run over the current season and the three after it.',
-        'An import moves a save on to a new season. Without a new export, press Start next season on the Squad screen.',
+        'A save moves on to a new season only when you say so: press Start next season on the Squad screen, or change the season when you import.',
         'Split seasons (2026/27) turn over at the end of July, so a contract ending 30 June 2027 lasts until the end of 2026/27. Seasons in one year turn over at the new year.',
       ],
     },

@@ -29,6 +29,7 @@ import {
   TRANSFER_STATUSES,
   TransferStatus,
 } from '../domain/models';
+import { MAX_AGE, MIN_AGE } from '../import/fm-values';
 import { PlanStore } from '../state/plan-store';
 import { Icon } from '../ui/icon';
 import { DATE_PROBLEM, readDate } from '../ui/date-field';
@@ -62,9 +63,6 @@ const SQUAD_STATUSES = [
   'Youngster',
   'Not Needed',
 ];
-
-const MIN_AGE = 14;
-const MAX_AGE = 50;
 
 type Problem = 'name' | 'age' | 'positions' | 'potential' | 'contract';
 
@@ -199,11 +197,15 @@ export class PlayerEditor {
   protected readonly problems = computed(() => {
     const out = new Set<Problem>();
     const p = this.draft();
+    // What an export or a new season left behind is no reason to refuse a change to something else.
+    const base = this.base();
+    const sameAge = p.age === base?.age;
+    const sameStars = p.ability === base?.ability && p.potential === base.potential;
     if (!p.name) out.add('name');
-    if (!Number.isInteger(p.age) || p.age < MIN_AGE || p.age > MAX_AGE || this.age().trim() === '')
-      out.add('age');
+    const ageFits = Number.isInteger(p.age) && p.age >= MIN_AGE && p.age <= MAX_AGE;
+    if (this.age().trim() === '' || (!ageFits && !sameAge)) out.add('age');
     if (!Object.keys(p.positions).length) out.add('positions');
-    if (p.potential < p.ability) out.add('potential');
+    if (p.potential < p.ability && !sameStars) out.add('potential');
     if (this.contractBad()) out.add('contract');
     return out;
   });

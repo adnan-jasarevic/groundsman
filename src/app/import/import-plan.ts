@@ -114,8 +114,8 @@ export interface ImportPreview {
  * Turns parsed export rows into the save's players. Re-imports match by name
  * (see match-names.ts): a matched player keeps their id, and so their places in
  * the depth chart. A gap in the export never costs data: a skipped row keeps
- * that player as they were, and an unreadable value, a blank rating or a missing
- * column keeps what's already stored.
+ * that player as they were, and an unreadable value, a blank rating or nation, or
+ * a missing column keeps what's already stored.
  *
  * When the save moves on to a later season, everyone the export says nothing
  * about gets older and last season's loans and departures are over.
@@ -136,11 +136,6 @@ export function planImport(
   );
   const matches = matchRows(imported, current, removedBefore, [...skipped]);
   const bringBack = new Set([...choices.bringBack].map(nameKey));
-  const unreadable = new Map<string, Set<ColumnKey>>();
-  for (const i of issues) {
-    if (i.skipped || !i.player || !i.column || i.row === 0) continue;
-    unreadable.set(i.player, (unreadable.get(i.player) ?? new Set()).add(i.column));
-  }
   const shortlist = new Map(targets.map((t) => [t.id, movedOn(t, years)]));
   const targetRows = matchTargets(
     imported.filter((row) => !matches.stored.has(row)),
@@ -182,9 +177,10 @@ export function planImport(
     const before = stored ? movedOn(stored, years) : same ? asSigned(target, row.name) : undefined;
     let player = toPlayer(row, before?.id ?? newId(row.name, usedIds), before);
     if (before) {
-      const unknown = new Set<ColumnKey>([...absent, ...(unreadable.get(row.name) ?? [])]);
+      const unknown = new Set<ColumnKey>([...absent, ...(row.unread ?? [])]);
       if (!row.ability) unknown.add('ability');
       if (!row.potential) unknown.add('potential');
+      if (!row.nationality) unknown.add('nationality');
       keepNatural(player, before);
       keepStored(player, before, unknown);
       if (before.fm) {

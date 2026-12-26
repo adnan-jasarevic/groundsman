@@ -38,6 +38,8 @@ export interface ImportedPlayer {
    * the export says there is none; absent when it doesn't say.
    */
   transferStatus?: TransferStatus | null;
+  /** Columns with a value in this row that couldn't be read. */
+  unread?: ColumnKey[];
 }
 
 export type ColumnKey =
@@ -196,7 +198,9 @@ export function parseSquad(input: string): SquadImport {
         message,
         skipped: true,
       });
-    const blankField = (column: ColumnKey, message: string) =>
+    const unread: ColumnKey[] = [];
+    const blankField = (column: ColumnKey, message: string) => {
+      unread.push(column);
       issues.push({
         row: rowNo,
         player: name,
@@ -205,6 +209,7 @@ export function parseSquad(input: string): SquadImport {
         message,
         skipped: false,
       });
+    };
 
     if (isBlank(name)) {
       skip('name', 'No player name.');
@@ -287,6 +292,7 @@ export function parseSquad(input: string): SquadImport {
       player.transferStatus = 'transfer-listed';
     }
 
+    if (unread.length) player.unread = unread;
     players.push(player);
   }
 

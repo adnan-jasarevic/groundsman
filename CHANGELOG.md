@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0 were numbered afterwards from the project's history.
 
+## 0.9.4 - 2026-12-26
+
+- Updating a save never changes its season or how its seasons run. Only you move a save on, with Start next season or the season box on the import screen, so nobody gets older or leaves by mistake.
+- After a new season, an update still knows a player who shares a name with someone you removed, even before their birthday.
+- When a value can't be read for one of two players with the same name, the other one is still updated.
+- A blank nation in an export keeps the one in your save.
+- Players aged 10 to 13 or 51 to 60 can be edited, and so can players whose potential is below their ability after an import.
+
 ## 0.9.3 - 2026-12-25
 
 - Start next season, on the Squad screen, moves a save on without a new export. Everyone gets a year older, last season's loans end and players marked as leaving go. It lists all of that before you confirm, and Undo takes it back. If you import later, nobody gets older twice.

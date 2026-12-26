@@ -141,9 +141,13 @@ function distance(row: ImportedPlayer, p: Player): number {
   );
 }
 
-/** Whether a row can be this player at all: a position in common, and no younger than FM had them. */
+/**
+ * Whether a row can be this player at all: a position in common, and no younger
+ * than FM had them. A new season makes everyone a year older at once, where FM
+ * waits for their birthday, so a year behind can still be them.
+ */
 function couldBe(row: ImportedPlayer, p: Player): boolean {
-  return sharedPositions(row, p) > 0 && (!!p.added || row.age >= (fmValue(p, 'age') as number));
+  return sharedPositions(row, p) > 0 && (!!p.added || row.age >= (fmValue(p, 'age') as number) - 1);
 }
 
 /** Share of their positions, taken together, that both have: 0 to 1. */
