@@ -9,5 +9,4 @@ export const COMING_SOON: readonly PlannedFeature[] = [
   { name: 'Shortlist import', detail: 'Bring the shortlist in from an FM export.' },
   { name: 'Roles and duties', detail: 'A role and duty for each place in a formation.' },
   { name: 'FM24 and FM26 import', detail: 'Squads from older versions of the game.' },
-  { name: 'Cloud sync', detail: 'An optional account to use your saves on several devices.' },
 ];

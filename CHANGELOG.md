@@ -2,6 +2,17 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0 were numbered afterwards from the project's history.
 
+## 0.10.0 - 2026-12-29
+
+You can now use the same saves on all your devices.
+
+- Sign in with Google on the Saves & backup screen, and your saves sync between your laptop, phone and other browsers. It's optional: everything still works without an account.
+- The first time you sign in, every save in that browser is added to your account. After that, new saves and changes sync by themselves.
+- You can carry on without a connection. Your changes sync when you're back online.
+- If you change the same save on two devices before they sync, both versions are kept, and one gets the device in its name.
+- Deleting a synced save asks whether to remove it from this device only or everywhere.
+- A new Privacy page, linked from the Guide, says what an account stores. You can delete your account on the Saves & backup screen.
+
 ## 0.9.8 - 2026-12-26
 
 - An import no longer mistakes a new signing for a player you had with the same name when their age or positions can't match.

@@ -66,6 +66,8 @@ export class SaveLibrary {
   readonly problem = signal<StorageProblem>(storageAvailable() ? null : 'unavailable');
   /** Bumped on every write so the size readout follows along. */
   private readonly writes = signal(0);
+  /** Goes up with everything stored from this tab. */
+  readonly changes = this.writes.asReadonly();
   readonly bytes = computed(() => (this.writes(), storageBytes()));
 
   /** The save to open on start: the last one used. */

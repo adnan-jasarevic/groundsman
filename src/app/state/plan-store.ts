@@ -264,11 +264,21 @@ export class PlanStore {
     this.library.putPlans(this.save().id, this.storedPlans(), this.known);
   }
 
+  /** Stores the latest change to the open save now, for whoever reads it from the browser next. */
+  flush(): void {
+    if (this.hasSave() && this.library.activeId() === this.save().id) this.storePlans();
+  }
+
+  /** Says something that happened to the saves by itself. */
+  announce(text: string): void {
+    this.say(text);
+  }
+
   /**
-   * Takes over what another tab has stored since. The formation, lineup and
-   * season on screen stay, as far as they still exist.
+   * Takes over what another tab, or the user's account, has stored since. The
+   * formation, lineup and season on screen stay, as far as they still exist.
    */
-  follow(): void {
+  follow(news = 'Up to date with your other tab'): void {
     // The tutorial's squad is this tab's alone. Neither cleared site data nor a full
     // browser is a reason to drop what is only here.
     if (padOpen() || !allStored() || !storedLibrary()) return;
@@ -288,7 +298,7 @@ export class PlanStore {
       this.say(`${name} was deleted in another tab`);
       return;
     }
-    if (this.takeOver(entry)) this.say('Up to date with your other tab');
+    if (this.takeOver(entry)) this.say(news);
   }
 
   private takeOver({ save, plans }: BackupEntry): boolean {

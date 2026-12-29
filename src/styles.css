@@ -3047,6 +3047,157 @@ app-manual-start {
   margin-top: 1px;
 }
 
+/* ---------- Account and syncing, beside the saves ---------- */
+
+.sync-panel h2:focus {
+  outline: none;
+}
+
+.sync-panel .sync-news {
+  color: var(--chalk);
+  overflow-wrap: anywhere;
+}
+
+.sync-panel .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--chalk);
+  text-decoration: none;
+}
+
+.sync-panel .sync-who,
+.sync-panel .sync-small {
+  font-size: 13px;
+  color: var(--chalk-3);
+}
+
+.sync-who span {
+  color: var(--chalk-2);
+  overflow-wrap: anywhere;
+}
+
+.sync-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-left: -4px;
+}
+
+.sync-away {
+  display: grid;
+  width: 100%;
+  border-top: 1px solid var(--line);
+}
+
+.sync-away li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.sync-away li > span {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sync-away strong {
+  font-weight: 500;
+}
+
+.sync-away small {
+  font-size: 13px;
+  color: var(--chalk-3);
+}
+
+.sync-away .text-btn {
+  flex: none;
+}
+
+.save-row-text .save-row-problem {
+  color: var(--amber-text);
+}
+
+.delete-from {
+  display: grid;
+  gap: 8px;
+  border: 0;
+}
+
+.delete-from label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.delete-from label:hover,
+.delete-from label.on {
+  border-color: var(--chalk-3);
+}
+
+.delete-from label.on {
+  background: var(--raise);
+}
+
+.delete-from input {
+  flex: none;
+  margin-top: 3px;
+  accent-color: var(--turf-b);
+}
+
+.delete-from label > span {
+  display: grid;
+  gap: 2px;
+}
+
+.delete-from strong {
+  font-weight: 600;
+}
+
+.delete-from small {
+  font-size: 13px;
+  color: var(--chalk-2);
+}
+
+/* The privacy page, in the guide's look. */
+app-privacy-page .topbar .btn {
+  color: var(--chalk);
+  text-decoration: none;
+}
+
+.privacy {
+  gap: 32px;
+  padding: 24px 24px 64px;
+}
+
+.privacy p,
+.privacy li {
+  color: var(--chalk-2);
+}
+
+.privacy .guide-topic > * + * {
+  margin-top: 8px;
+}
+
+.privacy ul {
+  display: grid;
+  gap: 6px;
+  padding-left: 20px;
+  list-style: disc;
+}
+
+.privacy .guide-topic a {
+  color: var(--chalk);
+}
+
 /* The planned features for phones, where the rail's list is hidden. */
 .soon-panel {
   display: none;

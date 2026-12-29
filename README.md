@@ -2,7 +2,7 @@
 
 A squad planner for long-running Football Manager saves. Bring your squad in from FM, line up first choice and cover for every position, and see which positions run short as contracts end over the next few seasons.
 
-**Try the beta: [groundsman.pages.dev](https://groundsman.pages.dev).** It's free, runs in the browser and needs no account.
+**Try the beta: [groundsman.pages.dev](https://groundsman.pages.dev).** It's free and runs in the browser. You don't need an account.
 
 ![The depth chart on a green pitch: a 4-2-3-1 with a shirt for each position and the starter, backup and third choice listed below it. Beside the pitch are the cover for each season, this season's flags, the shortlist and the bench.](docs/depth-chart-groundsman.webp)
 
@@ -16,6 +16,7 @@ Groundsman is an unofficial fan project. It is not affiliated with or endorsed b
 - **Registration.** Check each season's squad against Premier League or UEFA squad rules, including homegrown places, or set up your own.
 - **Squad.** Everyone in one table, with positions, age, contract, ability and potential. Add, edit or remove players by hand.
 - **Shortlist.** Type in the players you want to sign and see where each would rank in your depth chart.
+- **Sync.** Sign in with Google, if you like, to use the same saves on all your devices.
 - **Themes.** Shirts on a mown pitch, or one of three tactics boards with magnets.
 
 Ability and potential are shown as FM records them. Groundsman doesn't predict how players will develop or decline.
@@ -45,9 +46,11 @@ The Guide in the app explains every screen.
 
 ## Your data
 
-Everything stays in your browser's local storage. There are no accounts, and your squad is never uploaded. You can keep several saves side by side.
+Everything is stored in your browser's local storage, and nothing is uploaded unless you sign in. You can keep several saves side by side.
 
-Clearing the browser's site data deletes your saves, and Safari may do that by itself when you haven't opened Groundsman for a week. So make a backup file on the Saves & backup screen now and then. Restore that file to carry on in another browser or on another device.
+With an account, your saves are also stored online and kept the same on every device you sign in on. You can still work offline. If a save was changed on two devices at once, both versions are kept. The [privacy page](https://groundsman.pages.dev/guide/privacy) says what is stored and how to delete it.
+
+Clearing the browser's site data deletes your saves, and Safari may do that by itself when you haven't opened Groundsman for a week. So make a backup file on the Saves & backup screen now and then. You can restore that file in any browser.
 
 ## Status
 
@@ -55,7 +58,7 @@ Groundsman is in beta. [CHANGELOG.md](CHANGELOG.md) lists what changed in each v
 
 ## Development
 
-Built with Angular 22 and TypeScript. A small API for optional accounts is being built and isn't switched on yet. You need Node.js 22.22.3 or newer in the 22 line, 24.15 or newer in the 24 line, or 26 and up. CI uses Node 22.
+Built with Angular 22 and TypeScript. A small API on Cloudflare Pages Functions and D1 handles the optional accounts; without it, as on the dev server, the app runs without them. You need Node.js 22.22.3 or newer in the 22 line, 24.15 or newer in the 24 line, or 26 and up. CI uses Node 22.
 
 ```sh
 git clone https://github.com/adnan-jasarevic/groundsman.git
@@ -76,6 +79,7 @@ CI runs lint, tests and the build on every pull request. Cloudflare Pages builds
 | ------------------ | ------------------------------------------------------------------------------------------ |
 | `src/app/domain/`  | Planning rules: formations, tiers, seasons and contracts, registration, shortlist          |
 | `src/app/state/`   | The open save and its plans, local storage, backups, the theme                             |
+| `src/app/sync/`    | Signing in, and keeping saves the same on several devices                                  |
 | `src/app/import/`  | Reading FM exports, and the import screen                                                  |
 | `src/app/help/`    | All help texts, shown in the Help panel and the Guide                                      |
 | `src/app/ui/`      | Small shared pieces, such as icons                                                         |

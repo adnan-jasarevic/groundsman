@@ -93,7 +93,7 @@ async function me(
   if (!session) return json({ available: true, user: null });
   const renewed = await renew(db, request, session, now);
   return json(
-    { available: true, user: { email: session.email } },
+    { available: true, user: { id: session.userId, email: session.email } },
     200,
     renewed ? { 'Set-Cookie': renewed } : {},
   );

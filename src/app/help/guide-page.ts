@@ -52,7 +52,8 @@ import { TutorialList } from '../tutorial/tutorial-list';
           Interactive or SEGA.
           <span
             >Version {{ version }}
-            <a class="text-btn" routerLink="/guide/versions">Version history</a></span
+            <a class="text-btn" routerLink="/guide/versions">Version history</a>
+            <a class="text-btn" routerLink="/guide/privacy">Privacy</a></span
           >
         </p>
       </div>

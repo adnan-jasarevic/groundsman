@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { FakeAccount } from '../../testing/fake-account';
 import { FICTIONAL_SAVE } from '../../testing/fictional-save';
 import { FICTIONAL_HEADERS, FICTIONAL_ROWS, toFmText } from '../../testing/fm-exports';
 import { App } from '../app';
@@ -64,7 +65,7 @@ describe('Saves & backup', () => {
 
     (rows[1].querySelector('[data-action=delete]') as HTMLButtonElement).click();
     await fixture.whenStable();
-    const dialog = el.querySelector('dialog')!;
+    const dialog = el.querySelector('dialog[open]')!;
     expect(dialog.textContent).toContain('Delete Harrowgate 2nd go?');
     const confirm = dialog.querySelector('.btn.danger') as HTMLButtonElement;
     const box = dialog.querySelector('input') as HTMLInputElement;
@@ -93,6 +94,86 @@ describe('Saves & backup', () => {
     await fixture.whenStable();
     el.querySelector<HTMLButtonElement>('dialog .btn.danger')!.click();
     expect(library.saves().map((s) => s.name)).toEqual(['Harrowgate Town']);
+  });
+
+  describe('with an account', () => {
+    let account: FakeAccount;
+
+    beforeEach(() => {
+      account = new FakeAccount();
+      vi.stubGlobal('fetch', account.fetch);
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    async function openSynced() {
+      const { fixture, el } = await open('/saves?signin=done');
+      await vi.waitFor(() => expect(el.textContent).toContain('Up to date'));
+      return { fixture, el };
+    }
+
+    it('offers to sign in, unless the site has no accounts', async () => {
+      account.user = null;
+      const { el } = await open('/saves');
+      expect(el.querySelector('.google-btn')?.getAttribute('href')).toBe('/api/auth/google');
+      expect(account.calls).toEqual(['GET me']);
+    });
+
+    it('shows no trace of accounts on a site without them', async () => {
+      account.available = false;
+      account.user = null;
+      const { fixture, el } = await open('/saves');
+      await vi.waitFor(() => expect(el.querySelector('.sync-panel')).toBeNull());
+      await fixture.whenStable();
+      expect(el.querySelector('.google-btn')).toBeNull();
+    });
+
+    it('says when signing in failed, once', async () => {
+      account.user = null;
+      const { el } = await open('/saves?signin=failed');
+      expect(el.querySelector('.sync-panel [role=alert]')?.textContent).toContain('didn’t work');
+      expect(router.url).toBe('/saves');
+    });
+
+    it('takes a save off this device without asking for its name, and gets it back', async () => {
+      const { fixture, el } = await openSynced();
+      expect(account.names()).toEqual(['Harrowgate 2nd go', 'Harrowgate Town']);
+      el.querySelectorAll<HTMLButtonElement>('[data-action=delete]')[1].click();
+      await fixture.whenStable();
+      el.querySelector<HTMLButtonElement>('dialog[open] [type=submit]')!.click();
+      await vi.waitFor(() => expect(el.querySelector('.sync-away')).not.toBeNull());
+      expect(library.saves().map((s) => s.name)).toEqual(['Harrowgate Town']);
+      expect(account.names()).toEqual(['Harrowgate 2nd go', 'Harrowgate Town']);
+      el.querySelector<HTMLButtonElement>('.sync-away button')!.click();
+      await vi.waitFor(() => expect(library.saves()).toHaveLength(2));
+    });
+
+    it('deletes a save everywhere only once its name is typed', async () => {
+      const { fixture, el } = await openSynced();
+      el.querySelectorAll<HTMLButtonElement>('[data-action=delete]')[1].click();
+      await fixture.whenStable();
+      const dialog = el.querySelector('dialog[open]')!;
+      dialog
+        .querySelector<HTMLInputElement>('input[value=everywhere]')!
+        .dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+      const confirm = dialog.querySelector<HTMLButtonElement>('.btn.danger')!;
+      expect(confirm.disabled).toBe(true);
+      type(dialog.querySelector('input[type=text]')!, 'Harrowgate 2nd go');
+      await fixture.whenStable();
+      confirm.click();
+      await vi.waitFor(() => expect(account.names()).toEqual(['Harrowgate Town']));
+      expect(library.saves()).toHaveLength(1);
+    });
+
+    it('deletes the account and leaves the saves', async () => {
+      const { fixture, el } = await openSynced();
+      el.querySelector<HTMLButtonElement>('.sync-links .danger')!.click();
+      await fixture.whenStable();
+      el.querySelector<HTMLButtonElement>('dialog[open] .btn.danger')!.click();
+      await vi.waitFor(() => expect(el.querySelector('.google-btn')).not.toBeNull());
+      expect(account.rows.size).toBe(0);
+      expect(library.saves()).toHaveLength(2);
+    });
   });
 
   it('backs up the open save with changes the browser would not store', async () => {
