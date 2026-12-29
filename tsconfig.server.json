@@ -1,0 +1,18 @@
+/* The API in functions/ and server/, which runs on Cloudflare and not in the browser. */
+{
+  "compilerOptions": {
+    "strict": true,
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "target": "ES2022",
+    "module": "preserve",
+    "lib": ["ES2022", "WebWorker", "WebWorker.Iterable"],
+    "types": ["node"]
+  },
+  "include": ["functions/**/*.ts", "server/**/*.ts"]
+}
