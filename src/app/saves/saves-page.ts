@@ -22,21 +22,32 @@ import {
 } from '../state/backup';
 import { PlanStore } from '../state/plan-store';
 import { SaveLibrary, SaveSummary } from '../state/save-library';
+import { SaveProblem, Sync } from '../sync/sync';
+import { SyncPanel } from '../sync/sync-panel';
 import { COMING_SOON } from '../ui/coming-soon';
 import { Icon } from '../ui/icon';
 
 const MAX_BACKUP_BYTES = 20_000_000;
 
+const SYNC_PROBLEM: Record<SaveProblem, string> = {
+  'save-too-big': 'Not synced: this save is too big for an account.',
+  'account-full': 'Not synced: your account is full. Delete a save you no longer need everywhere.',
+  refused: 'Not synced: something in this save can’t be read. Back it up, then restore that file.',
+  newer: 'Not synced: a newer Groundsman changed it on another device. Reload the page.',
+  'browser-full': 'Not synced: this browser has no room for it.',
+};
+
 @Component({
   selector: 'app-saves-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, RouterLink, HelpButton],
+  imports: [Icon, RouterLink, HelpButton, SyncPanel],
   templateUrl: './saves-page.html',
   host: { class: 'page' },
 })
 export class SavesPage {
   protected readonly store = inject(PlanStore);
   protected readonly library = inject(SaveLibrary);
+  protected readonly sync = inject(Sync);
   protected readonly comingSoon = COMING_SOON;
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
@@ -47,6 +58,10 @@ export class SavesPage {
   protected readonly deleting = signal<SaveSummary | null>(null);
   protected readonly confirmText = signal('');
   protected readonly backedUpFirst = signal(false);
+  /** For a synced save: off this device only, or out of the account too. Null for one that isn't. */
+  protected readonly deleteFrom = signal<'here' | 'everywhere' | null>(null);
+  protected readonly removing = signal(false);
+  protected readonly deleteError = signal('');
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('deleteDialog');
 
   /** Outcome of the last restore or delete, read out politely. */
@@ -63,6 +78,8 @@ export class SavesPage {
 
   protected readonly canDelete = computed(() => {
     const save = this.deleting();
+    // It stays in the account, so there is nothing to guard.
+    if (save && this.deleteFrom() === 'here') return true;
     // Spaces show as one on screen, so that's what gets typed.
     const words = (text: string) => text.trim().replace(/\s+/g, ' ');
     return !!save && words(this.confirmText()) === words(save.name);
@@ -72,6 +89,11 @@ export class SavesPage {
     const club = s.name !== s.club ? `${s.club} · ` : '';
     const players = `${s.players} ${s.players === 1 ? 'player' : 'players'}`;
     return `${club}${s.game} · ${players} · data as of ${s.dataAsOf ? formatDate(s.dataAsOf) : 'unknown'}`;
+  }
+
+  protected syncProblem(s: SaveSummary): string {
+    const problem = this.sync.signedIn() && this.sync.saveProblems().get(s.id);
+    return problem ? SYNC_PROBLEM[problem] : '';
   }
 
   protected isOpen(s: SaveSummary): boolean {
@@ -166,15 +188,32 @@ export class SavesPage {
     this.deleting.set(s);
     this.confirmText.set('');
     this.backedUpFirst.set(false);
+    this.deleteFrom.set(this.sync.inAccount(s.id) ? 'here' : null);
+    this.deleteError.set('');
     // Open once the contents render, so focus lands in the name box.
     this.afterRender(() => this.dialog().nativeElement.showModal());
   }
 
-  protected confirmDelete(): void {
+  protected async confirmDelete(): Promise<void> {
     const save = this.deleting();
-    if (!save || !this.canDelete()) return;
-    this.store.deleteSave(save.id);
-    this.status.set(`Deleted ${save.name}`);
+    if (!save || !this.canDelete() || this.removing()) return;
+    if (this.deleteFrom() === 'here') {
+      this.deleteError.set('');
+      this.removing.set(true);
+      const removed = await this.sync.removeHere(save.id);
+      this.removing.set(false);
+      if (!removed) {
+        this.deleteError.set(
+          'Your latest changes to this save aren’t in your account yet, so removing it would lose them. Check your connection and try again.',
+        );
+        return;
+      }
+      this.status.set(`Removed ${save.name} from this device. It’s still in your account`);
+    } else {
+      if (this.sync.signedIn()) this.sync.removeEverywhere(save.id);
+      else this.store.deleteSave(save.id);
+      this.status.set(`Deleted ${save.name}`);
+    }
     this.dialog().nativeElement.close();
   }
 

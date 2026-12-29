@@ -40,7 +40,7 @@ export const SAVES: TutorialPart = {
       title: 'Back up',
       target: ['.side-panel[aria-labelledby="backup-heading"]'],
       text: [
-        'Your saves are only in this browser, and clearing its site data deletes them. So keep a backup.',
+        'Your saves are stored in this browser, and clearing its site data deletes them. So keep a backup.',
         'Back up everything puts all your saves and their lineups in one file.',
       ],
     },

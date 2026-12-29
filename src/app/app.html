@@ -37,9 +37,21 @@
     } @else if (store.hasSave()) {
       <div class="rail-foot">
         <app-icon name="device" />
-        <span>Saved in this browser<small>Data as of {{ importDate(store.save().dataAsOf) }}</small>
+        <span>
+          @if (!sync.on() || store.save().sample) {
+            Saved in this browser
+          } @else if (sync.problem()) {
+            Saved here, not synced yet
+          } @else {
+            Saved here and in your account
+          }
+          <small>Data as of {{ importDate(store.save().dataAsOf) }}</small>
           @if (!store.save().sample) {
-            <a routerLink="/saves" class="rail-backup">{{ backupText() }}</a>
+            @if (sync.problem() === 'signed-out') {
+              <a routerLink="/saves" class="rail-backup">Sign in again to sync</a>
+            } @else {
+              <a routerLink="/saves" class="rail-backup">{{ backupText() }}</a>
+            }
           }
         </span>
       </div>

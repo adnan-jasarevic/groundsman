@@ -99,7 +99,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
           'Until you change a formation’s lineup yourself, it follows the squad: players you add take the places they fit. After that, new players start on the bench.',
           'Rebuild starts the open lineup again from the squad: the most familiar players first, then the best. It leaves out players who are out on loan or whose contracts have ended.',
           'Drag a shortlist target onto a position to see where they would fit. A placed target counts as cover, so the flags show what signing them would fix.',
-          'There is no save button: every change is saved in this browser as you make it, for every lineup of every formation.',
+          'There is no save button: every change is saved in this browser as you make it, for every lineup of every formation. If you’re signed in, it goes to your account a few seconds later.',
           'Undo appears at the foot of the screen after each change, including Rebuild. It takes back the last one.',
         ],
       },
@@ -323,12 +323,12 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
   saves: {
     id: 'saves',
     title: 'Saves & backup',
-    lead: 'Keep several saves side by side, and back them up to a file.',
+    lead: 'Keep several saves side by side, use them on all your devices, and back them up to a file.',
     sections: [
       {
         heading: 'Where your data lives',
         text: [
-          'Everything stays in this browser. There are no accounts and nothing is uploaded. Clearing the browser’s site data deletes it, so keep a backup.',
+          'Everything is stored in this browser. Nothing is uploaded unless you sign in. Clearing the browser’s site data deletes it, so keep a backup or use an account.',
           'Browsers can delete it too. Safari may do so when you haven’t opened Groundsman for a week, and a private window forgets everything when you close it.',
           'You can have Groundsman open in several tabs. Each one picks up what you change in the others.',
         ],
@@ -340,6 +340,21 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
           'Back up everything writes one file with every save, its depth charts and all their lineups. Restore it in another browser to carry on there.',
           'Restoring adds the saves from the file. Nothing is replaced: a save that is already here comes in as a copy marked “(restored)”.',
           'Deleting a save asks you to type its name first. It cannot be undone, so download that save before you delete it if you might want it again.',
+        ],
+      },
+      {
+        heading: 'On several devices',
+        text: [
+          'Sign in with Google to have the same saves on your laptop, phone and other browsers. It’s optional, and nothing in Groundsman needs it.',
+        ],
+        points: [
+          'The first time you sign in, every save in this browser is added to your account. From then on, new saves and changes sync by themselves.',
+          'You can carry on without a connection. Your changes sync when you’re back online.',
+          'If you change the same save on two devices before they sync, both versions are kept. One gets the device in its name, such as “Harju Athletic (from iPhone)”. Keep working in the one you want and delete the other.',
+          'When you delete a synced save, you choose between only this device, where you can get it back later, and everywhere.',
+          'Signing out leaves the saves in this browser. Anyone else who signs in here adds them to their own account, so delete them first on a computer you share.',
+          'Syncing is not a backup: a mistake reaches your other devices too. Still keep a backup file now and then.',
+          'The formation on screen, the theme and the other settings stay each device’s own.',
         ],
       },
     ],

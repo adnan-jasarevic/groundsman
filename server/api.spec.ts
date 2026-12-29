@@ -125,7 +125,10 @@ describe('signing in', () => {
     const phone = new Browser();
     expect((await laptop.signIn('ann')).headers.get('Location')).toBe('/saves?signin=done');
     await phone.signIn('ann', { email: 'new@example.com' });
-    expect(await laptop.me()).toEqual({ available: true, user: { email: 'new@example.com' } });
+    expect(await laptop.me()).toEqual({
+      available: true,
+      user: { id: expect.any(String), email: 'new@example.com' },
+    });
     expect(db.sql.prepare('SELECT COUNT(*) AS n FROM users').get()).toEqual({ n: 1 });
   });
 

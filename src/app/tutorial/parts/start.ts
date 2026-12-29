@@ -49,13 +49,13 @@ export const START: TutorialPart = {
       target: ['.autosave'],
       text: [
         'There’s no save button. Every change you make to your own squad is kept in this browser straight away.',
-        'Nothing is uploaded, so back up to a file now and then, under Saves & backup.',
+        'Back up to a file now and then, or sign in to use your saves on other devices. Both are under Saves & backup.',
       ],
       on: {
         phone: {
           text: [
             'There’s no save button. Every change you make to your own squad is kept in this browser straight away.',
-            'Nothing is uploaded, so back up to a file now and then, under Data.',
+            'Back up to a file now and then, or sign in to use your saves on other devices. Both are under Data.',
           ],
         },
         unsaved: {

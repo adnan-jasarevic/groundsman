@@ -62,6 +62,11 @@ export const routes: Routes = [
     loadComponent: () => import('./whats-new/versions-page').then((m) => m.VersionsPage),
     title: 'Version history · Groundsman',
   },
+  {
+    path: 'guide/privacy',
+    loadComponent: () => import('./help/privacy-page').then((m) => m.PrivacyPage),
+    title: 'Privacy · Groundsman',
+  },
   // Straight there: the router doesn't follow one redirect with another.
   { path: '**', redirectTo: home },
 ];
