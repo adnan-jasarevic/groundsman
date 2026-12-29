@@ -55,7 +55,7 @@ Groundsman is in beta. [CHANGELOG.md](CHANGELOG.md) lists what changed in each v
 
 ## Development
 
-Built with Angular 22 and TypeScript, with no backend. You need Node.js 22.22.3 or newer in the 22 line, 24.15 or newer in the 24 line, or 26 and up. CI uses Node 22.
+Built with Angular 22 and TypeScript. A small API for optional accounts is being built and isn't switched on yet. You need Node.js 22.22.3 or newer in the 22 line, 24.15 or newer in the 24 line, or 26 and up. CI uses Node 22.
 
 ```sh
 git clone https://github.com/adnan-jasarevic/groundsman.git
@@ -63,6 +63,7 @@ cd groundsman
 npm ci
 npm start                  # dev server at http://localhost:4200
 npm test -- --watch=false  # unit tests (Vitest)
+npm run test:server        # types and tests for the API
 npm run lint               # ESLint with Angular rules
 npm run build              # production build in dist/groundsman/browser
 ```
@@ -81,6 +82,8 @@ CI runs lint, tests and the build on every pull request. Cloudflare Pages builds
 | Rest of `src/app/` | A folder for each other screen or editor, such as `depth-chart`, `timeline` and `settings` |
 | `src/*.css`        | Shared styles, the Groundsman look and the board themes                                    |
 | `src/testing/`     | A fictional squad and fictional FM exports for the tests and development builds            |
+| `server/`          | The API for accounts and synced saves, reached through `functions/`                        |
+| `migrations/`      | The API's database tables                                                                  |
 
 ### Sample squad
 
