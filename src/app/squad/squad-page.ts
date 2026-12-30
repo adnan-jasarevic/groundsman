@@ -7,6 +7,7 @@ import {
   PositionCode,
   TRANSFER_STATUS_LABEL,
   TRANSFER_STATUSES,
+  unratedLast,
 } from '../domain/models';
 import { ageAt, ContractState, contractState, isAgeing } from '../domain/projection';
 import { HelpButton } from '../help/help-button';
@@ -112,9 +113,7 @@ export class SquadPage {
         const players = this.grouped()
           .get(g.id)!
           .filter((p) => !q || fold(`${p.name} ${p.known ?? ''} ${p.nationality}`).includes(q));
-        players.sort(
-          (a, b) => (sort ? sort.dir * this.compare(a, b, sort.key) : 0) || this.byPlace(a, b),
-        );
+        players.sort((a, b) => (sort ? this.compare(a, b, sort) : 0) || this.byPlace(a, b));
         return { ...g, players, tally: this.tally(players) };
       })
       .filter((s) => s.players.length);
@@ -242,7 +241,13 @@ export class SquadPage {
     this.store.setSeason(season);
   }
 
-  private compare(a: Player, b: Player, key: SortKey): number {
+  /** Players without a rating go last in both directions. */
+  private compare(a: Player, b: Player, { key, dir }: { key: SortKey; dir: 1 | -1 }): number {
+    const rated = key === 'ability' || key === 'potential' ? unratedLast(a, b, key) : 0;
+    return rated || dir * this.ascending(a, b, key);
+  }
+
+  private ascending(a: Player, b: Player, key: SortKey): number {
     switch (key) {
       case 'name':
         return a.name.localeCompare(b.name);

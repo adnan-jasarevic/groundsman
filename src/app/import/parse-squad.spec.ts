@@ -1,6 +1,10 @@
 import {
   FICTIONAL_HEADERS,
   FICTIONAL_ROWS,
+  FM24_HEADERS,
+  FM24_ROWS,
+  FM26_HEADERS,
+  FM26_ROWS,
   toFmCsv,
   toFmHtml,
   toFmText,
@@ -262,5 +266,193 @@ describe('parseSquad', () => {
       'Inf,Player,Position,Age\nLst,Ari Example,ST,24\nWnt,Bo Example,ST,22\n',
     );
     expect(inf.players.map((p) => p.transferStatus)).toEqual(['transfer-listed', undefined]);
+  });
+});
+
+/** The view without some columns, given by their place. */
+const without = (headers: string[], rows: string[][], ...at: number[]) => {
+  const keep = (cells: string[]) => cells.filter((_, i) => !at.includes(i));
+  return { headers: keep(headers), rows: rows.map(keep) };
+};
+
+describe('parseSquad with FM24 exports', () => {
+  const expected = [
+    {
+      name: 'Oskar Brannvik',
+      age: 29,
+      positions: { GK: 4 },
+      nationality: 'NOR',
+      contractExpires: '2026-06-30',
+      squadStatus: 'First-Choice Goalkeeper',
+      info: 'Wnt',
+    },
+    {
+      name: 'Teo Marlasca',
+      age: 22,
+      positions: { DR: 4, WBR: 3, DM: 3 },
+      nationality: 'ESP',
+      contractExpires: '2027-06-30',
+      squadStatus: 'Regular Starter',
+    },
+    {
+      name: 'Idris Okonta-Vale',
+      age: 18,
+      positions: { AMR: 3, AML: 3, ST: 4 },
+      nationality: 'NGA',
+      contractExpires: '2025-06-30',
+      squadStatus: 'Hot Prospect',
+      info: 'Inj',
+    },
+    {
+      name: 'Rui Tavelas',
+      age: 33,
+      positions: { DM: 3, MC: 4 },
+      nationality: 'POR',
+      squadStatus: 'Squad Player',
+    },
+  ];
+
+  for (const [label, print] of [
+    ['web page', toFmHtml],
+    ['text file', toFmText],
+  ] as const) {
+    it(`reads a ${label} with attributes, leaving empty stars out`, () => {
+      const result = parseSquad(print(FM24_HEADERS, FM24_ROWS));
+      expect(result.players).toEqual(expected);
+      expect(result.issues).toEqual([]);
+      expect(result.headersMoved).toBe(false);
+      expect(result.found.position).toBe('Position');
+      expect(result.found.squadStatus).toBe('Agreed Playing Time');
+    });
+
+    it(`lines up a ${label} with attributes whose headers are reversed`, () => {
+      const result = parseSquad(print([...FM24_HEADERS].reverse(), FM24_ROWS));
+      expect(result.players).toEqual(expected);
+      expect(result.headersMoved).toBe(true);
+    });
+  }
+
+  it('does not take attributes for a nationality or a position', () => {
+    const noNation = without(FM24_HEADERS, FM24_ROWS, 10);
+    const result = parseSquad(toFmHtml(noNation.headers, noNation.rows));
+    expect(result.missing).toContain('nationality');
+    expect(result.players.length).toBe(FM24_ROWS.length);
+    expect(result.players.some((p) => 'nationality' in p)).toBe(false);
+
+    const noPosition = without(FM24_HEADERS, FM24_ROWS, 9);
+    expect(() => parseSquad(toFmHtml(noPosition.headers, noPosition.rows))).toThrow(
+      'The export has no Position column.',
+    );
+  });
+
+  it('still reads Pos and Nat when they are the position and the nationality', () => {
+    const [player] = parseSquad('Name,Pos,Nat,Age\nAri Example,ST (C),FIN,24\n').players;
+    expect(player.positions).toEqual({ ST: 3 });
+    expect(player.nationality).toBe('FIN');
+  });
+
+  it('takes the age printed after a date of birth when there is no Age column', () => {
+    for (const header of ['DoB', 'DOB']) {
+      const { players, found } = parseSquad(
+        `Name,Position,${header}\nAri Example,ST (C),16.9.1992 (31 years old)\n`,
+      );
+      expect(players.map((p) => p.age)).toEqual([31]);
+      expect(found.age).toBe(header);
+    }
+  });
+
+  it('prefers Age to a date of birth, unless Age is empty', () => {
+    const csv = (age: string) =>
+      `Name,Position,DoB,Age\nAri Example,ST (C),1/4/2008 (19 years old),${age}\n`;
+    expect(parseSquad(csv('20')).players[0].age).toBe(20);
+    expect(parseSquad(csv('')).players[0].age).toBe(19);
+  });
+
+  it('asks for the Age column when the date of birth comes without the age', () => {
+    expect(() => parseSquad('Name,Position,DoB\nAri Example,ST (C),1/4/2008\n')).toThrow(
+      new ImportError('The export has no Age column. Add it to the view in FM and export again.'),
+    );
+  });
+
+  it('cleans names FM prints twice or with "Pick Player", and no others', () => {
+    const names = [
+      ['Ari Example - Pick Player', 'Ari Example'],
+      ['Bo Example - Bo Example', 'Bo Example'],
+      ['Cy Example-Example', 'Cy Example-Example'],
+      ['Di Example - Finnish', 'Di Example - Finnish'],
+      ['Ed Example - Ed Exampleson', 'Ed Example - Ed Exampleson'],
+    ];
+    const { players } = parseSquad(
+      toFmHtml(
+        ['Name', 'Position', 'Age'],
+        names.map(([printed]) => [printed, 'ST (C)', '24']),
+      ),
+    );
+    expect(players.map((p) => p.name)).toEqual(names.map(([, clean]) => clean));
+  });
+
+  it('prefers Playing Time to Agreed Playing Time, unless it is empty', () => {
+    const csv = (status: string) =>
+      `Name,Position,Age,Agreed Playing Time,Playing Time\nAri Example,ST (C),24,Squad Player,${status}\n`;
+    expect(parseSquad(csv('Star Player')).players[0].squadStatus).toBe('Star Player');
+    expect(parseSquad(csv('-')).players[0].squadStatus).toBe('Squad Player');
+  });
+});
+
+describe('parseSquad with FM26 exports', () => {
+  it('reads a CSV with semicolons, taking Unknown and N/A as no value', () => {
+    const result = parseSquad(toFmCsv(FM26_HEADERS, FM26_ROWS, ';'));
+    expect(result.issues).toEqual([]);
+    expect(result.headersMoved).toBe(false);
+    expect(result.players).toEqual([
+      {
+        name: 'Mikkel Storhave',
+        age: 24,
+        positions: { GK: 4 },
+        nationality: 'Denmark',
+        contractExpires: '2027-06-30',
+      },
+      {
+        name: 'Anton Vestrup',
+        age: 19,
+        positions: { DC: 4, DM: 3 },
+        nationality: 'Denmark',
+        info: 'Wnt',
+      },
+      {
+        name: 'Kojo Amensah',
+        age: 21,
+        positions: { AMR: 4, AML: 3 },
+        nationality: 'Ghana',
+        contractExpires: '2026-12-31',
+        info: 'Loa',
+      },
+    ]);
+  });
+
+  it('does not read an unknown status as having none', () => {
+    const csv = (status: string) =>
+      `Player,Position,Age,Inf,Home-Grown Status,Transfer Status\nAri Example,ST (C),24,HGN,${status},${status}\n`;
+    const { players, issues } = parseSquad(csv('Unknown'));
+    expect(players[0].homegrown).toBe('nation');
+    expect('transferStatus' in players[0]).toBe(false);
+    expect(issues).toEqual([]);
+    expect(parseSquad(csv('-')).players[0]).toMatchObject({
+      homegrown: null,
+      transferStatus: null,
+    });
+  });
+
+  it('keeps a player called Unknown', () => {
+    const { players } = parseSquad('Player,Position,Age\nUnknown,ST (C),24\n');
+    expect(players.map((p) => p.name)).toEqual(['Unknown']);
+  });
+
+  it('leaves gold and silver stars unread', () => {
+    const { players, issues } = parseSquad(
+      'Player;Position;Age;Ability\nAri Example;ST (C);24;3,5 (0,5)\n',
+    );
+    expect(players[0].ability).toBeUndefined();
+    expect(issues.map((i) => i.column)).toEqual(['ability']);
   });
 });

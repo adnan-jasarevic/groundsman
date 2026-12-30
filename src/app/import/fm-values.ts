@@ -79,9 +79,11 @@ function toStar(text: string): number | null {
 export const MIN_AGE = 10;
 export const MAX_AGE = 60;
 
+/** "27", or the age FM prints after a date of birth: "16.9.1992 (31 years old)". */
 export function parseAge(value: string): number | null {
-  if (!/^\d{1,2}$/.test(value.trim())) return null;
-  const age = Number(value);
+  const match = /^(\d{1,2})$|\((\d{1,2}) years? old\)$/i.exec(value.trim());
+  if (!match) return null;
+  const age = Number(match[1] ?? match[2]);
   return age >= MIN_AGE && age <= MAX_AGE ? age : null;
 }
 
@@ -125,4 +127,9 @@ export function parseDate(value: string, order: DateOrder): string | null {
 /** FM prints "-" or nothing when it has no value. */
 export function isBlank(value: string | undefined): boolean {
   return value === undefined || value.trim() === '' || value.trim() === '-';
+}
+
+/** Words printed when the value isn't known. Unlike "-", they don't say there is none. */
+export function isUnknown(value: string | undefined): boolean {
+  return value !== undefined && /^(unknown|n\/a)$/i.test(value.trim());
 }

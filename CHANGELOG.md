@@ -2,6 +2,18 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0 were numbered afterwards from the project's history.
 
+## 0.11.0 - 2026-12-30
+
+You can now import squads from FM24 and FM26, not only FM27.
+
+- Import from FM reads FM24's own web page and text files, and the files the FM26 Player Export plugin makes. The screen has the steps for each game.
+- Pick the game when you import. Updating an FM24 or FM26 save no longer turns it into an FM27 one, and you can put right a save that already changed.
+- Views with player attributes are read properly, and so are much wider ones. A date of birth with the age beside it does when there's no Age column.
+- Values the game gives as Unknown or N/A are left blank, without a warning for each player.
+- When a file has no contract dates, a new save starts in its game's first season.
+- FM24 leaves the ability stars out of its files. Import says so, and you can set them when you edit a player.
+- Players without a rating come last on the Squad and Shortlist screens, whichever way you sort.
+
 ## 0.10.1 - 2026-12-30
 
 - With no saves in the browser, Saves & backup no longer suggests signing in when you already are.

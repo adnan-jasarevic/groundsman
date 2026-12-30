@@ -152,6 +152,15 @@ describe('sorting and filtering targets', () => {
     expect(compareTargets(range, exact, { key: 'potential', dir: -1 })).toBeLessThan(0);
   });
 
+  it('puts targets without a rating last in both directions', () => {
+    const unrated = player('u', 0);
+    for (const key of ['ability', 'potential'] as const) {
+      for (const dir of [1, -1] as const) {
+        expect(compareTargets(unrated, player('r', 2), { key, dir })).toBeGreaterThan(0);
+      }
+    }
+  });
+
   it('counts the best position in a group even below Accomplished', () => {
     const raw = player('w', 2, { positions: { ST: 2, DC: 1 } });
     expect(matchesFilter(raw, 25, { ...NO_FILTER, group: 'fwd' })).toBe(true);

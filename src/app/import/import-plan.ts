@@ -12,6 +12,7 @@ import {
   FmValues,
   formatDate,
   formatStars,
+  GameVersion,
   Player,
   POSITION_LABEL,
   PositionCode,
@@ -30,6 +31,7 @@ export interface ImportDetails {
   /** The save's own name, e.g. "Man Utd 2nd go". */
   name: string;
   club: string;
+  game: GameVersion;
   seasonStyle: SeasonStyle;
   currentSeason: number;
   fileName: string;
@@ -262,7 +264,7 @@ export function buildSave(preview: ImportPreview, details: ImportDetails, existi
     name: details.name.trim() || club,
     club,
     shortCode: shortCode(club),
-    game: 'FM27',
+    game: details.game,
     seasonStyle: details.seasonStyle,
     currentSeason: details.currentSeason,
     dataAsOf: localDate(),

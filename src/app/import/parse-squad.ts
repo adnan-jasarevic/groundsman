@@ -5,6 +5,7 @@ import {
   DateOrder,
   guessDateOrder,
   isBlank,
+  isUnknown,
   parseAge,
   parseDate,
   parsePositions,
@@ -58,18 +59,21 @@ export type ColumnKey =
   | 'homegrown'
   | 'transferStatus';
 
-/** The header FM uses for each column, plus other names it goes by. */
+/** The header FM uses for each column, plus other names it goes by, the most exact first. */
 export const COLUMNS: Record<ColumnKey, { label: string; aliases: string[]; required?: boolean }> =
   {
     name: { label: 'Player', aliases: ['player', 'name'], required: true },
     position: { label: 'Position', aliases: ['position', 'positions', 'pos'], required: true },
-    age: { label: 'Age', aliases: ['age'], required: true },
+    age: { label: 'Age', aliases: ['age', 'dob', 'date of birth'], required: true },
     bestPosition: { label: 'Best Pos', aliases: ['best pos', 'best position'] },
-    nationality: { label: 'Nation', aliases: ['nation', 'nat', 'nationality'] },
+    nationality: { label: 'Nation', aliases: ['nation', 'nationality', 'nat'] },
     ability: { label: 'Ability', aliases: ['ability'] },
     potential: { label: 'Potential', aliases: ['potential'] },
     contractExpires: { label: 'Expires', aliases: ['expires', 'contract expires', 'contract end'] },
-    squadStatus: { label: 'Playing Time', aliases: ['playing time', 'squad status'] },
+    squadStatus: {
+      label: 'Playing Time',
+      aliases: ['playing time', 'agreed playing time', 'squad status'],
+    },
     info: { label: 'Inf', aliases: ['inf'] },
     homegrown: {
       label: 'Home-Grown Status',
@@ -123,6 +127,8 @@ const keyOf = (header: string) =>
 const PLAYING_TIME =
   /^(star player|important player|regular starter|squad player|impact sub|fringe player|(emergency )?backup|(breakthrough|hot|future) prospect|decent young player|youngster|not needed|surplus to requirements|(first-choice|cup) goalkeeper)$/i;
 
+const noValue = (value: string | undefined) => isBlank(value) || isUnknown(value);
+
 const isWords = (value: string) => /\p{L}{2}/u.test(value) && !/\d/.test(value);
 
 /** What a value in each column looks like, to tell whether the headers are above their own values. */
@@ -141,11 +147,55 @@ const LOOKS_RIGHT: Record<ColumnKey, (value: string) => boolean> = {
   transferStatus: (v) => parseTransferStatus(v) !== undefined,
 };
 
+/** An attribute, or its range for a player who isn't fully scouted: "14" or "12-16". */
+const isAttribute = (value: string) => /^\d+(\s*-\s*\d+)?$/.test(value);
+
+/**
+ * Headers that can also stand for something else, and the values that give it
+ * away: Pos and Nat are the Positioning and Natural Fitness attributes too, and
+ * a date of birth doesn't always come with the age.
+ */
+const SHARED_HEADERS: Record<string, (value: string) => boolean> = {
+  pos: isAttribute,
+  nat: isAttribute,
+  dob: (v) => parseAge(v) === null,
+  'date of birth': (v) => parseAge(v) === null,
+};
+
 function checkFor(header: string): ColumnCheck | undefined {
   const key = keyOf(header);
   if (!key) return undefined;
-  return (value) =>
-    isBlank(value) ? (COLUMNS[key].required ? false : null) : LOOKS_RIGHT[key](value);
+  const isOther = SHARED_HEADERS[normalise(header)];
+  return (value) => {
+    if (noValue(value)) return COLUMNS[key].required && !isOther ? false : null;
+    return isOther?.(value) ? null : LOOKS_RIGHT[key](value);
+  };
+}
+
+/**
+ * The column to read a field from. When several headers name it, one whose
+ * values look right wins, then the more exact header, then the first.
+ */
+function pickColumn(key: ColumnKey, headers: string[], rows: string[][]): number | undefined {
+  const candidates = headers.flatMap((printed, i) => {
+    if (keyOf(printed) !== key) return [];
+    const header = normalise(printed);
+    const values = rows.map((row) => row[i] ?? '').filter((value) => !noValue(value));
+    const isOther = SHARED_HEADERS[header];
+    if (isOther && values.length && values.every(isOther)) return [];
+    const right = values.filter(LOOKS_RIGHT[key]).length;
+    const fits = right > 0 && right * 2 >= values.length;
+    return [{ i, fits, rank: COLUMNS[key].aliases.indexOf(header) }];
+  });
+  return candidates.sort((a, b) => Number(b.fits) - Number(a.fits) || a.rank - b.rank)[0]?.i;
+}
+
+/** FM24 can print a name as "Name - Pick Player" or "Name - Name". */
+function cleanName(name: string): string {
+  const [, picked] = /^(.+) - Pick Player$/.exec(name) ?? [];
+  if (picked) return picked;
+  const half = name.slice(0, (name.length - 3) / 2);
+  return half && name === `${half} - ${half}` ? half : name;
 }
 
 /**
@@ -159,13 +209,12 @@ export function parseSquad(input: string): SquadImport {
 
   const index: Partial<Record<ColumnKey, number>> = {};
   const found: Partial<Record<ColumnKey, string>> = {};
-  headers.forEach((header, i) => {
-    const key = keyOf(header);
-    if (key && index[key] === undefined) {
-      index[key] = i;
-      found[key] = header;
-    }
-  });
+  for (const key of COLUMN_KEYS) {
+    const i = pickColumn(key, headers, rows);
+    if (i === undefined) continue;
+    index[key] = i;
+    found[key] = headers[i];
+  }
 
   const missing = COLUMN_KEYS.filter((k) => index[k] === undefined);
   const missingRequired = missing.filter((k) => COLUMNS[k].required);
@@ -188,7 +237,7 @@ export function parseSquad(input: string): SquadImport {
 
   for (const [i, row] of rows.entries()) {
     const rowNo = i + 1;
-    const name = cell(row, 'name') ?? '';
+    const name = cleanName(cell(row, 'name') ?? '');
     const skip = (column: ColumnKey, message: string) =>
       issues.push({
         row: rowNo,
@@ -235,7 +284,7 @@ export function parseSquad(input: string): SquadImport {
     const positions: Partial<Record<PositionCode, Familiarity>> = {};
     for (const code of listed.codes) positions[code] = 3;
     const bestRaw = cell(row, 'bestPosition');
-    if (!isBlank(bestRaw)) {
+    if (!noValue(bestRaw)) {
       const best = parsePositions(bestRaw!);
       if (best.codes.length === 1 && !best.unread.length) positions[best.codes[0]] = 4;
       else
@@ -248,30 +297,30 @@ export function parseSquad(input: string): SquadImport {
     const player: ImportedPlayer = { name, age, positions };
 
     const nation = cell(row, 'nationality');
-    if (!isBlank(nation)) player.nationality = nation;
+    if (!noValue(nation)) player.nationality = nation;
 
     for (const key of ['ability', 'potential'] as const) {
       const raw = cell(row, key);
-      if (isBlank(raw)) continue;
+      if (noValue(raw)) continue;
       const stars = parseStars(raw!);
       if (stars) player[key] = stars;
       else blankField(key, `${COLUMNS[key].label} could not be read as stars.`);
     }
 
     const expiresRaw = cell(row, 'contractExpires');
-    if (!isBlank(expiresRaw)) {
+    if (!noValue(expiresRaw)) {
       const date = parseDate(expiresRaw!, dateOrder);
       if (date) player.contractExpires = date;
       else blankField('contractExpires', 'Contract expiry is not a date.');
     }
 
     const status = cell(row, 'squadStatus');
-    if (!isBlank(status)) player.squadStatus = status;
+    if (!noValue(status)) player.squadStatus = status;
     const info = cell(row, 'info');
-    if (!isBlank(info)) player.info = info;
+    if (!noValue(info)) player.info = info;
 
     const hgRaw = cell(row, 'homegrown');
-    if (hgRaw !== undefined) {
+    if (hgRaw !== undefined && !isUnknown(hgRaw)) {
       const hg = parseHomegrown(hgRaw);
       if (hg !== undefined) player.homegrown = hg;
       else blankField('homegrown', 'Home-grown status could not be read.');
@@ -283,7 +332,7 @@ export function parseSquad(input: string): SquadImport {
     }
 
     const tsRaw = cell(row, 'transferStatus');
-    if (tsRaw !== undefined) {
+    if (tsRaw !== undefined && !isUnknown(tsRaw)) {
       const ts = parseTransferStatus(tsRaw);
       if (ts !== undefined) player.transferStatus = ts;
       else blankField('transferStatus', 'Transfer status could not be read.');

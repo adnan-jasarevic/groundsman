@@ -276,6 +276,15 @@ export function formatMonthYear(iso: string): string {
   return `${MONTHS[m - 1].slice(0, 3)} ${String(y % 100).padStart(2, '0')}`;
 }
 
+/**
+ * Puts a player with no rating after one who has it, whichever way a list is
+ * sorted. 0 when both or neither have one, so the ratings themselves decide.
+ */
+export function unratedLast(a: Player, b: Player, key: 'ability' | 'potential'): number {
+  const rated = (p: Player) => p[key] > 0 || (key === 'potential' && (p.potentialMax ?? 0) > 0);
+  return Number(rated(b)) - Number(rated(a));
+}
+
 /** Stars as FM prints them: "4.0", or "2.0–3.0" for a range. */
 export function formatStars(min: number, max?: number): string {
   if (!min && !max) return '–';

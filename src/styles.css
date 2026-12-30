@@ -2266,7 +2266,7 @@ input {
 
 .import-band {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto minmax(0, 0.9fr);
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto auto minmax(0, 0.9fr);
   gap: 16px;
   align-items: start;
   padding: 16px 24px;
@@ -2701,6 +2701,43 @@ input {
   font: 600 18px/1.2 var(--cond);
 }
 
+.how-to details + details {
+  border-top: 1px solid var(--line);
+}
+
+.how-to summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.how-to summary::-webkit-details-marker {
+  display: none;
+}
+
+.how-to summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.how-to summary .icon {
+  color: var(--chalk-3);
+  transition: rotate 0.2s var(--ease-out);
+}
+
+.how-to details[open] summary .icon {
+  rotate: 180deg;
+}
+
+.how-to details ol {
+  padding-bottom: 12px;
+}
+
 .how-to ol {
   display: grid;
   gap: 6px;
@@ -2742,7 +2779,7 @@ input {
 }
 
 .import-band.named {
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) auto minmax(0, 0.8fr);
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) auto auto minmax(0, 0.8fr);
 }
 
 /* Starting without an export: second to the file drop, but on the first screen. */
@@ -3340,6 +3377,13 @@ dialog.confirm::backdrop {
 
 .confirm-actions .btn {
   padding: 9px 16px;
+}
+
+@media (max-width: 1366px) {
+  .import-band,
+  .import-band.named {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 1100px) {

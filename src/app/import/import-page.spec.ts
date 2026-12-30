@@ -53,8 +53,9 @@ describe('Import from FM', () => {
     expect(el.querySelector('.board-col h2')?.textContent).toContain('8');
     const seasonInput = el.querySelector('input[type=number]') as HTMLInputElement;
     expect(seasonInput.value).toBe('2048');
-    expect(el.querySelector('.segmented .on')?.textContent).toContain('2048 (season in one year)');
-    expect(el.querySelector('.segmented label')?.textContent).toContain('2048/49');
+    const seasons = el.querySelector('.segmented:has([name=season-style])')!;
+    expect(seasons.querySelector('.on')?.textContent).toContain('2048 (season in one year)');
+    expect(seasons.querySelector('label')?.textContent).toContain('2048/49');
 
     const importBtn = el.querySelector('.import-foot .btn.primary') as HTMLButtonElement;
     expect(importBtn.disabled).toBe(true); // no club yet
@@ -252,6 +253,103 @@ describe('Import from FM', () => {
       (el.querySelector('.import-foot .btn.primary') as HTMLButtonElement).click();
       await fixture.whenStable();
       expect(store.save()).toMatchObject({ id: 's-b', name: 'Bravo', club: 'Bravo' });
+    });
+  });
+
+  describe('and the game it is from', () => {
+    const noDates = 'Player,Position,Age\nBo Ek,ST (C),20';
+    const seasonBox = (el: HTMLElement) =>
+      el.querySelector<HTMLInputElement>('input[aria-describedby="season-hint"]')!;
+    const chosenGame = (el: HTMLElement) =>
+      el.querySelector('.segmented:has([name=import-game]) .on')?.textContent?.trim();
+    const pick = (el: HTMLElement, game: string) =>
+      [...el.querySelectorAll('.segmented:has([name=import-game]) label')]
+        .find((l) => l.textContent?.trim() === game)!
+        .querySelector('input')!
+        .dispatchEvent(new Event('change'));
+
+    async function preview(text: string) {
+      const page = await open('/import');
+      page.el.querySelector<HTMLButtonElement>('.paste .text-btn')!.click();
+      await page.fixture.whenStable();
+      const box = page.el.querySelector('textarea')!;
+      box.value = text;
+      box.dispatchEvent(new Event('input'));
+      await page.fixture.whenStable();
+      page.el.querySelector<HTMLButtonElement>('.paste .btn')!.click();
+      await page.fixture.whenStable();
+      return page;
+    }
+
+    async function confirm({ fixture, el }: Awaited<ReturnType<typeof preview>>) {
+      el.querySelector<HTMLButtonElement>('.import-foot .btn.primary')!.click();
+      await fixture.whenStable();
+      return TestBed.inject(PlanStore).save();
+    }
+
+    it('is FM27 for a new save until another is picked', async () => {
+      const page = await preview(noDates);
+      const { fixture, el } = page;
+      expect(chosenGame(el)).toBe('FM27');
+      expect(seasonBox(el).value).toBe('2026');
+
+      pick(el, 'FM24');
+      await fixture.whenStable();
+      expect(chosenGame(el)).toBe('FM24');
+      expect(el.querySelector('.file-chip')?.textContent).toContain('FM24 CSV export · 1 player');
+      // With no contract dates, the season is the game's first.
+      expect(seasonBox(el).value).toBe('2023');
+      expect(el.querySelector('#season-hint')?.textContent).toContain('no contract dates');
+
+      const club = el.querySelector<HTMLInputElement>('.import-field input[type=text]')!;
+      club.value = 'Harju Athletic';
+      club.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      expect(await confirm(page)).toMatchObject({ game: 'FM24', currentSeason: 2023 });
+    });
+
+    it('takes the season from contract dates before the game', async () => {
+      const { fixture, el } = await preview(
+        'Player,Position,Age,Expires\nBo Ek,ST (C),20,30/06/2031',
+      );
+      pick(el, 'FM24');
+      await fixture.whenStable();
+      expect(seasonBox(el).value).toBe('2030');
+      expect(el.querySelector('#season-hint')?.textContent).toContain('earliest contract end');
+    });
+
+    it("stays the save's own on an update, unless another is picked", async () => {
+      const mine = { ...FICTIONAL_SAVE, id: 's-a', game: 'FM24' as const, sample: undefined };
+      TestBed.inject(PlanStore).applyImport(mine, [], true);
+      const first = await preview(noDates);
+      expect(chosenGame(first.el)).toBe('FM24');
+      expect(first.el.querySelector('.file-chip')?.textContent).toContain('FM24 CSV export');
+      expect(await confirm(first)).toMatchObject({ id: 's-a', game: 'FM24' });
+      first.fixture.destroy();
+
+      const second = await preview(noDates);
+      pick(second.el, 'FM26');
+      await second.fixture.whenStable();
+      expect(await confirm(second)).toMatchObject({
+        id: 's-a',
+        game: 'FM26',
+        currentSeason: mine.currentSeason,
+      });
+    });
+
+    it('says when the file has an Ability column with nothing in it', async () => {
+      const notice = 'This file has no ability stars.';
+      const problems = async (...lines: string[]) => {
+        const { fixture, el } = await preview(lines.join('\n'));
+        const text = el.querySelector('.import-problems')?.textContent ?? '';
+        fixture.destroy();
+        return text;
+      };
+      const headers = 'Player,Position,Age,Ability,Home-Grown Status,Best Pos';
+      expect(await problems(headers, 'Bo Ek,ST (C),20,,,', 'Al Ny,GK,21,-,,')).toContain(notice);
+      expect(await problems(headers, 'Bo Ek,ST (C),20,3.0,,', 'Al Ny,GK,21,,,')).not.toContain(
+        notice,
+      );
     });
   });
 

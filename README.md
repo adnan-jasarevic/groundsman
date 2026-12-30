@@ -30,13 +30,19 @@ The players in these pictures are made up.
 | Version       | Import from a file | Type players in by hand |
 | ------------- | ------------------ | ----------------------- |
 | FM27          | Yes                | Yes                     |
-| FM26 and FM24 | No                 | Yes                     |
+| FM26 and FM24 | Yes                | Yes                     |
 
 **From FM27.** The game can't save a squad to a file by itself, so you need a free export plugin made by fans. The Import screen names some for Windows and Mac. They are unofficial, not part of Groundsman and not checked by it, so only download one from its maker's own page.
 
 1. In FM27, open a squad view that has at least Player, Position and Age. Ability, Potential and Expires are worth adding.
 2. Export it with the plugin as a web page, text file or CSV.
 3. In Groundsman, open Import from FM and drop the file in, or paste its contents. You see what was read before anything is saved.
+
+**From FM26.** The game can't be relied on to save a squad to a file by itself, so use FM26 Player Export by vinteset, a free plugin made by a fan, for Windows. Like the FM27 ones, it is unofficial, not part of Groundsman and not checked by it. Open a squad view, press Ctrl+A to select everyone, then F9. The files are saved in the "FM26PlayerExport by vinteset" folder inside `Documents\Sports Interactive\Football Manager 26`.
+
+**From FM24.** No plugin needed. Open a squad view, click a player, press Ctrl+A to select everyone, then Ctrl+P (Cmd+A and Cmd+P on a Mac). Choose Web Page or Text File. FM24 leaves Ability and Potential empty in the file, so set them by hand.
+
+For every version, the game must be in English and the view needs Player (or Name), Position and Age.
 
 Import a newer export later to update the save. Changes you made by hand are kept unless you choose FM's value.
 

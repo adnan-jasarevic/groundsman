@@ -14,7 +14,7 @@ import { GameVersion, seasonLabel, SeasonStyle } from '../domain/models';
 import { PlanStore } from '../state/plan-store';
 import { SaveLibrary } from '../state/save-library';
 import { suggestName } from '../state/save-storage';
-import { emptySave, FIRST_SEASON } from './manual-save';
+import { emptySave, FIRST_SEASON, GAMES } from './manual-save';
 
 /** The short form that starts a new, empty save for typing players in by hand. */
 @Component({
@@ -147,7 +147,7 @@ export class ManualStart {
 
   readonly cancelled = output<void>();
 
-  protected readonly games: GameVersion[] = ['FM27', 'FM26', 'FM24'];
+  protected readonly games = GAMES;
 
   protected readonly club = signal('');
   /** Typed by the user; until then the name follows the club. */
