@@ -106,8 +106,12 @@
           <li class="saves-empty">
             <p>No saves in this browser yet.</p>
             <p class="muted">
-              Start one from an FM export or by hand, restore a backup file, or sign in if you have
-              saves on another device.
+              @if (sync.signedIn() || sync.available() === false) {
+                Start one from an FM export or by hand, or restore a backup file.
+              } @else {
+                Start one from an FM export or by hand, restore a backup file, or sign in if you have
+                saves on another device.
+              }
             </p>
             <a class="btn primary" routerLink="/import">Start a save</a>
           </li>
@@ -157,9 +161,7 @@
       <p class="storage-note">
         <app-icon name="device" />
         <span
-          >Your saves take up {{ size() }} in this browser{{
-            sync.signedIn() ? ' and are in your account too' : ' and nowhere else'
-          }}. Clearing site data deletes what's in the browser, and Safari may do so by itself when you
+          >Your saves take up {{ size() }} in this browser{{ whereStored() }} Clearing site data deletes what's in the browser, and Safari may do so by itself when you
           haven't been here for a week. So keep a backup.</span
         >
       </p>

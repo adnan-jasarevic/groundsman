@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0 were numbered afterwards from the project's history.
 
+## 0.10.1 - 2026-12-30
+
+- With no saves in the browser, Saves & backup no longer suggests signing in when you already are.
+- After you sign out, Saves & backup no longer says your saves are nowhere else, as your account may still have them.
+
 ## 0.10.0 - 2026-12-29
 
 You can now use the same saves on all your devices.

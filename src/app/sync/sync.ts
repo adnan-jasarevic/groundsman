@@ -64,6 +64,8 @@ export class Sync {
   /** Whether this site offers accounts. Null until the Saves screen has asked. */
   readonly available = signal<boolean | null>(this.state().on ? true : null);
   readonly signedIn = computed(() => this.state().on);
+  /** Signed out in a browser that was signed in, so its account may still have saves. */
+  readonly leftAccount = computed(() => !this.state().on && !!this.state().account);
   readonly email = computed(() => this.state().email);
   readonly syncedAt = computed(() => this.state().syncedAt);
   readonly busy = signal(false);
