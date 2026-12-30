@@ -6,6 +6,7 @@ import {
   PositionCode,
   PRIORITIES,
   SeasonStyle,
+  unratedLast,
 } from './models';
 import { activeTiers, familiarityFor } from './projection';
 import { GAP, playersOf, without } from './tiers';
@@ -222,7 +223,7 @@ export function firstDirection(key: TargetSortKey): 1 | -1 {
   return key === 'name' || key === 'position' ? 1 : -1;
 }
 
-/** Orders two targets; 0 on a tie. Targets without a priority go last in both directions. */
+/** Orders two targets; 0 on a tie. Targets without a priority or a rating go last in both directions. */
 export function compareTargets(a: Player, b: Player, { key, dir }: TargetSort): number {
   switch (key) {
     case 'name':
@@ -234,12 +235,13 @@ export function compareTargets(a: Player, b: Player, { key, dir }: TargetSort): 
     case 'age':
       return dir * (a.age - b.age);
     case 'ability':
-      return dir * (a.ability - b.ability);
+      return unratedLast(a, b, key) || dir * (a.ability - b.ability);
     case 'potential':
       return (
+        unratedLast(a, b, key) ||
         dir *
-        (a.potential - b.potential ||
-          (a.potentialMax ?? a.potential) - (b.potentialMax ?? b.potential))
+          (a.potential - b.potential ||
+            (a.potentialMax ?? a.potential) - (b.potentialMax ?? b.potential))
       );
     case 'priority':
       if (!a.priority || !b.priority) return Number(!a.priority) - Number(!b.priority);

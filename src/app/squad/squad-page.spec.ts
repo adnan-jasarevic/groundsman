@@ -59,6 +59,31 @@ describe('Squad and the edit sheet', () => {
     expect(rows[0].textContent).toContain('Mats Hallström');
   });
 
+  it('keeps players without a rating last, whichever way the ratings are sorted', async () => {
+    const unrated = 'Nuno Ferreira';
+    const players = mine.players.map((p) =>
+      p.name === unrated ? { ...p, ability: 0, potential: 0, potentialMax: undefined } : p,
+    );
+    store.applyImport({ ...mine, players }, [], true);
+    const { fixture, el } = await open('/squad');
+    for (const label of ['Abl', 'Pot']) {
+      const header = [...el.querySelectorAll('.sq thead th')].find(
+        (th) => th.textContent!.trim() === label,
+      )!;
+      for (const order of ['descending', 'ascending']) {
+        header.querySelector('button')!.click();
+        await fixture.whenStable();
+        expect(header.getAttribute('aria-sort')).toBe(order);
+        const section = [...el.querySelectorAll('.sq tbody')].find((body) =>
+          body.textContent!.includes(unrated),
+        )!;
+        const rows = [...section.querySelectorAll('tr:not(.group)')];
+        expect(rows.length).toBeGreaterThan(1);
+        expect(rows.at(-1)!.textContent).toContain(unrated);
+      }
+    }
+  });
+
   it('sums up the squad and shows figures instead of stars', async () => {
     const { el } = await open('/squad');
     const sum = Object.fromEntries(
