@@ -76,6 +76,13 @@ export class SavesPage {
     return kb < 1000 ? `${Math.max(1, Math.round(kb))} KB` : `${(kb / 1024).toFixed(1)} MB`;
   });
 
+  protected readonly whereStored = computed(() => {
+    if (this.sync.signedIn()) return ' and are in your account too.';
+    if (this.sync.leftAccount())
+      return ". While you're signed out, changes don't reach your account.";
+    return ' and nowhere else.';
+  });
+
   protected readonly canDelete = computed(() => {
     const save = this.deleting();
     // It stays in the account, so there is nothing to guard.

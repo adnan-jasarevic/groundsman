@@ -10,6 +10,7 @@ import { makeBackup } from '../state/backup';
 import { forgetRefused } from '../state/browser-storage';
 import { PlanStore, SAVE } from '../state/plan-store';
 import { SaveLibrary } from '../state/save-library';
+import { Sync } from '../sync/sync';
 import { COMING_SOON } from '../ui/coming-soon';
 
 const mine: SaveFile = { ...FICTIONAL_SAVE, sample: undefined };
@@ -125,6 +126,37 @@ describe('Saves & backup', () => {
       await vi.waitFor(() => expect(el.querySelector('.sync-panel')).toBeNull());
       await fixture.whenStable();
       expect(el.querySelector('.google-btn')).toBeNull();
+    });
+
+    it('suggests signing in to an empty browser only when that can help', async () => {
+      library.saves().forEach((s) => store.deleteSave(s.id));
+      account.user = null;
+      const { fixture, el } = await open('/saves');
+      const empty = () => el.querySelector('.saves-empty')!.textContent;
+      expect(empty()).toContain('or sign in');
+      account.user = { id: 'u1', email: 'ann@example.com' };
+      await TestBed.inject(Sync).check();
+      await fixture.whenStable();
+      expect(empty()).toContain('or restore a backup file.');
+      expect(empty()).not.toContain('sign in');
+    });
+
+    it('says where the saves are: here only, in the account too, or left there', async () => {
+      account.user = null;
+      const { fixture, el } = await open('/saves');
+      const note = () => el.querySelector('.storage-note')!.textContent;
+      expect(note()).toContain('in this browser and nowhere else. Clearing');
+      account.user = { id: 'u1', email: 'ann@example.com' };
+      const sync = TestBed.inject(Sync);
+      await sync.check();
+      await fixture.whenStable();
+      expect(note()).toContain('and are in your account too. Clearing');
+      await sync.signOut();
+      await fixture.whenStable();
+      expect(note()).toContain(
+        "While you're signed out, changes don't reach your account. Clearing",
+      );
+      expect(note()).not.toContain('nowhere else');
     });
 
     it('says when signing in failed, once', async () => {
