@@ -58,7 +58,7 @@ describe('quotes in CSV exports', () => {
   it('turns away what is far too big for a squad view, before it can hang the page', () => {
     const tooBig = [
       'Player,Age\n' + 'Al Bo,20\n'.repeat(2001),
-      'Player' + ',Age'.repeat(200) + '\nAl Bo,20',
+      'Player' + ',Age'.repeat(400) + '\nAl Bo,20',
       'Player,Age\n' + '"x,'.repeat(30_000) + '20',
       'Player,Age\n' + 'x'.repeat(50_001),
       '<table><tr><td>Player</td></tr></table>' + ' '.repeat(5_000_000),

@@ -4,7 +4,7 @@ export type ExportFormat = 'html' | 'text' | 'csv';
 export class ImportError extends Error {}
 
 /** Far more than a squad view has. Past these, reading or showing it could hang the page. */
-const MOST = { chars: 5_000_000, line: 50_000, columns: 200, rows: 2000, depth: 100 };
+const MOST = { chars: 5_000_000, line: 50_000, columns: 400, rows: 2000, depth: 100 };
 
 const tooBig = () =>
   new ImportError('That is too big to be a squad view. Export a single squad view from FM.');

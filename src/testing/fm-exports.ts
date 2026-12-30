@@ -1,4 +1,5 @@
-// Fictional FM27 squad view in the three formats FM prints (web page, text, CSV).
+// Fictional FM27 squad view in the three formats FM prints (web page, text, CSV),
+// and smaller FM24 and FM26 ones below it.
 // Every player is invented. The layout copies FM's output: a custom view with
 // extra columns the importer ignores, star ranges, combined positions and
 // day-first contract dates.
@@ -19,6 +20,36 @@ export const FICTIONAL_ROWS: string[][] = [
   ['-', 'Wnt', 'Tiago', 'AM (R), ST (C)', 'ST (C)', '€12M - €14M', 'CHF', '22', '4.0', '4.0', 'Important Player', 'BRA', '€48K p/w', '30/11/2052', '0'],
   ['-', 'HGN', 'Eino Paasivirta', 'M (RC)', 'M (R)', '€2M - €3.4M', 'W', '18', '2.0', '3.5-4.0', 'Breakthrough Prospect', 'FIN', '€2.5K p/w', '30/11/2048', '0'],
   ['-', 'HGN', 'Kalle Nurmi', 'D/WB/AM (L)', 'D (L)', '€15K - €70K', 'IWB', '35', '1.5', '1.5', 'Emergency Backup', 'FIN', '€3K p/w', '30/11/2049', '0'],
+];
+
+// FM24 views, as printed with attributes: Pos and Nat are Positioning and Natural
+// Fitness as well as columns of their own, and the star columns come out empty.
+// prettier-ignore
+export const FM24_HEADERS = [
+  'Name', 'Pos', 'Nat', 'Tck', 'Inf', 'Best Pos', 'Age', 'Ability', 'Potential', 'Position',
+  'Nat', 'Transfer Value', 'Expires', 'Agreed Playing Time',
+];
+
+// prettier-ignore
+export const FM24_ROWS: string[][] = [
+  ['Oskar Brannvik', '14', '15', '3', 'Wnt', 'GK', '29', '', '', 'GK', 'NOR', '€1.2M', '30/6/2026', 'First-Choice Goalkeeper'],
+  ['Teo Marlasca', '12', '13', '14', '', 'D (R)', '22', '', '', 'D/WB (R), DM', 'ESP', '€3M - €4.1M', '30/6/2027', 'Regular Starter'],
+  ['Idris Okonta-Vale', '5-9', '12-16', '6', 'Inj', 'ST (C)', '18', '', '', 'AM (RL), ST (C)', 'NGA', '€500K', '30/6/2025', 'Hot Prospect'],
+  ['Rui Tavelas', '-', '11', '9', '', 'M (C)', '33', '', '', 'DM, M (C)', 'POR', 'Not for Sale', '-', 'Squad Player'],
+];
+
+// FM26's CSV export: semicolons, nations written out, and words for what isn't known.
+// prettier-ignore
+export const FM26_HEADERS = [
+  'Inf', 'Player', 'Acceleration', 'Best Position', 'Position', 'Natural Fitness', 'Ability',
+  'Potential', '2nd Nat', 'Nation', 'Age', 'Best Pos', 'Expires', 'CA', 'PA',
+];
+
+// prettier-ignore
+export const FM26_ROWS: string[][] = [
+  ['', 'Mikkel Storhave', '9', 'GK', 'GK', '14', 'Unknown', 'Unknown', '', 'Denmark', '24', 'GK', '30/6/2027', '121', '134'],
+  ['Wnt', 'Anton Vestrup', '13', 'D (C)', 'D (C), DM', '12', 'Unknown', 'Unknown', 'Norway', 'Denmark', '19', 'D (C)', 'N/A', '98', '140'],
+  ['Loa', 'Kojo Amensah', '16', 'AM (R)', 'AM (RL)', '15', 'Unknown', 'Unknown', '', 'Ghana', '21', 'AM (R)', '31/12/2026', '110', '128'],
 ];
 
 /** FM's "Text file" print: a pipe table with dashed lines between rows, saved as .rtf. */

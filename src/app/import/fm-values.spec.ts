@@ -1,5 +1,13 @@
 import { POSITION_LABEL, PositionCode } from '../domain/models';
-import { guessDateOrder, parseDate, parsePositions, parseStars } from './fm-values';
+import {
+  guessDateOrder,
+  isBlank,
+  isUnknown,
+  parseAge,
+  parseDate,
+  parsePositions,
+  parseStars,
+} from './fm-values';
 
 describe('parsePositions', () => {
   const ALL = Object.keys(POSITION_LABEL) as PositionCode[];
@@ -47,8 +55,32 @@ describe('parseStars', () => {
     expect(parseStars('2,5')).toEqual({ min: 2.5, max: 2.5 });
   });
 
-  it.each(['0', '5.5', '3.2', '4.0-3.0', 'six'])('rejects %j', (value) => {
+  // The last one is gold and silver stars: what the silver ones say isn't known.
+  it.each(['0', '5.5', '3.2', '4.0-3.0', 'six', '3,5 (0,5)'])('rejects %j', (value) => {
     expect(parseStars(value)).toBeNull();
+  });
+});
+
+describe('parseAge', () => {
+  it.each([
+    ['27', 27],
+    ['16.9.1992 (31 years old)', 31],
+    ['1/4/2008 (19 years old)', 19],
+    ['1/4/2008', null],
+    ['1/4/2008 (99 years old)', null],
+    ['9', null],
+    ['unknown', null],
+  ])('reads %j as %j', (value, age) => {
+    expect(parseAge(value)).toBe(age);
+  });
+});
+
+describe('missing values', () => {
+  it('tells "there is none" from "not known"', () => {
+    expect(['', ' - ', undefined].map(isBlank)).toEqual([true, true, true]);
+    expect(['Unknown', 'n/a', 'N/A '].map(isUnknown)).toEqual([true, true, true]);
+    expect(['Unknown', 'N/A'].some(isBlank)).toBe(false);
+    expect(['', '-', undefined, 'Unknown Soldier'].some(isUnknown)).toBe(false);
   });
 });
 
