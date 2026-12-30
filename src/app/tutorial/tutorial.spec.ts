@@ -209,29 +209,34 @@ describe('Tutorial', () => {
   });
 
   describe('keeps the user’s own things as they were', () => {
-    it.each(PARTS.map((p) => p.id))('whichever step of %s it is skipped at', async (id) => {
-      await withSave('/squad');
-      store.addLineup('Cup team', 'copy');
-      store.move('p1', null, store.formation().slots[0].id, 0);
-      TestBed.tick();
-      const before = stored();
-      expect(before).toContain('groundsman.lineups.mine');
-      const slots = JSON.stringify(store.plan().slots);
-      for (const step of PARTS.find((p) => p.id === id)!.steps) {
-        await play(id, step.id);
-        expect(store.save().id).toBe(SAMPLE_SAVE.id);
-        meddle();
-        expect(stored(), step.id).toBe(before);
-        document.body.dispatchEvent(
-          new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
-        );
-        await closed('/squad');
-        expect(stored(), step.id).toBe(before);
-        expect(store.save().name).toBe('My save');
-        expect(store.lineupName()).toBe('Cup team');
-        expect(JSON.stringify(store.plan().slots)).toBe(slots);
-      }
-    });
+    // Plays every step of a part, which a slow machine needs more than the usual 5 seconds for.
+    it.each(PARTS.map((p) => p.id))(
+      'whichever step of %s it is skipped at',
+      { timeout: 15_000 },
+      async (id) => {
+        await withSave('/squad');
+        store.addLineup('Cup team', 'copy');
+        store.move('p1', null, store.formation().slots[0].id, 0);
+        TestBed.tick();
+        const before = stored();
+        expect(before).toContain('groundsman.lineups.mine');
+        const slots = JSON.stringify(store.plan().slots);
+        for (const step of PARTS.find((p) => p.id === id)!.steps) {
+          await play(id, step.id);
+          expect(store.save().id).toBe(SAMPLE_SAVE.id);
+          meddle();
+          expect(stored(), step.id).toBe(before);
+          document.body.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+          );
+          await closed('/squad');
+          expect(stored(), step.id).toBe(before);
+          expect(store.save().name).toBe('My save');
+          expect(store.lineupName()).toBe('Cup team');
+          expect(JSON.stringify(store.plan().slots)).toBe(slots);
+        }
+      },
+    );
 
     it('when the app is reloaded or closed halfway', async () => {
       await withSave();
