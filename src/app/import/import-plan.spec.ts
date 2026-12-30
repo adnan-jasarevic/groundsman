@@ -567,7 +567,7 @@ describe('importing into a save started by hand', () => {
     expect(preview.leaving).toEqual([]);
 
     const updated = buildSave(preview, file, save);
-    expect(updated).toMatchObject({ id: save.id, game: 'FM27' });
+    expect(updated).toMatchObject({ id: save.id, game: 'FM26' });
     expect(updated.dataNote).toBe('Imported from first-team.rtf');
     expect(updated.players.length).toBe(3);
     // Matched players are FM's from now on, with FM's figures.
@@ -642,6 +642,7 @@ describe('buildSave', () => {
       {
         name: ' Harju 2nd go ',
         club: ' Harju Athletic ',
+        game: 'FM27',
         seasonStyle: 'calendar',
         currentSeason: 2048,
         fileName: 'first-team.rtf',
@@ -653,6 +654,7 @@ describe('buildSave', () => {
       name: 'Harju 2nd go',
       club: 'Harju Athletic',
       shortCode: 'HA',
+      game: 'FM27',
       seasonStyle: 'calendar',
       currentSeason: 2048,
       dataNote: 'Imported from first-team.rtf',
@@ -679,6 +681,7 @@ describe('buildSave', () => {
     const details = {
       name: 'x',
       club: 'Harju Athletic',
+      game: 'FM27' as const,
       seasonStyle: 'calendar' as const,
       currentSeason: 2048,
       fileName: 'a.csv',
@@ -693,6 +696,7 @@ describe('buildSave', () => {
     const details = {
       name: 'x',
       club: 'Harju Athletic',
+      game: 'FM27' as const,
       seasonStyle: 'calendar' as const,
       currentSeason: 2048,
       fileName: 'a.csv',
@@ -709,6 +713,7 @@ describe('buildSave', () => {
       {
         name: 'x',
         club: 'Harju Athletic',
+        game: 'FM27',
         seasonStyle: 'calendar',
         currentSeason: 2048,
         fileName: 'a.csv',
@@ -724,6 +729,7 @@ describe('buildSave', () => {
       {
         name: '',
         club: 'Harju Athletic',
+        game: 'FM27',
         seasonStyle: 'calendar',
         currentSeason: 2048,
         fileName: 'a.csv',
@@ -736,7 +742,14 @@ describe('buildSave', () => {
   });
 
   it("dates the data by the user's own day, just after and just before midnight", () => {
-    const details = { name: '', club: 'A', seasonStyle: 'split', currentSeason: 2026, fileName: 'a.csv' } as const;
+    const details = {
+      name: '',
+      club: 'A',
+      game: 'FM27',
+      seasonStyle: 'split',
+      currentSeason: 2026,
+      fileName: 'a.csv',
+    } as const;
     vi.useFakeTimers();
     try {
       for (const [hour, minute] of [[0, 10], [23, 50]]) {
@@ -777,6 +790,7 @@ describe('season guesses', () => {
         const details = {
           name: 'x',
           club: 'x',
+          game: 'FM27' as const,
           seasonStyle: 'split' as const,
           currentSeason: 2026,
           fileName: 'x.csv',

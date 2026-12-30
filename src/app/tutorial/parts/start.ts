@@ -89,7 +89,7 @@ export const START: TutorialPart = {
       title: 'Getting your own squad in',
       target: ['.rail .nav a[href="/import"]', '.rail-import'],
       text: [
-        'FM27 can’t save a squad to a file by itself, so you need a free plugin made by fans. Import from FM tells you which one, and reads the file it makes.',
+        'FM24 can save your squad to a file by itself. FM27 and FM26 need a free plugin made by fans. Import from FM shows the steps for each game, and reads the file.',
         'Don’t want a plugin? Choose Start without an export there and type your players in.',
       ],
       choices: [

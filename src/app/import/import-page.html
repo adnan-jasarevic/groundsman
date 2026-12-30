@@ -67,6 +67,18 @@
       }
 
       <fieldset class="import-field">
+        <legend>Game</legend>
+        <div class="segmented">
+          @for (g of games; track g) {
+            <label [class.on]="game() === g">
+              <input type="radio" name="import-game" [checked]="game() === g" (change)="setGame(g)" />
+              <span>{{ g }}</span>
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      <fieldset class="import-field">
         <legend>Seasons run</legend>
         <div class="segmented">
           <label [class.on]="style() === 'split'">
@@ -84,9 +96,7 @@
         <span>Current season</span>
         <input type="number" inputmode="numeric" min="1900" max="2300" [value]="season()" (input)="setSeason($event)"
           aria-describedby="season-hint" />
-        <small id="season-hint">{{ asNew()
-          ? 'Taken from the earliest contract end. Check it matches your save.'
-          : 'As in your save. Change it only when your game is in another season.' }}</small>
+        <small id="season-hint">{{ seasonHint() }}</small>
       </label>
     </section>
 
@@ -294,8 +304,8 @@
         (drop)="onDrop($event)">
         <app-icon name="upload" [size]="32" />
         <h2>Drop your FM export here</h2>
-        <p>A squad view saved from FM27 as a web page, text file or CSV. Any columns work, as long as it has Player,
-          Position and Age.</p>
+        <p>A squad view saved from FM27, FM26 or FM24 as a web page, text file or CSV. Any columns work, as long as it
+          has Player (or Name), Position and Age. The game must be in English.</p>
         <label class="btn primary file-pick">
           <input type="file" accept=".html,.htm,.rtf,.txt,.csv,text/html,text/plain,text/csv" (change)="onFile($event)" />
           Choose file
@@ -308,22 +318,46 @@
 
       <div class="by-hand">
         <p>
-          <strong>No FM27 export?</strong>
+          <strong>No export?</strong>
           Type your players in yourself{{ current() ? ', in a new save' : '' }}.
         </p>
         <button type="button" class="btn" id="start-by-hand" (click)="startManual()">Start without an export</button>
       </div>
 
       <section class="how-to">
-        <h2>How to get the file from FM27</h2>
-        <ol>
-          <li>FM27 can't save a squad to a file by itself, so install a free export plugin made by fans, such as FM27
-            Exporter or FM View Exporter on Windows, or FM27 Player Export on a Mac.</li>
-          <li>In FM, open your squad in a view with Player, Position and Age. Ability, Potential and Expires are worth
-            adding.</li>
-          <li>Press the plugin's export key, F8 in FM27 Exporter and F9 in the other two, then drop the file it saves
-            here.</li>
-        </ol>
+        <h2>How to get the file</h2>
+        <details [open]="howToFor() === 'FM27'">
+          <summary><app-icon name="chevron" />FM27, with a plugin</summary>
+          <ol>
+            <li>FM27 can't save a squad to a file by itself, so install a free export plugin made by fans, such as FM27
+              Exporter or FM View Exporter on Windows, or FM27 Player Export on a Mac.</li>
+            <li>In FM, open your squad in a view with Player, Position and Age. Ability, Potential and Expires are worth
+              adding.</li>
+            <li>Press the plugin's export key, F8 in FM27 Exporter and F9 in the other two, then drop the file it saves
+              here.</li>
+          </ol>
+        </details>
+        <details [open]="howToFor() === 'FM26'">
+          <summary><app-icon name="chevron" />FM26, with a plugin for Windows</summary>
+          <ol>
+            <li>FM26 can't be relied on to save a squad to a file by itself, so install FM26 Player Export by vinteset, a
+              free plugin for Windows made by a fan.</li>
+            <li>In FM, open your squad in a view with Player (or Name), Position and Age. Press Ctrl+A to select
+              everyone: the plugin exports only the selected rows.</li>
+            <li>Press F9. The files are saved in Documents\Sports Interactive\Football Manager 26, in the folder
+              "FM26PlayerExport by vinteset". Drop the CSV or web page here.</li>
+          </ol>
+        </details>
+        <details [open]="howToFor() === 'FM24'">
+          <summary><app-icon name="chevron" />FM24, no plugin needed</summary>
+          <ol>
+            <li>In FM, open your squad in a view with Player (or Name), Position and Age. Click a player, then press
+              Ctrl+A (Cmd+A on a Mac) to select everyone.</li>
+            <li>Press Ctrl+P (Cmd+P on a Mac), choose Web Page and where to save it, then drop the file here. Text File
+              works too.</li>
+            <li>FM24 leaves Ability and Potential empty in the file. Set them by hand when you edit a player.</li>
+          </ol>
+        </details>
       </section>
 
       <p class="how">

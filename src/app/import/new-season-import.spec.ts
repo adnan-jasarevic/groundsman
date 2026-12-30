@@ -34,6 +34,7 @@ const choose = (over: Partial<ImportChoices>): ImportChoices => ({
 const details = {
   name: 'Harju',
   club: 'Harju',
+  game: 'FM27' as const,
   seasonStyle: 'calendar' as const,
   currentSeason: 2049,
   fileName: 'x.csv',

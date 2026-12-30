@@ -277,7 +277,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
   import: {
     id: 'import',
     title: 'Import from FM',
-    lead: 'Bring your squad in from Football Manager 27, update a save with a newer export, or start without one.',
+    lead: 'Bring your squad in from Football Manager 27, 26 or 24, update a save with a newer export, or start without one. The game must be in English when you export.',
     sections: [
       {
         heading: 'Export the squad from FM27',
@@ -290,9 +290,26 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
         ],
       },
       {
+        heading: 'Export the squad from FM26',
+        steps: [
+          'FM26 can’t be relied on to save a squad to a file by itself, so install FM26 Player Export by vinteset, a free plugin for Windows made by a fan. It is unofficial, not part of Groundsman and not checked by it, so take the same care as with one for FM27.',
+          'Open a squad view with Player (or Name), Position and Age, and press Ctrl+A to select everyone. The plugin exports only the selected rows.',
+          'Press F9. The CSV and web page files are saved in Documents\\Sports Interactive\\Football Manager 26, in the folder “FM26PlayerExport by vinteset”. Bring either one in here.',
+        ],
+      },
+      {
+        heading: 'Export the squad from FM24',
+        steps: [
+          'FM24 needs no plugin. Open a squad view with Player (or Name), Position and Age, click a player, then press Ctrl+A (Cmd+A on a Mac) to select everyone.',
+          'Press Ctrl+P (Cmd+P on a Mac), choose Web Page and where to save it. Text File works too. Then bring the file in here.',
+          'FM24 leaves Ability and Potential empty in the file, so set them by hand when you edit a player.',
+        ],
+      },
+      {
         heading: 'Check before you import',
         points: [
-          'Give the save a name and check the club, how seasons run and the current season. For a new save, the season is taken from the earliest contract end.',
+          'Give the save a name and check the club, the game, how seasons run and the current season. For a new save, the season is taken from the earliest contract end, or is the game’s first season when the file has no contract dates.',
+          'Pick the game your file came from, as the file doesn’t say. An update starts from the game your save has.',
           'Updating a save never changes its season by itself. If your game has moved on, change the season here, or press Start next season on the Squad screen first.',
           'The preview splits players into Arriving, Staying and Leaving, with what changed for each.',
           'Rows that could not be read are listed with the problem. Nothing is saved until you import.',
@@ -301,7 +318,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
       {
         heading: 'Start without an export',
         points: [
-          'Start without an export makes a new, empty save: give it your club, the game, how seasons run and the current season. It works for FM24 and FM26 too.',
+          'Start without an export makes a new, empty save: give it your club, the game, how seasons run and the current season.',
           'Then add your players one at a time. Save and add another keeps the sheet open for the next one.',
           'When your game reaches a new season, press Start next season on the Squad screen.',
           'If you get an export later, open the save, choose Update and import it. Players with the same name are matched, even if you typed it without the accents, and take the values the export has. The others you added stay.',

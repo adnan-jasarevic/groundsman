@@ -13,6 +13,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   formatStars,
+  GameVersion,
   Player,
   POSITION_LABEL,
   PositionCode,
@@ -34,6 +35,7 @@ import {
   StayingPlayer,
 } from './import-plan';
 import { decodeExport } from './decode-export';
+import { FIRST_SEASON, GAMES } from './manual-save';
 import { ManualStart } from './manual-start';
 import { COLUMNS, ImportError, parseSquad, SquadImport } from './parse-squad';
 
@@ -98,14 +100,23 @@ export class ImportPage {
   protected readonly target = signal<'update' | 'new'>('update');
   protected readonly asNew = computed(() => this.target() === 'new' || !this.current());
 
+  /** The game whose export steps are open at first. */
+  protected readonly howToFor = computed<GameVersion>(() => this.current()?.game ?? 'FM27');
+
   /** The squad an import would replace, or none when it starts a new save. */
   private readonly existing = computed(() => (this.asNew() ? null : this.current()));
 
+  protected readonly games = GAMES;
+  /** Set by the user, since an export doesn't say which game it's from; until then an update keeps the save's own. */
+  private readonly pickedGame = signal<GameVersion | null>(null);
   /** Set by the user; until then an update keeps the save's own and a new save takes the export's best guess. */
   private readonly pickedStyle = signal<SeasonStyle | null>(null);
   /** Typed by the user, null while the box holds no whole number. */
   private readonly typedSeason = signal<number | null | undefined>(undefined);
 
+  protected readonly game = computed<GameVersion>(
+    () => this.pickedGame() ?? this.existing()?.game ?? 'FM27',
+  );
   protected readonly style = computed<SeasonStyle>(
     () =>
       this.pickedStyle() ??
@@ -113,15 +124,20 @@ export class ImportPage {
       guessSeasonStyle(this.loaded()?.result.players ?? []) ??
       'split',
   );
+  private readonly guessedSeason = computed(() =>
+    guessCurrentSeason(this.loaded()?.result.players ?? [], this.style()),
+  );
   /** Only the user moves a save on to another season, so an update never guesses one. */
   protected readonly season = computed<number | null>(() => {
     const typed = this.typedSeason();
     if (typed !== undefined) return typed;
-    return (
-      this.existing()?.currentSeason ??
-      guessCurrentSeason(this.loaded()?.result.players ?? [], this.style()) ??
-      new Date().getFullYear()
-    );
+    return this.existing()?.currentSeason ?? this.guessedSeason() ?? FIRST_SEASON[this.game()];
+  });
+  protected readonly seasonHint = computed(() => {
+    if (!this.asNew()) return 'As in your save. Change it only when your game is in another season.';
+    return this.guessedSeason() === undefined
+      ? `${this.game()}'s first season, as the file has no contract dates. Check it matches your save.`
+      : 'Taken from the earliest contract end. Check it matches your save.';
   });
 
   protected readonly suggestedName = computed(() =>
@@ -165,7 +181,7 @@ export class ImportPage {
     const loaded = this.loaded();
     if (!loaded) return '';
     const n = loaded.result.players.length;
-    return `FM27 ${FORMAT_NAME[loaded.result.format]} export · ${n} ${n === 1 ? 'player' : 'players'}`;
+    return `${this.game()} ${FORMAT_NAME[loaded.result.format]} export · ${n} ${n === 1 ? 'player' : 'players'}`;
   });
 
   protected readonly problems = computed(() => {
@@ -193,6 +209,12 @@ export class ImportPage {
     if (preview.abilityRanges) {
       const n = preview.abilityRanges;
       lines.push(`${n} ${n === 1 ? 'player has' : 'players have'} ability as a range. The low end is used.`);
+    }
+    if (
+      !loaded.result.missing.includes('ability') &&
+      loaded.result.players.every((p) => !p.ability && !p.unread?.includes('ability'))
+    ) {
+      lines.push('This file has no ability stars. You can set them when you edit a player.');
     }
     if (loaded.result.missing.includes('homegrown')) {
       const none = preview.players.filter((p) => !p.homegrown).length;
@@ -297,7 +319,7 @@ export class ImportPage {
         }
         // Deleted in another tab. The next save opened by itself, and nobody asked to replace that one.
         this.target.set('new');
-        this.forgetSeason();
+        this.forgetGameAndSeason();
         this.lost.set(was.name);
       });
     });
@@ -397,13 +419,17 @@ export class ImportPage {
   }
 
   protected setTarget(target: 'update' | 'new'): void {
-    if (target !== this.target()) this.forgetSeason();
+    if (target !== this.target()) this.forgetGameAndSeason();
     this.target.set(target);
     const loaded = this.loaded();
     // The club box follows the choice: the open save's club for an update, blank for a new save.
     if (loaded && this.club() === (target === 'new' ? this.current()?.club : '')) {
       this.club.set(target === 'new' ? '' : (this.current()?.club ?? ''));
     }
+  }
+
+  protected setGame(game: GameVersion): void {
+    this.pickedGame.set(game);
   }
 
   protected setStyle(style: SeasonStyle): void {
@@ -424,6 +450,7 @@ export class ImportPage {
       {
         name: this.asNew() ? this.saveName() : this.existing()!.name,
         club: this.club(),
+        game: this.game(),
         seasonStyle: this.style(),
         currentSeason: this.season()!,
         fileName: loaded.fileName,
@@ -507,10 +534,11 @@ export class ImportPage {
   private prefill(): void {
     this.club.set(this.existing()?.club ?? this.club());
     this.typedName.set(null);
-    this.forgetSeason();
+    this.forgetGameAndSeason();
   }
 
-  private forgetSeason(): void {
+  private forgetGameAndSeason(): void {
+    this.pickedGame.set(null);
     this.pickedStyle.set(null);
     this.typedSeason.set(undefined);
     this.sameSeason.set(false);
