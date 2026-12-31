@@ -127,6 +127,33 @@ export function teamOf(player: Player): Team {
   return player.team ?? 'first';
 }
 
+/** "U21", or nothing for the first team, which goes without saying. */
+export function otherTeam(player: Player): string {
+  return player.team ? TEAM_LABEL[player.team] : '';
+}
+
+/** Orders players by team, the first team first. */
+export function compareTeams(a: Player, b: Player): number {
+  return TEAMS.indexOf(teamOf(a)) - TEAMS.indexOf(teamOf(b));
+}
+
+export interface TeamGroup {
+  team: Team;
+  /** Empty when everyone is in the first team, so nothing about teams shows. */
+  label: string;
+  players: Player[];
+}
+
+/** Players by team, the first team on top, in the order they came in. */
+export function byTeam(players: Player[]): TeamGroup[] {
+  const several = players.some((p) => p.team);
+  return TEAMS.map((team) => ({
+    team,
+    label: several ? TEAM_LABEL[team] : '',
+    players: players.filter((p) => teamOf(p) === team),
+  })).filter((g) => g.players.length);
+}
+
 /** The player in this team. The first team is stored as no team at all, as in every older save. */
 export function inTeam(player: Player, team: Team): Player {
   const next = { ...player };

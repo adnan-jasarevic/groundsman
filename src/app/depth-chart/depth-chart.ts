@@ -14,6 +14,7 @@ import {
   signal,
 } from '@angular/core';
 import {
+  byTeam,
   FAMILIARITY_LABEL,
   Familiarity,
   Formation,
@@ -183,6 +184,7 @@ export class DepthChart implements OnDestroy {
   protected readonly altHeld = signal(false);
   /** Without the players hidden in the season shown. */
   protected readonly bench = computed(() => this.store.bench().filter((p) => !this.store.hides(p)));
+  protected readonly benchTeams = computed(() => byTeam(this.bench()));
   /** The drag in progress, kept up to date by the drag directive. */
   protected readonly drag = signal<PlanDragState | null>(null);
   protected readonly dragged = computed(() => this.store.byId().get(this.drag()?.id ?? '') ?? null);

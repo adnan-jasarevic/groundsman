@@ -12,7 +12,14 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { Familiarity, FAMILIARITY_LABEL, Player, POSITION_LABEL } from '../domain/models';
+import {
+  compareTeams,
+  Familiarity,
+  FAMILIARITY_LABEL,
+  otherTeam,
+  Player,
+  POSITION_LABEL,
+} from '../domain/models';
 import { ageAt, familiarityFor, isAgeing } from '../domain/projection';
 import { PlanStore, tierName } from '../state/plan-store';
 import { potentialText, rating } from '../ui/figures';
@@ -24,14 +31,14 @@ interface Candidate {
   known: number;
   /** "Natural" down to "Unconvincing"; empty when the position isn't one of theirs. */
   fit: string;
-  /** Where they are now: "Bench", "Shortlist", or their places in the plan. */
+  /** Where they are now: "Bench", "Shortlist", or their places in the plan. Another team goes first: "U21 · Bench". */
   where: string;
   age: number;
   contract: string;
   state: string;
 }
 
-/** Lists everyone who could be added to a position, the ones who know it first. */
+/** Lists everyone who could be added to a position, the first team and the ones who know it first. */
 @Component({
   selector: 'app-add-to-position',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -291,6 +298,7 @@ export class AddToPosition {
       .sort(
         (a, b) =>
           Number(a.state === 'left') - Number(b.state === 'left') ||
+          compareTeams(a.player, b.player) ||
           b.known - a.known ||
           b.player.ability - a.player.ability ||
           a.player.name.localeCompare(b.player.name),
@@ -355,7 +363,9 @@ export class AddToPosition {
       player,
       known,
       fit: known > 0 ? FAMILIARITY_LABEL[known as Familiarity] : '',
-      where: places.join(', ') || (player.target ? 'Shortlist' : 'Bench'),
+      where: [otherTeam(player), places.join(', ') || (player.target ? 'Shortlist' : 'Bench')]
+        .filter(Boolean)
+        .join(' · '),
       age: ageAt(player, this.store.baseSeason(), this.store.season()),
       contract: player.target
         ? '–'

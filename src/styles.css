@@ -1578,6 +1578,11 @@ input {
   cursor: grabbing;
 }
 
+/* Chrome's scroll anchoring pulled a phone's page back while it scrolled up from the bench. */
+html:has(.drag-shield) {
+  overflow-anchor: none;
+}
+
 .drag-copy .drag-shield {
   cursor: copy;
 }
@@ -2079,6 +2084,17 @@ input {
   overflow-y: auto;
   margin-right: -8px;
   padding-right: 8px;
+}
+
+/* One per team, when there is more than the first. */
+.list.bench h3 {
+  padding: 10px 4px 4px;
+  font: 600 14px/1.2 var(--cond);
+  color: var(--chalk-2);
+}
+
+.list.bench h3:first-child {
+  padding-top: 0;
 }
 
 .row-btn {
@@ -4518,6 +4534,10 @@ dialog.editor::backdrop {
   font-weight: 600;
 }
 
+.squad-tools .field.inline {
+  height: 36px;
+}
+
 .squad-notice {
   padding: 6px 24px 0;
 }
@@ -4665,6 +4685,13 @@ dialog.editor::backdrop {
 .sq .nm small {
   margin-left: 3px;
   color: var(--chalk-3);
+}
+
+/* Another team than the first: a quiet outline, since it's no status. */
+.sq .tag.team {
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--chalk-2);
+  white-space: nowrap;
 }
 
 .sq td.num {
@@ -5014,6 +5041,11 @@ dialog.editor::backdrop {
 @container squad (max-width: 910px) {
   .sq .c-plan {
     display: none;
+  }
+
+  /* The team goes under the name before the row gets too wide. */
+  .sq th:has(.tag.team) {
+    white-space: normal;
   }
 }
 
@@ -5437,6 +5469,13 @@ dialog.editor::backdrop {
 
 .tl-unplaced tr > * {
   border-top: 1px solid var(--chalk-3);
+}
+
+.tl-unplaced .tl-pos small {
+  display: block;
+  margin-top: 3px;
+  font: 400 12.5px/1.3 var(--ui);
+  color: var(--chalk-3);
 }
 
 /* Phones: counts per season, tap a row for names. */
@@ -5955,6 +5994,12 @@ dialog.editor::backdrop {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.sl-depth .dn small {
+  margin-left: 6px;
+  font: 400 12.5px var(--ui);
+  color: var(--chalk-3);
 }
 
 .sl-depth .open-tier .dn {
@@ -6522,6 +6567,12 @@ dialog.editor::backdrop {
 .rg-ph-row.head span:first-child {
   color: var(--chalk);
   font-size: 15px;
+}
+
+.rg-ph-row.head small {
+  display: block;
+  font: 400 12.5px var(--ui);
+  color: var(--chalk-3);
 }
 
 .rg-ph-c {

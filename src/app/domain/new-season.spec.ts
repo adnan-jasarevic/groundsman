@@ -91,6 +91,22 @@ describe('nextSeason', () => {
     ]);
   });
 
+  it('ages youth players and ends their contracts like anyone else, in the team they are in', () => {
+    const next = nextSeason(
+      save('split', [
+        named('Prospect', { team: 'u21', age: 18, contractExpires: '2027-06-30' }),
+        named('Reserve', { team: 'b', transferStatus: 'loaned-out' }),
+        named('Released', { team: 'u18', transferStatus: 'leaving' }),
+      ]),
+    );
+    expect(next.save.players.map((p) => [p.name, p.age, p.team])).toEqual([
+      ['Prospect', 19, 'u21'],
+      ['Reserve', 21, 'b'],
+    ]);
+    expect(next.expired.map((p) => p.name)).toEqual(['Prospect']);
+    expect(next.turn.gone.map((p) => p.name)).toEqual(['Released']);
+  });
+
   it('keeps players whose contract is over, and names them, in both kinds of season', () => {
     const ends = (date: string) => named(date, { contractExpires: date });
     const squad = ['2026-11-30', '2027-06-30', '2027-11-30'].map(ends);

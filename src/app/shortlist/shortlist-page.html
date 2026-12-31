@@ -357,7 +357,7 @@
             } @else {
               <li [class.him]="r.him" [class.out]="r.out">
                 <span class="t">{{ r.tier }}</span>
-                <span class="dn">{{ r.name }}</span>
+                <span class="dn">{{ r.name }}@if (r.team) { <small>{{ r.team }}</small> }</span>
                 <span class="da" [class.old]="r.ageing"
                   ><span class="sr-only">age </span>{{ r.age }}</span
                 >

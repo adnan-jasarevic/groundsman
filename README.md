@@ -15,6 +15,7 @@ Groundsman is an unofficial fan project. It is not affiliated with or endorsed b
 - **Season timeline.** This season and the three after it, position by position. Players drop off when their contracts end.
 - **Registration.** Check each season's squad against Premier League or UEFA squad rules, including homegrown places, or set up your own.
 - **Squad.** Everyone in one table, with positions, age, contract, ability and potential. Add, edit or remove players by hand.
+- **Other teams.** Keep your B team, reserves and youth teams in the same save, and put their players in a lineup when you need them.
 - **Shortlist.** Type in the players you want to sign, or import FM's shortlist, and see where each would rank in your depth chart.
 - **Sync.** Sign in with Google, if you like, to use the same saves on all your devices.
 - **Themes.** Shirts on a mown pitch, or one of three tactics boards with magnets.

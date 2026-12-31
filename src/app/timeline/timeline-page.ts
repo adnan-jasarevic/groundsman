@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { Player, RuleSet } from '../domain/models';
+import { byTeam, Player, RuleSet, teamOf } from '../domain/models';
 import {
   activeTiers,
   ageAt,
@@ -126,13 +126,14 @@ export class TimelinePage {
       now: i === 0,
       /** Positions with one player or none. */
       thin: this.rows().filter((r) => r.cells[i].thin).length,
-      /** Squad players in the last season of their contract. */
+      /** First-team players in the last season of their contract. */
       final: this.store
         .save()
         .players.filter(
           (p) =>
+            teamOf(p) === 'first' &&
             contractState(p, season, this.store.seasonStyle(), this.store.baseSeason()) ===
-            'critical',
+              'critical',
         ).length,
     })),
   );
@@ -156,12 +157,16 @@ export class TimelinePage {
       }),
   );
 
-  /** Squad players with no place in this formation's plan, strongest first. */
+  /** Squad players with no place in this formation's plan, by team, strongest first. */
   protected readonly unplaced = computed(() =>
-    this.cells(
-      this.store.bench().map((p) => p.id),
-      false,
-    ),
+    byTeam(this.store.bench()).map(({ team, label, players }) => ({
+      id: team === 'first' ? 'unplaced' : `unplaced-${team}`,
+      team: label,
+      cells: this.cells(
+        players.map((p) => p.id),
+        false,
+      ),
+    })),
   );
 
   protected readonly openText = openText;

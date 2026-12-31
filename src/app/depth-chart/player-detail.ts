@@ -4,6 +4,7 @@ import {
   FAMILIARITY_LABEL,
   formatDate,
   formatStars,
+  otherTeam,
   POSITION_LABEL,
   PositionCode,
   TRANSFER_STATUS_LABEL,
@@ -25,7 +26,7 @@ import { AbilityBar } from '../ui/figures';
         <header class="detail-head">
           <div>
             <h2 id="detail-name" tabindex="-1">{{ p.name }}</h2>
-            <p class="muted">{{ p.nationality }} · {{ p.target ? 'Shortlist target' : store.save().club }}</p>
+            <p class="muted">{{ p.nationality }} · {{ p.target ? 'Shortlist target' : store.save().club }}{{ otherTeam(p) && ' · ' + otherTeam(p) }}</p>
           </div>
           <div class="detail-actions">
             @if (!p.target) {
@@ -142,6 +143,7 @@ export class PlayerDetail {
 
   protected readonly seasonText = computed(() => this.store.seasonText(this.store.season()));
   protected readonly stars = formatStars;
+  protected readonly otherTeam = otherTeam;
   protected readonly age = computed(() => {
     const p = this.store.selected();
     return p ? ageAt(p, this.store.baseSeason(), this.store.season()) : 0;

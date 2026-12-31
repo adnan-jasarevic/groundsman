@@ -30,7 +30,12 @@
   <section class="rg-ph" aria-labelledby="rg-ph-title">
     @if (ruleRows().length) {
       <div class="rg-ph-row head">
-        <span id="rg-ph-title">Registration</span>
+        <span id="rg-ph-title"
+          >Registration
+          @if (store.hasOtherTeams()) {
+            <small>First team only</small>
+          }
+        </span>
         @for (s of seasons(); track s.season) {
           <span aria-hidden="true">{{ s.short }}</span>
         }
@@ -67,7 +72,9 @@
   @if (detail() !== null && ruleRows().length) {
     <section class="rg-panel" #detailPanel aria-labelledby="rg-panel-title">
       <header class="rg-panel-head">
-        <h2 id="rg-panel-title" tabindex="-1">Registration</h2>
+        <h2 id="rg-panel-title" tabindex="-1">
+          {{ store.hasOtherTeams() ? 'First-team registration' : 'Registration' }}
+        </h2>
         <div class="rg-seasons" role="group" aria-label="Season">
           @for (s of seasons(); track s.season; let i = $index) {
             <button
@@ -198,7 +205,11 @@
               </span>
               <span class="tl-counts">
                 <span class="thin">{{ s.thin }} thin</span> ·
-                <span class="final">{{ s.final }} in final year</span>
+                <span class="final"
+                  >{{ s.final }} in final year{{
+                    store.hasOtherTeams() ? ' (first team)' : ''
+                  }}</span
+                >
               </span>
             </th>
           }
@@ -211,6 +222,9 @@
               <th scope="row" class="tl-pos">
                 {{ r.rule.name }}
                 <small>{{ ruleSummary(r.rule) }}</small>
+                @if (first && store.hasOtherTeams()) {
+                  <small>First team only</small>
+                }
                 @if (first) {
                   <button type="button" class="text-btn rg-edit" (click)="rulesOpen.set(true)">
                     Edit rules
@@ -251,8 +265,8 @@
             <td [attr.colspan]="seasons().length">
               <div class="rg-none-body">
                 <p>
-                  Not checked. Pick your competitions' rules to see if each season's squad can be
-                  registered.
+                  Not checked. Pick your competitions' rules to see if each season's
+                  {{ store.hasOtherTeams() ? 'first team' : 'squad' }} can be registered.
                 </p>
                 <button type="button" class="btn" (click)="rulesOpen.set(true)">
                   Set up rules
@@ -282,18 +296,25 @@
       </tbody>
       @if (store.bench().length) {
         <tbody class="tl-unplaced">
-          <tr>
-            <th scope="row" class="tl-pos">Not in the plan</th>
-            @for (cell of unplaced(); track cell.season) {
-              <td>
-                <div class="tl-cell">
-                  <ng-container
-                    *ngTemplateOutlet="cellBody; context: { $implicit: cell, numbered: false }"
-                  />
-                </div>
-              </td>
-            }
-          </tr>
+          @for (group of unplaced(); track group.id) {
+            <tr>
+              <th scope="row" class="tl-pos">
+                Not in the plan
+                @if (group.team) {
+                  <small>{{ group.team }}</small>
+                }
+              </th>
+              @for (cell of group.cells; track cell.season) {
+                <td>
+                  <div class="tl-cell">
+                    <ng-container
+                      *ngTemplateOutlet="cellBody; context: { $implicit: cell, numbered: false }"
+                    />
+                  </div>
+                </td>
+              }
+            </tr>
+          }
         </tbody>
       }
     </table>
@@ -327,15 +348,15 @@
         "
       />
     }
-    @if (store.bench().length) {
+    @for (group of unplaced(); track group.id) {
       <ng-container
         *ngTemplateOutlet="
           phoneRow;
           context: {
-            id: 'unplaced',
+            id: group.id,
             label: 'Not in the plan',
-            sub: '',
-            cells: unplaced(),
+            sub: group.team,
+            cells: group.cells,
             thin: false,
           }
         "

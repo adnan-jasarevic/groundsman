@@ -2,9 +2,12 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { RouterLink } from '@angular/router';
 import { editedFields, positionsText } from '../domain/manual-edits';
 import {
+  byTeam,
+  otherTeam,
   POSITION_LABEL,
   Player,
   PositionCode,
+  Team,
   TRANSFER_STATUS_LABEL,
   TRANSFER_STATUSES,
   unratedLast,
@@ -84,6 +87,19 @@ export class SquadPage {
 
   protected readonly query = signal('');
   protected readonly group = signal<Group | 'all'>('all');
+  /** The teams with players and how many each has. Empty when everyone is in the first team. */
+  protected readonly teams = computed(() => {
+    const teams = byTeam(this.store.save().players);
+    return teams.length > 1 ? teams : [];
+  });
+  private readonly pickedTeam = signal<Team | 'all'>('all');
+  /** Everyone again once the picked team has nobody left. */
+  protected readonly team = computed(() =>
+    this.teams().some((t) => t.team === this.pickedTeam()) ? this.pickedTeam() : 'all',
+  );
+  private readonly players = computed(
+    () => this.teams().find((t) => t.team === this.team())?.players ?? this.store.save().players,
+  );
   protected readonly sort = signal<{ key: SortKey; dir: 1 | -1 } | null>(null);
 
   /** For squads kept up by hand, also after a first import. A later import into the same season ages nobody twice. */
@@ -95,12 +111,12 @@ export class SquadPage {
 
   private readonly grouped = computed(() => {
     const map = new Map<Group, Player[]>(GROUPS.map((g) => [g.id, []]));
-    for (const p of this.store.save().players) map.get(GROUP_OF[bestPosition(p)])!.push(p);
+    for (const p of this.players()) map.get(GROUP_OF[bestPosition(p)])!.push(p);
     return map;
   });
 
   protected readonly counts = computed(() => {
-    const counts: Record<string, number> = { all: this.store.save().players.length };
+    const counts: Record<string, number> = { all: this.players().length };
     for (const [g, list] of this.grouped()) counts[g] = list.length;
     return counts;
   });
@@ -121,7 +137,7 @@ export class SquadPage {
 
   /** Players still under contract in the selected season. */
   private readonly active = computed(() =>
-    this.store.save().players.filter((p) => this.store.contractOf(p) !== 'left'),
+    this.players().filter((p) => this.store.contractOf(p) !== 'left'),
   );
 
   /** The line above the table: size, age and what runs out soon. */
@@ -135,6 +151,7 @@ export class SquadPage {
   });
 
   protected readonly rating = rating;
+  protected readonly otherTeam = otherTeam;
   protected readonly transferLabel = TRANSFER_STATUS_LABEL;
   protected readonly potentialText = potentialText;
   protected readonly isAgeing = isAgeing;
@@ -142,6 +159,10 @@ export class SquadPage {
   protected readonly shown = computed(() =>
     this.sections().reduce((n, s) => n + s.players.length, 0),
   );
+
+  protected setTeam(event: Event): void {
+    this.pickedTeam.set((event.target as HTMLSelectElement).value as Team | 'all');
+  }
 
   protected setSort(key: SortKey): void {
     const now = this.sort();

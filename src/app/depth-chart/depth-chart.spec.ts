@@ -66,6 +66,27 @@ describe('Depth chart position cards', () => {
     expect(cells.map((c) => c.getAttribute('data-n'))).toEqual([null, '1', '1', '0']);
   });
 
+  it('lists the bench by team, the first on top, only when there are others', async () => {
+    const { el, fixture } = await open();
+    expect(el.querySelector('.bench h3')).toBeNull();
+    const teams: Record<string, 'u21' | 'b'> = { p21: 'u21', p03: 'u21', p24: 'b' };
+    store.save.set({
+      ...store.save(),
+      players: mine.players.map((p) => (teams[p.id] ? { ...p, team: teams[p.id] } : p)),
+    });
+    await fixture.whenStable();
+    const list = [...el.querySelector('.bench')!.children].map((c) =>
+      c.tagName === 'H3' ? c.textContent!.trim() : c.getAttribute('data-drag'),
+    );
+    const firsts = list.slice(1, list.indexOf('B team 1'));
+    expect(list[0]).toBe(`First team ${firsts.length}`);
+    expect(list.slice(1 + firsts.length)).toEqual(['B team 1', 'p24', 'U21 2', 'p21', 'p03']);
+
+    el.querySelector<HTMLButtonElement>('.bench [data-drag="p21"] button')!.click();
+    await fixture.whenStable();
+    expect(el.querySelector('.detail-head p')!.textContent).toMatch(/ · U21$/);
+  });
+
   it('takes a player off a position from their row, with undo', async () => {
     const { el, fixture } = await open();
     const before = [...store.plan().slots['st']];

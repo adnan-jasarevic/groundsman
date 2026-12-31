@@ -40,6 +40,17 @@
           </label>
         }
       </fieldset>
+      @if (teams().length) {
+        <label class="field inline">
+          <span>Team</span>
+          <select id="squad-team" (change)="setTeam($event)">
+            <option value="all" [selected]="team() === 'all'">All ({{ store.save().players.length }})</option>
+            @for (t of teams(); track t.team) {
+              <option [value]="t.team" [selected]="team() === t.team">{{ t.label }} ({{ t.players.length }})</option>
+            }
+          </select>
+        </label>
+      }
       <button type="button" class="btn primary" (click)="store.edit('new')"><app-icon name="plus" />Add player</button>
     </div>
 
@@ -112,6 +123,7 @@
               <tr [class.left]="store.contractOf(p) === 'left'" [class.gk]="p.positions.GK">
                 <th scope="row">
                   <span class="nm">{{ p.name }}<small> {{ p.nationality || (p.added ? '' : '–') }}@if (p.added) { {{ p.nationality ? '· ' : '' }}added by you }</small></span>
+                  @if (otherTeam(p); as team) { <span class="tag team">{{ team }}</span> }
                 </th>
                 <td class="c-pos"><span class="best">{{ best(p) }}</span> <span class="also"> {{ others(p) }}</span></td>
                 <td class="c-num num" [class.ageing]="isAgeing(age(p))">{{ age(p) }}</td>
