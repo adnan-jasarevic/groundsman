@@ -19,6 +19,10 @@ import {
   PositionCode,
   seasonLabel,
   SeasonStyle,
+  Team,
+  TEAM_LABEL,
+  teamOf,
+  TEAMS,
 } from '../domain/models';
 import { turnLines } from '../domain/new-season';
 import { HelpButton } from '../help/help-button';
@@ -35,11 +39,12 @@ import {
   StayingPlayer,
 } from './import-plan';
 import { decodeExport } from './decode-export';
+import { FileTeam, mostlyGone, ofTeam, suggestTeam, theTeam, wrongTeamNotice } from './file-team';
 import { FIRST_SEASON, GAMES } from './manual-save';
 import { ManualStart } from './manual-start';
 import { abilityNotices, fileNotices, ImportNotices, rowNotices } from './import-notices';
 import { looksLikeShortlist, parseShortlist, ShortlistImport } from './parse-shortlist';
-import { COLUMNS, ImportError, parseSquad, readSheet, SquadImport } from './parse-squad';
+import { COLUMNS, ImportedPlayer, ImportError, parseSquad, readSheet, SquadImport } from './parse-squad';
 import { ShortlistPreviewPanel } from './shortlist-preview';
 
 const MAX_BYTES = 5_000_000;
@@ -91,6 +96,12 @@ export class ImportPage {
   protected readonly bringBack = signal<ReadonlySet<string>>(new Set());
   /** Answers on whether a target is the player in the export, by target id. */
   protected readonly joined = signal<ReadonlyMap<string, boolean>>(new Map());
+  /** Where players missing from the file moved to, by player id. The others left. */
+  protected readonly moved = signal<ReadonlyMap<string, Team>>(new Map());
+  /** Ids of players of another team who are in the file's team now. */
+  protected readonly switched = signal<ReadonlySet<string>>(new Set());
+  /** The team picked for each new player of a whole club, by row. */
+  private readonly newTeams = signal<ReadonlyMap<ImportedPlayer, Team>>(new Map());
   /** The later season only corrects a wrong one. */
   protected readonly sameSeason = signal(false);
 
@@ -118,6 +129,48 @@ export class ImportPage {
 
   /** The squad an import would replace, or none when it starts a new save. */
   private readonly existing = computed(() => (this.asNew() ? null : this.current()));
+
+  protected readonly teams = TEAMS;
+  protected readonly teamLabel = TEAM_LABEL;
+  protected readonly teamOf = teamOf;
+  protected readonly theTeam = theTeam;
+  /** Set by the user, since a file doesn't say; until then the team most of its players are in. */
+  private readonly pickedTeam = signal<FileTeam | null>(null);
+  private readonly suggestedTeam = computed(() => {
+    const [loaded, save] = [this.loaded(), this.existing()];
+    return loaded && save ? suggestTeam(loaded.result.players, save) : undefined;
+  });
+  protected readonly team = computed<FileTeam>(() => this.pickedTeam() ?? this.suggestedTeam() ?? 'first');
+  /** The one team the file is about. Nobody is in another team when it's the whole club. */
+  protected readonly fileTeam = computed<Team>(() => {
+    const team = this.team();
+    return team === 'club' ? 'first' : team;
+  });
+  protected readonly teamHint = computed(() => {
+    const team = this.team();
+    if (team === 'club') {
+      return this.existing()
+        ? 'Anyone missing from the file counts as leaving, whichever team they’re in.'
+        : 'Pick a team for each player below.';
+    }
+    if (!this.existing()) return `Everyone in the file goes in the ${theTeam(team)}.`;
+    if (team !== 'first' && !this.pickedTeam()) {
+      return `Suggested, as most of these players are in your ${theTeam(team)}.`;
+    }
+    return `Only ${ofTeam(team)} players missing from the file count as leaving.`;
+  });
+  /** Set when most of the chosen team would leave. */
+  protected readonly wrongTeam = computed(() => {
+    const [save, preview] = [this.existing(), this.preview()];
+    return save && preview
+      ? wrongTeamNotice(mostlyGone(save.players, preview.missing, this.team()), this.team())
+      : '';
+  });
+  /** What "your ..." is in the preview: the squad, or the file's team below the first. */
+  protected readonly yourTeam = computed(() => {
+    const team = this.team();
+    return team === 'first' || team === 'club' ? 'squad' : theTeam(team);
+  });
 
   protected readonly games = GAMES;
   /** Set by the user, since an export doesn't say which game it's from; until then an update keeps the save's own. */
@@ -175,8 +228,28 @@ export class ImportPage {
           season: this.canBeSeason() ? this.season() : null,
           sameSeason: this.sameSeason(),
           joined: this.joined(),
+          team: this.team(),
+          moved: this.moved(),
+          switched: this.switched(),
+          newTeams: this.newTeams(),
         })
       : null;
+  });
+
+  /** How many the button says: players of teams the file isn't about aren't imported. */
+  protected readonly importCount = computed(() => {
+    const preview = this.preview();
+    return preview ? preview.players.length - preview.untouched.length : 0;
+  });
+
+  protected readonly allSwitched = computed(
+    () => !!this.preview()?.otherTeam.every((p) => this.switched().has(p.id)),
+  );
+
+  /** The team all new players are in, or null when they differ. */
+  protected readonly allNewIn = computed<Team | null>(() => {
+    const teams = new Set(this.preview()?.arriving.map(teamOf));
+    return teams.size === 1 ? [...teams][0] : null;
   });
 
   /** Players with changes first. On phones the unchanged ones stay folded until asked for. */
@@ -224,10 +297,10 @@ export class ImportPage {
       ...abilityNotices(loaded.result),
     ];
     if (loaded.result.missing.includes('homegrown')) {
-      const none = preview.players.filter((p) => !p.homegrown).length;
+      const none = preview.players.filter((p) => !p.homegrown && !preview.untouched.includes(p)).length;
       if (none) {
         lines.push(
-          `${none} of ${preview.players.length} players have no homegrown status. FM's Inf column shows it only when nothing else is flagged, so add the Home-Grown Status column to the view, or set it when you edit a player.`,
+          `${none} of ${this.importCount()} players have no homegrown status. FM's Inf column shows it only when nothing else is flagged, so add the Home-Grown Status column to the view, or set it when you edit a player.`,
         );
       }
     }
@@ -265,7 +338,7 @@ export class ImportPage {
 
   protected readonly hasYours = computed(() => {
     const pv = this.preview();
-    return !!pv && (!!pv.turn || pv.targetsSeen.length > 0 || this.hasChanged(pv));
+    return !!pv && (!!pv.turn || pv.targetsSeen.length > 0 || pv.otherTeam.length > 0 || this.hasChanged(pv));
   });
 
   /** Ids of the targets who join the squad with this import. */
@@ -288,7 +361,8 @@ export class ImportPage {
     if (!preview) return '';
     const kept = this.keptEdits();
     const edits = kept ? ` Your ${kept === 1 ? 'edit is' : `${kept} edits are`} kept.` : '';
-    return this.baseNote(preview) + edits;
+    const others = preview.untouched.length && !preview.turn?.applied ? ' Your other teams stay as they are.' : '';
+    return this.baseNote(preview) + others + edits;
   });
 
   /** Players the user added, removed or edited by hand that this import has something to say about. */
@@ -297,6 +371,10 @@ export class ImportPage {
   }
 
   private baseNote(preview: ImportPreview): string {
+    if (preview.firstImport && preview.players.length && !preview.players.some((p) => teamOf(p) === 'first')) {
+      const other = this.asNew() && this.current() ? ` ${this.current()!.name} stays as it is.` : '';
+      return `Only the first team is placed on the depth chart, so these players start on the bench.${other}`;
+    }
     if (this.asNew() && this.current()) {
       return `Groundsman builds a first depth chart for this save. ${this.current()!.name} stays as it is.`;
     }
@@ -349,6 +427,44 @@ export class ImportPage {
 
   protected pickTarget(id: string, same: boolean): void {
     this.joined.update((map) => new Map(map).set(id, same));
+  }
+
+  /** The team decides who is missing and who is new, so the answers about them go with it. */
+  protected setTeam(team: string): void {
+    this.pickedTeam.set(team as FileTeam);
+    this.forgetTeamChoices();
+  }
+
+  /** Where a player missing from the file went: a team, or '' when they left the club. */
+  protected pickMoved(id: string, team: string): void {
+    this.moved.update((map) => {
+      const next = new Map(map);
+      if (team) next.set(id, team as Team);
+      else next.delete(id);
+      return next;
+    });
+  }
+
+  protected toggleSwitched(id: string): void {
+    this.switched.update((set) => {
+      const next = new Set(set);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }
+
+  protected switchAll(): void {
+    this.switched.set(new Set(this.allSwitched() ? [] : this.preview()?.otherTeam.map((p) => p.id)));
+  }
+
+  protected pickNewTeam(id: string, team: string): void {
+    const row = this.preview()?.arrivingRows.get(id);
+    if (row) this.newTeams.update((map) => new Map(map).set(row, team as Team));
+  }
+
+  /** Every row, so a player brought back later gets the same team. */
+  protected pickAllNew(team: string): void {
+    this.newTeams.set(new Map(this.loaded()?.result.players.map((row) => [row, team as Team])));
   }
 
   protected toggleBack(name: string): void {
@@ -414,6 +530,14 @@ export class ImportPage {
     this.bringBack.set(new Set());
     this.joined.set(new Map());
     this.sameSeason.set(false);
+    this.pickedTeam.set(null);
+    this.forgetTeamChoices();
+  }
+
+  private forgetTeamChoices(): void {
+    this.moved.set(new Map());
+    this.switched.set(new Set());
+    this.newTeams.set(new Map());
   }
 
   /** The shortlist is in, and its screen shows what changed. */
@@ -481,6 +605,7 @@ export class ImportPage {
       save,
       preview.leaving.map((p) => p.id),
       this.asNew(),
+      this.importCount(),
     );
     this.chooseAnother();
     void this.router.navigate(['/depth-chart']);

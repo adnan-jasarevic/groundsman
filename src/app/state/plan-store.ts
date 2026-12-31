@@ -712,8 +712,8 @@ export class PlanStore {
    * update, players who left come off every lineup and everyone else keeps their
    * places. Returns false if the browser refused to store it.
    */
-  applyImport(save: SaveFile, leavingIds: string[], asNew: boolean): boolean {
-    const n = `${save.players.length} ${save.players.length === 1 ? 'player' : 'players'}`;
+  applyImport(save: SaveFile, leavingIds: string[], asNew: boolean, count = save.players.length): boolean {
+    const n = `${count} ${count === 1 ? 'player' : 'players'}`;
     if (asNew) {
       const stored = this.addNew(save);
       this.say(

@@ -2266,7 +2266,7 @@ input {
 
 .import-band {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) auto minmax(0, 1fr) auto auto minmax(0, 0.9fr);
+  grid-template-columns: minmax(0, 1.5fr) auto minmax(0, 1fr) minmax(0, 0.9fr) auto auto minmax(0, 0.9fr);
   gap: 16px;
   align-items: start;
   padding: 16px 24px;
@@ -2327,7 +2327,8 @@ input {
 }
 
 .import-field input[type='text'],
-.import-field input[type='number'] {
+.import-field input[type='number'],
+.import-field select {
   height: 40px;
   width: 100%;
   padding: 0 12px;
@@ -2338,6 +2339,17 @@ input {
   font-weight: 500;
 }
 
+.import-field select {
+  appearance: none;
+  padding-right: 28px;
+  background: var(--raise)
+    var(--chevron)
+    no-repeat right 9px center / 12px;
+  color: var(--chalk);
+  cursor: pointer;
+}
+
+.import-field select:hover,
 .import-field input:hover {
   border-color: var(--chalk-3);
 }
@@ -2559,14 +2571,16 @@ input {
   cursor: pointer;
 }
 
-.missing input {
+.missing input,
+.yours-teams input {
   width: 18px;
   height: 18px;
   margin: 0;
   accent-color: var(--chalk);
 }
 
-.missing input:focus-visible {
+.missing input:focus-visible,
+.yours-teams input:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
@@ -2594,6 +2608,97 @@ input {
   color: var(--chalk-2);
 }
 
+/* Which team a player is in, or went to. */
+.team-pick {
+  appearance: none;
+  height: 32px;
+  min-width: 0;
+  padding: 0 26px 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--raise)
+    var(--chevron)
+    no-repeat right 8px center / 12px;
+  font: 500 14px var(--cond);
+  color: var(--chalk);
+  cursor: pointer;
+}
+
+.team-pick:hover {
+  border-color: var(--chalk-3);
+}
+
+.arriving .board-ask {
+  align-items: center;
+}
+
+/* The stars and the year go under the name, so the name keeps its room beside the team. */
+.arriving .board-row.picking {
+  grid-template-columns: auto auto minmax(0, 1fr) 108px;
+  row-gap: 2px;
+}
+
+.arriving .picking .who {
+  grid-column: 1 / 4;
+}
+
+.arriving .picking .figs,
+.arriving .picking .yr {
+  grid-row: 2;
+  font-size: 14px;
+  color: var(--chalk-2);
+}
+
+.arriving .picking .team-pick {
+  grid-area: 1 / 4 / 3 / 5;
+}
+
+.leaving .board-rows {
+  container-type: inline-size;
+}
+
+.leaving .board-row.picking {
+  grid-template-columns: minmax(0, 1fr) 146px;
+  row-gap: 4px;
+}
+
+.leaving .picking .who {
+  grid-row: 1 / 3;
+}
+
+.leaving .picking .places {
+  white-space: normal;
+}
+
+@container (max-width: 300px) {
+  .leaving .board-row.picking {
+    grid-template-columns: minmax(0, 1fr) 3em;
+  }
+
+  .leaving .picking .who {
+    grid-row: 1;
+  }
+
+  .leaving .picking .team-pick {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Under all the details; on phones right below the team. */
+.team-check {
+  grid-column: 1 / -1;
+  order: 1;
+}
+
+/* Out of the grid, but there for a screen reader to hear the notice arrive. */
+.team-check:empty {
+  position: absolute;
+}
+
+.team-check .import-problems {
+  margin: 0;
+}
+
 /* Departed players: greyed like leavers on the depth chart; only the plan they leave keeps colour. */
 .leaving .who strong,
 .leaving .board-row .yr {
@@ -2603,6 +2708,15 @@ input {
 .leaving .who .places {
   margin-top: 2px;
   color: var(--earth-text);
+}
+
+.leaving .moved .who strong {
+  color: var(--chalk);
+}
+
+.leaving .moved .yr,
+.leaving .moved .who .places {
+  color: var(--chalk-2);
 }
 
 .import-problems {
@@ -2853,7 +2967,7 @@ input {
 }
 
 .import-band.named {
-  grid-template-columns: minmax(0, 1.3fr) auto minmax(0, 1fr) minmax(0, 1fr) auto auto minmax(0, 0.8fr);
+  grid-template-columns: minmax(0, 1.3fr) auto minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.9fr) auto auto minmax(0, 0.9fr);
 }
 
 .import-band.for-shortlist {
@@ -3458,15 +3572,16 @@ dialog.confirm::backdrop {
   padding: 9px 16px;
 }
 
-@media (max-width: 1680px) {
+@media (max-width: 1800px) {
+  .import-band,
   .import-band.named {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 1366px) {
-  .import-band {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+@media (min-width: 1101px) and (max-width: 1800px) {
+  .import-band:not(.named, .for-shortlist) .file-chip {
+    grid-column: span 2;
   }
 }
 
@@ -3581,8 +3696,18 @@ dialog.confirm::backdrop {
     padding: 16px;
   }
 
+  .team-check {
+    order: 0;
+  }
+
+  .team-pick {
+    height: 40px;
+  }
+
   /* Clear of the bar at the foot when tabbed to. */
-  .missing input {
+  .missing input,
+  .team-pick,
+  .yours-teams input {
     scroll-margin-bottom: 220px;
   }
 
@@ -4844,6 +4969,22 @@ dialog.editor::backdrop {
 .yours-also strong {
   font-weight: 600;
   color: var(--chalk);
+}
+
+.yours-teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  column-gap: 16px;
+  padding: 6px 16px 10px;
+}
+
+.yours-teams label {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
 }
 
 @media (max-width: 1100px) {

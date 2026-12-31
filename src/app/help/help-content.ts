@@ -278,7 +278,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
   import: {
     id: 'import',
     title: 'Import from FM',
-    lead: 'Bring your squad or shortlist in from Football Manager 27, 26 or 24, update a save with a newer export, or start without one. The game must be in English when you export.',
+    lead: 'Bring your squad, your other teams or your shortlist in from Football Manager 27, 26 or 24, update a save with a newer export, or start without one. The game must be in English when you export.',
     sections: [
       {
         heading: 'Export the squad from FM27',
@@ -307,6 +307,17 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
         ],
       },
       {
+        heading: 'Bring in your other teams',
+        points: [
+          'The B team, reserves, U23, U21, U20, U19 and U18 come in the same way as the first team, one file for each. In FM24, open the team’s own page, then Squad. In FM27 and FM26, switch to that team’s squad, then export it with the same plugin.',
+          'Files don’t say which team they hold, so check Team before you import. Groundsman suggests the team most of the players are in already, and warns you when most of the team you picked would leave.',
+          'New players join the team you pick. Only that team’s players count as leaving when the file lacks them, and your other teams stay as they are.',
+          'A list with everyone in it works too: pick Whole club. Players you have keep their team, you pick one for each new player, and anyone the file lacks counts as leaving, whichever team they’re in.',
+          'A player in the file who is in another team stays there, with FM’s new values. Tick them in the preview if they have moved, such as a promotion to the first team.',
+          'Only first-team players are placed on the depth chart by themselves and count for registration. The others start on the bench.',
+        ],
+      },
+      {
         heading: 'Bring in your shortlist',
         points: [
           'In FM24, open Scouting > Shortlist, or a player search, and save it as you would the squad. In FM27, open Recruitment > Shortlists and press the plugin’s export key. FM27 Player Export saves only the rows you selected, so select them all first.',
@@ -326,6 +337,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
           'Pick the game your file came from, as the file doesn’t say. An update starts from the game your save has.',
           'Updating a save never changes its season by itself. If your game has moved on, change the season here, or press Start next season on the Squad screen first.',
           'The preview splits players into Arriving, Staying and Leaving, with what changed for each.',
+          'A player who isn’t in the file counts as having left the club. If they only changed teams, pick Moved to and the team: they stay in your save, with their places in the lineups you arranged.',
           'Rows that could not be read are listed with the problem. Nothing is saved until you import.',
         ],
       },
