@@ -300,13 +300,14 @@ describe('Saves & backup', () => {
     ]);
   });
 
-  it('lists the planned features for phones, with nothing to press', async () => {
+  it('lists the planned features, if any, for phones, with nothing to press', async () => {
     const { el } = await open('/saves');
-    const panel = el.querySelector('.soon-panel')!;
-    expect(panel.querySelector('h2')?.textContent).toBe('Coming soon');
-    expect([...panel.querySelectorAll('li strong')].map((n) => n.textContent)).toEqual(
+    expect(el.querySelector('.soon-panel h2')?.textContent).toBe(
+      COMING_SOON.length ? 'Coming soon' : undefined,
+    );
+    expect([...el.querySelectorAll('.soon-panel li strong')].map((n) => n.textContent)).toEqual(
       COMING_SOON.map((f) => f.name),
     );
-    expect(panel.querySelectorAll('a, button').length).toBe(0);
+    expect(el.querySelectorAll('.soon-panel :is(a, button)').length).toBe(0);
   });
 });

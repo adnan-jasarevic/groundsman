@@ -37,22 +37,32 @@ import {
 import { decodeExport } from './decode-export';
 import { FIRST_SEASON, GAMES } from './manual-save';
 import { ManualStart } from './manual-start';
-import { COLUMNS, ImportError, parseSquad, SquadImport } from './parse-squad';
+import { abilityNotices, fileNotices, ImportNotices, rowNotices } from './import-notices';
+import { looksLikeShortlist, parseShortlist, ShortlistImport } from './parse-shortlist';
+import { COLUMNS, ImportError, parseSquad, readSheet, SquadImport } from './parse-squad';
+import { ShortlistPreviewPanel } from './shortlist-preview';
 
 const MAX_BYTES = 5_000_000;
+/** FM's own files, which only FM can read. */
+const FM_FILE = /\.(fmf|slf)$/i;
 const FORMAT_NAME = { html: 'web page', text: 'text', csv: 'CSV' } as const;
 
 interface Loaded {
   /** The file's letters had to be guessed, so names can be wrong. */
   guessed: boolean;
   result: SquadImport;
+  /** The same file read as a shortlist. */
+  shortlist: ShortlistImport;
   fileName: string;
 }
+
+/** What a file holds. Exports don't say, so the user has the last word. */
+type FileKind = 'squad' | 'shortlist';
 
 @Component({
   selector: 'app-import-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, RouterLink, HelpButton, ManualStart],
+  imports: [Icon, RouterLink, HelpButton, ManualStart, ImportNotices, ShortlistPreviewPanel],
   templateUrl: './import-page.html',
   host: {
     class: 'page',
@@ -74,7 +84,6 @@ export class ImportPage {
   protected readonly dragOver = signal(false);
   protected readonly pasteOpen = signal(false);
   protected readonly pasteText = signal('');
-  protected readonly showAllProblems = signal(false);
   protected readonly showUnchanged = signal(false);
   /** Hand edits the user wants FM's value for, as "playerId:field". */
   protected readonly useFm = signal<ReadonlySet<string>>(new Set());
@@ -99,6 +108,10 @@ export class ImportPage {
   /** Update the open save, or start a new one. "Add save" links here with ?as=new. */
   protected readonly target = signal<'update' | 'new'>('update');
   protected readonly asNew = computed(() => this.target() === 'new' || !this.current());
+
+  protected readonly kind = signal<FileKind>('squad');
+  /** What the page was opened for, when its address says: ?as=shortlist or ?as=new. */
+  private asked: FileKind | null = null;
 
   /** The game whose export steps are open at first. */
   protected readonly howToFor = computed<GameVersion>(() => this.current()?.game ?? 'FM27');
@@ -155,7 +168,7 @@ export class ImportPage {
 
   protected readonly preview = computed<ImportPreview | null>(() => {
     const loaded = this.loaded();
-    return loaded
+    return loaded && this.kind() === 'squad'
       ? planImport(loaded.result.players, this.existing(), loaded.result.issues, {
           useFm: this.useFm(),
           bringBack: this.bringBack(),
@@ -180,42 +193,36 @@ export class ImportPage {
   protected readonly fileLine = computed(() => {
     const loaded = this.loaded();
     if (!loaded) return '';
-    const n = loaded.result.players.length;
-    return `${this.game()} ${FORMAT_NAME[loaded.result.format]} export · ${n} ${n === 1 ? 'player' : 'players'}`;
+    const shortlist = this.kind() === 'shortlist';
+    const n = (shortlist ? loaded.shortlist : loaded.result).players.length;
+    const what = `${FORMAT_NAME[loaded.result.format]} export · ${n} ${n === 1 ? 'player' : 'players'}`;
+    return shortlist ? what[0].toUpperCase() + what.slice(1) : `${this.game()} ${what}`;
+  });
+
+  /** Notices on a shortlist that aren't about its rows. */
+  protected readonly shortlistNotices = computed(() => {
+    const loaded = this.loaded();
+    if (!loaded) return [];
+    const lines = fileNotices(loaded.shortlist, loaded.guessed);
+    const now = this.current();
+    if (this.lost() && now) {
+      lines.push(`${this.lost()} was deleted in another tab, so this would update ${now.name}.`);
+    }
+    return lines;
   });
 
   protected readonly problems = computed(() => {
     const loaded = this.loaded();
     const preview = this.preview();
     if (!loaded || !preview) return [];
-    const lines = loaded.result.issues.map((i) => {
-      if (i.row === 0) return i.message;
-      const who = i.player ? `${i.player}, row ${i.row}` : `Row ${i.row}`;
-      return `${who}: ${i.message}${i.skipped ? ' Not imported.' : ''}`;
-    });
-    if (this.lost()) {
-      lines.unshift(`${this.lost()} was deleted in another tab, so this import starts a new save.`);
-    }
-    if (loaded.guessed) {
-      lines.unshift(
-        "This file isn't saved as UTF-8, so some accented letters may be wrong. Check the names before you import.",
-      );
-    }
-    if (loaded.result.headersMoved) {
-      lines.unshift(
-        "The column headers in this export weren't above their own values, so Groundsman lined them up. Check a few players before you import.",
-      );
-    }
-    if (preview.abilityRanges) {
-      const n = preview.abilityRanges;
-      lines.push(`${n} ${n === 1 ? 'player has' : 'players have'} ability as a range. The low end is used.`);
-    }
-    if (
-      !loaded.result.missing.includes('ability') &&
-      loaded.result.players.every((p) => !p.ability && !p.unread?.includes('ability'))
-    ) {
-      lines.push('This file has no ability stars. You can set them when you edit a player.');
-    }
+    const lines = [
+      ...fileNotices(loaded.result, loaded.guessed),
+      ...(this.lost()
+        ? [`${this.lost()} was deleted in another tab, so this import starts a new save.`]
+        : []),
+      ...rowNotices(loaded.result),
+      ...abilityNotices(loaded.result),
+    ];
     if (loaded.result.missing.includes('homegrown')) {
       const none = preview.players.filter((p) => !p.homegrown).length;
       if (none) {
@@ -303,7 +310,12 @@ export class ImportPage {
     // The page stays open when "Add save" is pressed on it, so follow the address rather than read it once.
     inject(ActivatedRoute)
       .queryParamMap.pipe(takeUntilDestroyed())
-      .subscribe((params) => this.setTarget(params.get('as') === 'new' ? 'new' : 'update'));
+      .subscribe((params) => {
+        const as = params.get('as');
+        this.setTarget(as === 'new' ? 'new' : 'update');
+        this.asked = as === 'shortlist' ? 'shortlist' : as === 'new' ? 'squad' : null;
+        if (this.asked || !this.loaded()) this.kind.set(this.asked ?? 'squad');
+      });
     // Another save can be opened from the rail during a preview; its details and choices are its own.
     let before = this.current();
     effect(() => {
@@ -311,7 +323,8 @@ export class ImportPage {
       untracked(() => {
         const was = before;
         before = now;
-        if (!was || was.id === now?.id || !this.loaded() || this.target() === 'new') return;
+        if (!was || was.id === now?.id || !this.loaded()) return;
+        if (this.target() === 'new' && this.kind() === 'squad') return;
         this.forgetChoices();
         if (this.library.saves().some((s) => s.id === was.id)) {
           this.prefill();
@@ -390,8 +403,8 @@ export class ImportPage {
   protected chooseAnother(): void {
     this.lost.set('');
     this.loaded.set(null);
+    this.kind.set(this.asked ?? 'squad');
     this.error.set('');
-    this.showAllProblems.set(false);
     this.showUnchanged.set(false);
     this.forgetChoices();
   }
@@ -403,9 +416,16 @@ export class ImportPage {
     this.sameSeason.set(false);
   }
 
-  protected cancel(): void {
+  /** The shortlist is in, and its screen shows what changed. */
+  protected shortlistDone(): void {
     this.chooseAnother();
-    if (this.store.hasSave()) void this.router.navigate(['/depth-chart']);
+    void this.router.navigate(['/shortlist']);
+  }
+
+  protected cancel(): void {
+    const back = this.kind() === 'shortlist' ? '/shortlist' : '/depth-chart';
+    this.chooseAnother();
+    if (this.store.hasSave()) void this.router.navigate([back]);
   }
 
   /** Keeps the address in step, so Add save in the menu works again after a change of mind. */
@@ -491,8 +511,14 @@ export class ImportPage {
   }
 
   private async readFile(file: File): Promise<void> {
+    if (FM_FILE.test(file.name)) {
+      this.fail(
+        "That is one of FM's own files, which only FM can read. Export the list from FM as a web page instead.",
+      );
+      return;
+    }
     if (file.size > MAX_BYTES) {
-      this.fail('That file is too big to be a squad view. Export a single squad view from FM.');
+      this.fail('That file is too big to be a squad or shortlist. Export a single view from FM.');
       return;
     }
     try {
@@ -505,19 +531,22 @@ export class ImportPage {
 
   private read(text: string, fileName: string, guessed = false): void {
     let result: SquadImport;
+    let shortlist: ShortlistImport;
     try {
-      result = parseSquad(text);
+      const sheet = readSheet(text);
+      result = parseSquad(sheet);
+      shortlist = parseShortlist(sheet);
     } catch (e) {
       this.fail(
         e instanceof ImportError
           ? e.message
-          : "That doesn't look like an FM squad export. Save the squad view as a web page, text or CSV and try again.",
+          : "That doesn't look like an FM export. Save the squad or shortlist as a web page, text or CSV and try again.",
       );
       return;
     }
-    if (!result.players.length) {
+    if (!result.players.length || !shortlist.players.length) {
       this.fail(
-        "No players could be read from that export. Check it's a squad view and that the Player, Position and Age headers match the values under them.",
+        "No players could be read from that export. Check it's a list of players and that the Player, Position and Age headers match the values under them.",
       );
       return;
     }
@@ -527,7 +556,10 @@ export class ImportPage {
     this.pasteText.set('');
     this.pasteOpen.set(false);
     this.prefill();
-    this.loaded.set({ result, fileName, guessed });
+    this.kind.set(
+      this.asked ?? (looksLikeShortlist(shortlist, this.current()) ? 'shortlist' : 'squad'),
+    );
+    this.loaded.set({ result, shortlist, fileName, guessed });
   }
 
   /** The details as the save being updated has them, or for a new save as the export suggests. */

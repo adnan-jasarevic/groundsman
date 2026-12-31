@@ -357,7 +357,7 @@ export function shortCode(club: string): string {
     .toUpperCase();
 }
 
-function toPlayer(row: ImportedPlayer, id: string, before?: Player): Player {
+export function toPlayer(row: ImportedPlayer, id: string, before?: Player): Player {
   const ability = row.ability?.min ?? 0;
   const potential = row.potential?.min ?? ability;
   const player: Player = {
@@ -387,7 +387,7 @@ function toPlayer(row: ImportedPlayer, id: string, before?: Player): Player {
  * A row with no Natural position says nothing about who is Natural where: Best
  * Pos is blank or not in the view. FM's earlier word stands for the positions it still lists.
  */
-function keepNatural(player: Player, before: Player): void {
+export function keepNatural(player: Player, before: Player): void {
   if (Object.values(player.positions).includes(4)) return;
   const earlier = fmValue(before, 'positions') as Player['positions'];
   const positions = { ...player.positions };
@@ -398,7 +398,7 @@ function keepNatural(player: Player, before: Player): void {
 }
 
 /** Where the export doesn't give a value, the stored one stands. */
-function keepStored(player: Player, before: Player, columns: Set<ColumnKey>): void {
+export function keepStored(player: Player, before: Player, columns: Set<ColumnKey>): void {
   if (columns.has('contractExpires')) {
     if (before.contractExpires) player.contractExpires = before.contractExpires;
     else delete player.contractExpires;
@@ -428,7 +428,7 @@ function keepStored(player: Player, before: Player, columns: Set<ColumnKey>): vo
   }
 }
 
-function changesBetween(before: Player, after: Player): Change[] {
+export function changesBetween(before: Player, after: Player): Change[] {
   const changes: Change[] = [];
   const add = (label: string, from: string, to: string) => {
     if (from !== to) changes.push({ label, from, to });
@@ -460,7 +460,7 @@ function positions(p: Player): string {
     .join(', ');
 }
 
-function newId(name: string, used: Set<string>): string {
+export function newId(name: string, used: Set<string>): string {
   const base =
     name
       .normalize('NFD')

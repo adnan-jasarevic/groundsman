@@ -113,6 +113,50 @@ describe('PlanStore', () => {
     expect(store.shortlist()[0]).toMatchObject(details);
   });
 
+  it('stores an imported shortlist, takes removed targets off every lineup, and undoes it', () => {
+    store.applyImport({ ...FICTIONAL_SAVE, sample: false }, [], true);
+    const before = store.save();
+    const [gone, stays, same] = before.shortlist;
+    store.move(gone.id, null, 'st', 0);
+    store.addLineup('Cup', 'copy');
+    store.move(stays.id, null, 'st', 0);
+    store.selectedId.set(gone.id);
+    const arriving = { ...same, id: 'new', name: 'Noel Ferris', imported: true };
+    const shortlist = [{ ...stays, age: 30 }, same, arriving];
+
+    expect(store.applyShortlist(shortlist)).toBe(true);
+    expect(store.save()).toEqual({ ...before, shortlist });
+    expect(readSave(before.id)?.shortlist).toEqual(shortlist);
+    expect(store.notice()).toBe('Shortlist imported from FM: 1 added, 1 updated, 1 taken off');
+    expect(store.selectedId()).toBeNull();
+    expect(store.plan().slots['st'][0]).toBe(stays.id);
+    const placed = () => Object.values(store.entry().plans.plans).map((p) => p.slots['st']);
+    expect(placed()).toHaveLength(2);
+    expect(placed().flat()).not.toContain(gone.id);
+
+    store.undo()!();
+    expect(store.save()).toEqual(before);
+    expect(readSave(before.id)?.shortlist).toEqual(before.shortlist);
+    expect(placed().every((ids) => ids.includes(gone.id))).toBe(true);
+    store.applyShortlist(before.shortlist);
+    expect(store.notice()).toBe('Shortlist imported from FM: nothing changed');
+  });
+
+  it("says when the browser wouldn't store an imported shortlist", () => {
+    store.applyImport({ ...FICTIONAL_SAVE, sample: false }, [], true);
+    const refuse = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    try {
+      expect(store.applyShortlist([])).toBe(false);
+      expect(store.notice()).toContain("This browser wouldn't store it");
+      expect(store.shortlist()).toEqual([]);
+    } finally {
+      refuse.mockRestore();
+      forgetRefused();
+    }
+  });
+
   it('adds a custom formation, switches to it and benches players in places it drops', () => {
     store.saveFormation({
       id: 'mine',
