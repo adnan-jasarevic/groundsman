@@ -159,7 +159,7 @@ function isSave(value: unknown): value is SaveFile {
 }
 
 /** More than this is no squad, and too much to draw. */
-const MOST_PLAYERS = 2000;
+export const MOST_PLAYERS = 2000;
 
 function isSquad(value: unknown): boolean {
   return Array.isArray(value) && value.length <= MOST_PLAYERS && value.every(isPlayer);
@@ -238,6 +238,7 @@ const OPTIONAL: Partial<Record<keyof Player, (value: unknown) => boolean>> = {
   askingPrice: isString,
   wage: isString,
   note: isString,
+  imported: isFlag,
   added: isFlag,
   fm: isObject,
 };

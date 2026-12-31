@@ -2,6 +2,19 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0 were numbered afterwards from the project's history.
 
+## 0.12.0 - 2026-12-31
+
+You can now import your transfer shortlist from FM.
+
+- Import from FM reads a shortlist or a player search as well as a squad. Say which one the file is; Groundsman suggests the likely one. The Shortlist screen has its own import button.
+- Targets come in with their club, contract, asking price or transfer value, and wage, when the view has those columns.
+- A newer file updates the targets you have. Their places on the depth chart stay, and so do your priorities and notes. A gap in the file changes nothing.
+- The preview shows every change first. Targets who aren't in the new file stay unless you tick them to take them off, and ones you added by hand always stay.
+- Players already at your club aren't added. For a player on loan, the club is the one that owns them.
+- You can undo a shortlist import.
+- FM's own shortlist files can't be read, and Import now says what to export instead.
+- The Coming soon list is gone, as nothing is left on it.
+
 ## 0.11.1 - 2026-12-31
 
 - The lines of the pitch and the boards are drawn whole in every theme. They no longer stop around the players.

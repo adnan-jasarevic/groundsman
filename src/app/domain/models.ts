@@ -91,6 +91,8 @@ export interface Player {
   wage?: string;
   /** The user's own note about a target. */
   note?: string;
+  /** A target who came from an FM shortlist. Absent for one typed in by hand. */
+  imported?: boolean;
   /** Added by hand, not from an FM export. */
   added?: boolean;
   /**

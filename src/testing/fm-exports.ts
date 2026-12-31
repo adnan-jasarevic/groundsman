@@ -52,6 +52,22 @@ export const FM26_ROWS: string[][] = [
   ['Loa', 'Kojo Amensah', '16', 'AM (R)', 'AM (RL)', '15', 'Unknown', 'Unknown', '', 'Ghana', '21', 'AM (R)', '31/12/2026', '110', '128'],
 ];
 
+// A shortlist, with players from many clubs: one on loan, one without a club, prices
+// from three columns, and a no-break space before the euro sign as FM24 prints it.
+// prettier-ignore
+export const SHORTLIST_HEADERS = [
+  'Rec', 'Inf', 'Name', 'Position', 'Best Pos', 'Age', 'Nat', 'Club', 'On Loan From', 'Ability',
+  'Potential', 'Transfer Value', 'Asking Price', 'Wage', 'Expires',
+];
+
+// prettier-ignore
+export const SHORTLIST_ROWS: string[][] = [
+  ['- -  -', 'Wnt', 'Noel Ferris', 'ST (C)', 'ST (C)', '26', 'IRL', 'Harbour City', '-', '3.0', '3.5', '€3M - €4.2M', '-', '1,700\u00a0€ p/a', '30/6/2028'],
+  ['- -  -', 'Loa', 'Tobias Wennberg', 'D (LC)', 'D (C)', '21', 'SWE', 'Kestrel Vale', 'Dunmore Rovers', '2.5-3.5', '3.5-4.5', '€6M', '€9M', '€18K p/w', '30/6/2029'],
+  ['- -  -', 'FrA', 'Marek Dvorsky', 'GK', 'GK', '31', 'CZE', '-', '-', '2.5', '2.5', '€0', '-', '-', '-'],
+  ['- -  -', '', 'Anselm Quarry', 'AM (RL)', 'AM (R)', '19', 'ENG', 'Millbrook United', '-', '2.0', '4.0', 'Not for Sale', '-', 'N/A', '30/6/2027'],
+];
+
 /** FM's "Text file" print: a pipe table with dashed lines between rows, saved as .rtf. */
 export function toFmText(headers: string[], rows: string[][]): string {
   const widths = headers.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i].length)));

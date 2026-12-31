@@ -19,14 +19,16 @@
         <li><a routerLink="/saves" routerLinkActive="on" ariaCurrentWhenActive="page">Saves &amp; backup</a></li>
         <li><a routerLink="/guide" routerLinkActive="on" ariaCurrentWhenActive="page">Guide</a></li>
       </ul>
-      <div class="soon">
-        <p class="soon-title" id="soon-title">Coming soon</p>
-        <ul aria-labelledby="soon-title">
-          @for (f of comingSoon; track f.name) {
-            <li>{{ f.name }}</li>
-          }
-        </ul>
-      </div>
+      @if (comingSoon.length) {
+        <div class="soon">
+          <p class="soon-title" id="soon-title">Coming soon</p>
+          <ul aria-labelledby="soon-title">
+            @for (f of comingSoon; track f.name) {
+              <li>{{ f.name }}</li>
+            }
+          </ul>
+        </div>
+      }
     </div>
     @if (library.problem(); as problem) {
       <a class="rail-foot warn" routerLink="/saves">

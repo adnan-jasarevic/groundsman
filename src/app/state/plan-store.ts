@@ -921,6 +921,39 @@ export class PlanStore {
   }
 
   /**
+   * Stores the shortlist as an import from FM leaves it, with an undo. Targets no
+   * longer on it come off every lineup and everyone else keeps their places.
+   * Returns false if the browser refused to store it.
+   */
+  applyShortlist(shortlist: Player[]): boolean {
+    const save = this.save();
+    const previousPlans = this.plans();
+    const before = new Map(save.shortlist.map((t) => [t.id, t]));
+    const kept = shortlist.filter((t) => before.has(t.id));
+    const keptIds = new Set(kept.map((t) => t.id));
+    const gone = [...before.keys()].filter((id) => !keptIds.has(id));
+    const counts = [
+      [shortlist.length - kept.length, 'added'],
+      [kept.filter((t) => !sameData(t, before.get(t.id))).length, 'updated'],
+      [gone.length, 'taken off'],
+    ] as const;
+    const stored = this.commitSave({ ...save, shortlist });
+    if (gone.length) this.plans.set(withoutPlayers(previousPlans, gone));
+    if (gone.includes(this.selectedId() ?? '')) this.selectedId.set(null);
+    const what = counts.flatMap(([n, did]) => (n ? [`${n} ${did}`] : [])).join(', ');
+    this.say(
+      `Shortlist imported from FM: ${what || 'nothing changed'}` +
+        (stored ? '' : ". This browser wouldn't store it, so it's gone when you close the tab"),
+      () => {
+        this.commitSave(save);
+        this.plans.set(previousPlans);
+        this.say('The shortlist is back as it was');
+      },
+    );
+    return stored;
+  }
+
+  /**
    * Moves a target into the squad as signed, with their contract with the
    * club. Their places in the plan stay. A re-import never counts them as leaving.
    */
@@ -1003,10 +1036,10 @@ export class PlanStore {
     this.say('');
   }
 
-  /** Updates the open save, storing it when it's one of the user's own. */
-  private commitSave(save: SaveFile): void {
+  /** Updates the open save, storing it when it's one of the user's own. Returns false if storage refused. */
+  private commitSave(save: SaveFile): boolean {
     this.save.set(save);
-    if (this.library.activeId() === save.id) this.library.put(save);
+    return this.library.activeId() !== save.id || this.library.put(save);
   }
 
   private say(text: string, undo: (() => void) | null = null): void {

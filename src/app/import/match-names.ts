@@ -12,7 +12,7 @@ export function nameKey(name: string): string {
 }
 
 /** A name as people type it: accents, capitals and spacing don't count. */
-function looseKey(name: string): string {
+export function looseKey(name: string): string {
   return fold(nameKey(name)).replace(/\s+/g, ' ').trim();
 }
 
@@ -112,24 +112,55 @@ export function matchTargets(
 
 /** Whether a row and a target with the same name look like one person: a shared position and about the same age. */
 export function looksLike(row: ImportedPlayer, target: Player): boolean {
-  return sharedPositions(row, target) > 0 && Math.abs(row.age - target.age) <= 2;
+  return sharedPositions(row, target) > 0 && Math.abs(row.age - (fmValue(target, 'age') as number)) <= 2;
+}
+
+/**
+ * Finds whose each row of a shortlist export is: a target's, or a player's who is
+ * at the club already. Rows without anyone are new. Only someone who looks like
+ * the row can be them, so another person with their name stays apart.
+ */
+export function matchShortlist<R extends ImportedPlayer & { club?: string }>(
+  rows: R[],
+  targets: Player[],
+  players: Player[],
+): Map<R, Player> {
+  const byName = groupBy([...targets, ...players], (p) => looseKey(fmName(p)));
+  const isThem = (row: R, p: Player) => {
+    // FM writes its own players the same way every time; only names typed in by hand can be off.
+    if (!p.target && !p.added && nameKey(row.name) !== nameKey(fmName(p))) return false;
+    // Positions that couldn't be read say nothing.
+    if (!row.unread?.includes('position')) return looksLike(row, p);
+    return looksLike({ ...row, positions: fmValue(p, 'positions') as Player['positions'] }, p);
+  };
+  // Between namesakes who are otherwise alike, the spelling and the club tell who is who.
+  const cost = (row: R, p: Player) =>
+    distance(row, p) +
+    (nameKey(row.name) === nameKey(fmName(p)) ? 0 : 0.2) +
+    (row.club && p.club && looseKey(row.club) !== looseKey(p.club) ? 0.3 : 0);
+  return new Map(
+    [...groupBy(rows, (r) => looseKey(r.name))].flatMap(([key, named]) =>
+      closest(named, byName.get(key) ?? [], isThem, cost),
+    ),
+  );
 }
 
 /** The pairs that fit best taken together, not one by one: at 22 and 23, both can have turned a year older. */
-function closest(
-  named: ImportedPlayer[],
+function closest<R extends ImportedPlayer>(
+  named: R[],
   stored: Player[],
-  fits: (row: ImportedPlayer, player: Player) => boolean,
-): [ImportedPlayer, Player][] {
+  fits: (row: R, player: Player) => boolean,
+  costOf: (row: R, player: Player) => number = distance,
+): [R, Player][] {
   if (named.length > MOST_NAMESAKES || stored.length > MOST_NAMESAKES) {
     return stored
       .slice(0, named.length)
-      .map((p, i): [ImportedPlayer, Player] => [named[i], p])
+      .map((p, i): [R, Player] => [named[i], p])
       .filter(([r, p]) => fits(r, p));
   }
   const rows = [...named].sort(inOrder);
   const costs = rows.map((r) =>
-    stored.map((p) => (fits(r, p) ? distance(r, p) : NOT_THEM)),
+    stored.map((p) => (fits(r, p) ? costOf(r, p) : NOT_THEM)),
   );
   let best: { cost: number; picks: number[] } = { cost: Infinity, picks: [] };
   const spare = Math.max(0, rows.length - stored.length);
@@ -145,7 +176,7 @@ function closest(
     if (unpaired < spare) tryRow(i + 1, [...picks, -1], cost, unpaired + 1);
   };
   tryRow(0, [], 0, 0);
-  return best.picks.flatMap((j, i): [ImportedPlayer, Player][] =>
+  return best.picks.flatMap((j, i): [R, Player][] =>
     j >= 0 && costs[i][j] < NOT_THEM ? [[rows[i], stored[j]]] : [],
   );
 }

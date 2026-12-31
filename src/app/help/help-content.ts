@@ -255,7 +255,8 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
         points: [
           'Add target opens the edit sheet for a player you are watching: name, age, club, positions, ability and potential, and when their contract with their club ends. Priority, asking price, wage and a note are optional.',
           'Save and add another keeps the sheet open, so you can enter several targets in a row.',
-          'Asking price and wage are kept as you type them, so any currency or a range works.',
+          'Import from FM brings in the shortlist you have in the game, or a player search. Import it again later to update it.',
+          'Asking price and wage are kept as you type them or as FM prints them, so any currency or a range works.',
           'Select a column heading to sort, and again to reverse it. The filters narrow the list by position, age, ability and potential.',
           'Select a target to see every position in your formation they play at Accomplished or better, and where they would rank there.',
           'Pick a season to check a signing for later on. Players whose contracts have run out by then are left out, and everyone is a year older each season.',
@@ -277,7 +278,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
   import: {
     id: 'import',
     title: 'Import from FM',
-    lead: 'Bring your squad in from Football Manager 27, 26 or 24, update a save with a newer export, or start without one. The game must be in English when you export.',
+    lead: 'Bring your squad or shortlist in from Football Manager 27, 26 or 24, update a save with a newer export, or start without one. The game must be in English when you export.',
     sections: [
       {
         heading: 'Export the squad from FM27',
@@ -303,6 +304,19 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
           'FM24 needs no plugin. Open a squad view with Player (or Name), Position and Age, click a player, then press Ctrl+A (Cmd+A on a Mac) to select everyone.',
           'Press Ctrl+P (Cmd+P on a Mac), choose Web Page and where to save it. Text File works too. Then bring the file in here.',
           'FM24 leaves Ability and Potential empty in the file, so set them by hand when you edit a player.',
+        ],
+      },
+      {
+        heading: 'Bring in your shortlist',
+        points: [
+          'In FM24, open Scouting > Shortlist, or a player search, and save it as you would the squad. In FM27, open Recruitment > Shortlists and press the plugin’s export key. FM27 Player Export saves only the rows you selected, so select them all first.',
+          'In FM26, export a player search with the plugin. It reads lists of players, but its maker doesn’t say whether that includes the shortlist screen.',
+          'Add Club, Asking Price or Transfer Value, Wage and Expires to the view to get them too. FM’s own .fmf and .slf shortlist files can’t be read here.',
+          'Files don’t say what they hold, so check This file is: Squad or Shortlist. Groundsman suggests Shortlist when you come from that screen, or when the players look like they are from many clubs.',
+          'A shortlist updates the save you have open, so import your squad or start a save first.',
+          'Targets are matched by name, age and position. FM’s values replace the ones you have, but a gap in the file changes nothing, and your priorities, notes and places on the depth chart stay.',
+          'Targets you imported before who aren’t in the new file stay too, unless you tick them to take them off. Ones you added by hand always stay, and players already at your club aren’t added.',
+          'For a player on loan, the club is the one that owns them, if the view has On Loan From.',
         ],
       },
       {

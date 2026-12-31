@@ -125,7 +125,7 @@ describe('Shortlist', () => {
 
   it('adds a target from the edit sheet, with his club and contract', async () => {
     const { fixture, el } = await open();
-    el.querySelector<HTMLButtonElement>('.sl-tools .btn')!.click();
+    el.querySelector<HTMLButtonElement>('.sl-tools .btn.primary')!.click();
     await fixture.whenStable();
     const sheet = el.querySelector('dialog.editor')!;
     expect(text(sheet.querySelector('#editor-title'))).toBe('Add a target');
@@ -161,6 +161,9 @@ describe('Shortlist', () => {
     store.applyImport({ ...mine, id: 'empty', shortlist: [] }, [], true);
     const { el } = await open();
     expect(text(el.querySelector('.sl-empty h2'))).toBe('No targets yet');
+    for (const place of ['.sl-tools', '.sl-empty']) {
+      expect(el.querySelector(`${place} a.btn`)?.getAttribute('href')).toBe('/import?as=shortlist');
+    }
   });
 
   describe('sorting, filters and details', () => {

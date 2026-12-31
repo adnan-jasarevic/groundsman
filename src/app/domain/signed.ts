@@ -15,4 +15,5 @@ const TARGET_ONLY = [
   'askingPrice',
   'wage',
   'note',
+  'imported',
 ] as const;
