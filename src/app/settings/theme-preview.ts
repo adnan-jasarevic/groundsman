@@ -41,9 +41,8 @@ const SPOTS: { at: 'top' | 'left' | 'right'; label: string; players: PreviewPlay
   },
 ];
 
-/** Pitch markings: painted on the turf with room for the names, or drawn by hand on a board. */
-const RULED =
-  'M7 7H313V163H7ZM7 85H20M128 85H192M300 85H313M96 7V44H112M224 7V44H208M112 163V128H208V163';
+/** Pitch markings: painted on the turf, or drawn by hand on a board. The names lie on top. */
+const RULED = 'M7 7H313V163H7ZM7 85H313M96 7V44H224V7M112 163V128H208V163';
 const DRAWN =
   'M6 7Q90 4 160 7T314 6M313 4Q316 90 313 166M315 163Q200 166 120 163T5 164M7 166Q4 80 7 4M7 86Q80 83 160 86T313 85M98 7Q96 24 98 40Q160 37 222 40Q225 22 222 6';
 

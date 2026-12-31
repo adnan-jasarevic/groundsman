@@ -118,7 +118,7 @@
               @for (k of [mowKey()]; track k) { <div class="mow" aria-hidden="true"></div> }
             }
           }
-          <app-board-lines [layout]="boardLayout()" [painted]="!board()" [underShirts]="underShirts()" />
+          <app-board-lines [painted]="!board()" />
 
           @for (slot of orderedSlots(); track slot.id) {
             <section class="slot" [style.--x]="slot.x" [style.--y]="slot.y" [style.--span]="slot.span ?? 25"

@@ -5,6 +5,7 @@
  * data-magnets="each": one for each player.
  */
 [data-board] {
+  --rim: none;
   --tint: rgb(var(--chalk-rgb) / 7%);
   --land: color-mix(in srgb, var(--pen-head) 20%, var(--shell));
   --mag-grey: #59636f;
@@ -19,6 +20,13 @@
   --w-con: 42px;
   --name: 17.5px;
   --start: 15.5px;
+}
+
+/* Grass and slate: a thin edge of the ground round the letters, to read them on a line. */
+[data-shirts],
+[data-theme='blackboard'] {
+  --rim:
+    0.8px 0 var(--pitch-a), -0.8px 0 var(--pitch-a), 0 0.8px var(--pitch-a), 0 -0.8px var(--pitch-a);
 }
 
 [data-board][data-magnets='one'] {
@@ -117,6 +125,12 @@ app-board-lines svg {
   position: relative;
   border: 0;
   letter-spacing: 0;
+}
+
+/* Lines of the pitch run behind these, and behind the names in a preview. */
+:root .slot :is(.slot-head, .chip, .open, .drop-hint),
+.tp-name {
+  text-shadow: var(--rim);
 }
 
 /* The magnets show how deep a position is; the words stay for screen readers. */
@@ -431,6 +445,7 @@ app-board-lines svg {
   color: var(--mag-text, #fff);
   font: 700 13px/1 var(--ui);
   letter-spacing: 0;
+  text-shadow: none;
   transition: box-shadow 0.15s;
 }
 
@@ -468,9 +483,10 @@ app-board-lines svg {
 
 [data-board][data-magnets='one'] .no-starter .pos-mag {
   border: 3px dashed var(--red);
-  background: var(--shell);
+  background: none;
   box-shadow: none;
   color: var(--red-strong-text);
+  text-shadow: inherit;
 }
 
 [data-magnets='one'] .slot > .add-here {
@@ -1909,7 +1925,7 @@ app-board-lines svg {
     padding: 0;
   }
 
-  /* As wide as what is written, so the lines are only wiped there. */
+  /* As wide as what is written. */
   :root .slot .tiers {
     grid-template-columns: minmax(0, 1fr);
     width: max-content;
