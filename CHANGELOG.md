@@ -6,6 +6,7 @@ Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0
 
 - The lines of the pitch and the boards are drawn whole in every theme. They no longer stop around the players.
 - On Groundsman the lines are a little softer, and on Groundsman and Old School the lettering has a thin edge, so names stay easy to read on a line.
+- The small plus and minus beside the players no longer get lost on a line.
 
 ## 0.11.0 - 2026-12-30
 

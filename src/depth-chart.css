@@ -133,6 +133,22 @@ app-board-lines svg {
   text-shadow: var(--rim);
 }
 
+/* The same edge for the small plus and minus, which a line can run right along. On every ground. */
+.pitch .slot :is(.take-off, .add-here) .icon,
+[data-magnets='one'] .pitch .slot .empty:not([data-tier='starter']) .open::before {
+  filter: drop-shadow(0 1px var(--pitch-a)) drop-shadow(0 -1px var(--pitch-a))
+    drop-shadow(1px 0 var(--pitch-a)) drop-shadow(-1px 0 var(--pitch-a));
+}
+
+.pitch .slot :is(.take-off, .add-here) .icon {
+  color: var(--chalk);
+}
+
+.pitch .slot :is(.take-off, .add-here):hover .icon {
+  color: inherit;
+  filter: none;
+}
+
 /* The magnets show how deep a position is; the words stay for screen readers. */
 :root .slot-head :is(.depth, .tag) {
   position: absolute;
