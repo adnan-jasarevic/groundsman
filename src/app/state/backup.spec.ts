@@ -55,6 +55,17 @@ describe('backup files', () => {
     expect(() => parseBackup(text)).toThrow('Save 2 in this backup is damaged');
   });
 
+  it("keeps a player's team, and leaves out one it doesn't know", () => {
+    const withTeam = (team: unknown) => {
+      const players = [{ ...mine.players[0], team }] as never;
+      return JSON.stringify(makeBackup([{ save: { ...mine, players }, plans }]));
+    };
+    expect(parseBackup(withTeam('u21'))[0].save.players[0].team).toBe('u21');
+    for (const team of ['first', 'u99', 21]) {
+      expect(parseBackup(withTeam(team))[0].save.players[0]).toEqual(mine.players[0]);
+    }
+  });
+
   it('keeps registration rules, and refuses damaged ones', () => {
     const rules = [{ ...PRESETS[0] }];
     const text = JSON.stringify(makeBackup([{ save: { ...mine, rules }, plans }]));

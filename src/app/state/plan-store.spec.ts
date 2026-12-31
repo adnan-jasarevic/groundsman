@@ -65,6 +65,20 @@ describe('PlanStore', () => {
     expect(store.plan().slots['st'].length).toBeGreaterThan(0);
   });
 
+  it('rebuilds from the first team only, and leaves the others on the bench', () => {
+    const [young, other] = store.plan().slots['st'];
+    const players = store
+      .save()
+      .players.map((p) => (p.id === young ? { ...p, team: 'u21' as const } : p));
+    store.save.set({ ...store.save(), players });
+    store.resetPlan();
+    expect(store.placedIds().has(young)).toBe(false);
+    expect(store.placedIds().has(other)).toBe(true);
+    expect(store.bench().map((p) => p.id)).toContain(young);
+    store.move(young, null, 'st', 0);
+    expect(store.plan().slots['st'][0]).toBe(young);
+  });
+
   it('pushes out a player who has left before anyone still at the club', () => {
     store.setSeason(2027);
     const slot = 'dcr';

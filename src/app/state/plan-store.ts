@@ -18,6 +18,7 @@ import {
   RuleSet,
   SaveFile,
   seasonLabel,
+  teamOf,
 } from '../domain/models';
 import { checkRegistration, defaultRules } from '../domain/registration';
 import { signed } from '../domain/signed';
@@ -151,7 +152,10 @@ export class PlanStore {
     const base = this.baseSeason();
     const here = this.save().players.filter(
       (p) =>
-        contractState(p, base, this.seasonStyle(), base) !== 'left' && !isLoanedOut(p, base, base),
+        // Youth and reserve players start on the bench; the user puts them in the lineup.
+        teamOf(p) === 'first' &&
+        contractState(p, base, this.seasonStyle(), base) !== 'left' &&
+        !isLoanedOut(p, base, base),
     );
     return autoAssign(this.formation(), here, this.tiers());
   });

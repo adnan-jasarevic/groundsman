@@ -66,6 +66,14 @@ describe('registration, Premier League preset', () => {
   });
 });
 
+describe('registration and the other teams', () => {
+  it('counts only the first team, at any age', () => {
+    const others = [player(30), player(19)].map((p) => ({ ...p, team: 'b' as const }));
+    const result = check(PL, [...many(3, 25), ...others]);
+    expect([result.counted.length, result.free.length]).toEqual([3, 0]);
+  });
+});
+
 describe('registration, UEFA preset', () => {
   it('needs club-trained players for four of the homegrown places', () => {
     const c = check(UEFA, [...many(17, 25), ...many(8, 25, 'nation')]);
