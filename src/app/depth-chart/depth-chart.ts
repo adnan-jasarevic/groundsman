@@ -253,18 +253,6 @@ export class DepthChart implements OnDestroy {
     return this.board() ? text : text[0].toUpperCase() + text.slice(1);
   }
 
-  /** What the lines behind the positions have to be drawn again for. */
-  protected readonly boardLayout = computed(() => {
-    const { shirts, pitchLettering, cover } = this.themes.look();
-    return [this.store.formationId(), this.deepest(), this.board(), this.magnets(), shirts, pitchLettering, cover, this.phone()].join();
-  });
-
-  /** The headings are shirts: one per position, or on a phone the starter's. */
-  protected readonly underShirts = computed(() => {
-    const { shirts } = this.themes.look();
-    return !this.board() && (shirts === 'one' || (shirts === 'each' && this.phone()));
-  });
-
   /** Drawn in a keeper's shirt. */
   protected keeps(p: Player): boolean {
     return !!p.positions.GK;

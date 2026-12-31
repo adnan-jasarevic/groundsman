@@ -1,4 +1,6 @@
-import { fadedPaths, pitchMarkings, pitchStrokes, wipedPath } from './board-lines';
+import { Component, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { BoardLines, linePath, pitchMarkings, pitchStrokes } from './board-lines';
 
 /** Every point of a path, stroke by stroke. */
 const points = (path: string) =>
@@ -6,6 +8,21 @@ const points = (path: string) =>
     .split('M')
     .slice(1)
     .map((run) => run.split('L').map((p) => p.split(' ').map(Number)));
+
+/** A pitch with a position in the middle of it, over the centre circle and the halfway line. */
+@Component({
+  imports: [BoardLines],
+  template: `<div class="pitch">
+    <app-board-lines [painted]="painted()" />
+    @if (taken()) {
+      <section class="slot"><h2 class="slot-head">MC</h2></section>
+    }
+  </div>`,
+})
+class Pitch {
+  readonly painted = signal(true);
+  readonly taken = signal(false);
+}
 
 describe('Board lines', () => {
   it('draws the same pitch every time, inside the board', () => {
@@ -29,28 +46,20 @@ describe('Board lines', () => {
     expect(lowest(1200) - lowest(700)).toBeCloseTo(500, -1);
   });
 
-  it('never runs through anything written on it', () => {
-    const strokes = pitchStrokes(1000, 700);
-    const holes = [
-      { left: 300, top: 320, right: 560, bottom: 420 },
-      { left: 0, top: 80, right: 200, bottom: 180 },
-    ];
-    const runs = points(wipedPath(strokes, holes));
-    expect(runs.length).toBeGreaterThan(points(wipedPath(strokes, [])).length);
-    for (const [x, y] of runs.flat()) {
-      for (const h of holes) {
-        expect(x > h.left && x < h.right && y > h.top && y < h.bottom).toBe(false);
-      }
+  it('draws every stroke from end to end in one go', () => {
+    const { lines, net } = pitchMarkings(1000, 700);
+    for (const strokes of [pitchStrokes(1000, 700), lines, net]) {
+      const runs = points(linePath(strokes));
+      expect(runs.map((run) => run.length)).toEqual(strokes.map((stroke) => stroke.length));
     }
-  });
-
-  it('leaves nothing of a line that is covered from end to end', () => {
-    const line: [number, number][] = [
-      [10, 10],
-      [20, 10],
-    ];
-    expect(wipedPath([line], [{ left: 0, top: 0, right: 40, bottom: 20 }])).toBe('');
-    expect(wipedPath([line], [])).toBe('M10.0 10.0L20.0 10.0');
+    expect(
+      linePath([
+        [
+          [10, 10],
+          [20, 10],
+        ],
+      ]),
+    ).toBe('M10.0 10.0L20.0 10.0');
   });
 
   it('paints the same half twice, inside the pitch', () => {
@@ -63,21 +72,60 @@ describe('Board lines', () => {
     expect(Math.min(...ys) + Math.max(...ys)).toBeCloseTo(700);
   });
 
-  it('fades painted lines out before anything written on them', () => {
-    const line: [number, number][] = Array.from({ length: 101 }, (_, i) => [i * 3, 50]);
-    const hole = { left: 100, top: 40, right: 200, bottom: 60 };
-    const paths = fadedPaths([line], [hole]);
-    for (const [x] of paths.flatMap((p) => points(p).flat())) {
-      expect(x <= hole.left || x >= hole.right).toBe(true);
-    }
-    expect(paths.every((p) => p !== '')).toBe(true);
-    const nearest = (p: string) =>
-      Math.max(
-        ...points(p)
-          .flat()
-          .map(([x]) => x)
-          .filter((x) => x < 150),
+  describe('on the pitch', () => {
+    let resize: (width: number, height: number) => void;
+
+    beforeEach(() => {
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(report: (entries: { contentRect: object }[]) => void) {
+            resize = (width, height) => report([{ contentRect: { width, height } }]);
+          }
+          observe = vi.fn();
+          disconnect = vi.fn();
+        },
       );
-    expect(nearest(paths[0])).toBeGreaterThan(nearest(paths.at(-1)!));
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    const drawn = (el: HTMLElement) =>
+      [...el.querySelectorAll('path')].map((path) => path.getAttribute('d'));
+
+    it('keeps the lines whole whatever stands on them', async () => {
+      const fixture = TestBed.createComponent(Pitch);
+      await fixture.whenStable();
+      const el: HTMLElement = fixture.nativeElement;
+      const { lines, net } = pitchMarkings(1000, 700);
+      for (const [painted, whole] of [
+        [true, [linePath(net), linePath(lines)]],
+        [false, [linePath(pitchStrokes(1000, 700))]],
+      ] as const) {
+        for (const taken of [false, true]) {
+          fixture.componentInstance.painted.set(painted);
+          fixture.componentInstance.taken.set(taken);
+          resize(1000, 700);
+          await fixture.whenStable();
+          expect(!!el.querySelector('.slot')).toBe(taken);
+          expect(drawn(el)).toEqual(whole);
+        }
+      }
+    });
+
+    it('draws them again when the pitch changes size', async () => {
+      const fixture = TestBed.createComponent(Pitch);
+      await fixture.whenStable();
+      expect(drawn(fixture.nativeElement)).toEqual([]);
+      for (const [width, height] of [
+        [1000, 700],
+        [360, 640],
+      ]) {
+        resize(width, height);
+        await fixture.whenStable();
+        expect(drawn(fixture.nativeElement).at(-1)).toBe(
+          linePath(pitchMarkings(width, height).lines),
+        );
+      }
+    });
   });
 });

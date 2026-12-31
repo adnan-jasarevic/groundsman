@@ -177,6 +177,7 @@
   box-shadow: none;
   color: var(--pen-head);
   font: 700 21px/27px var(--big);
+  text-shadow: inherit;
 }
 
 [data-shirts='text'] .pos-mag small {
@@ -255,12 +256,20 @@
   }
 }
 
+/* A tag covers the line itself. */
+[data-shirts] .slot .contract:is([data-state='warning'], [data-state='critical']),
+[data-shirts]:not([data-shirts='each']) .slot .empty[data-tier='starter'] .open {
+  text-shadow: none;
+}
+
 /* ---------- The painted pitch ---------- */
 
 [data-shirts] app-board-lines svg {
   stroke: #e6f1e6;
   stroke-width: 2.5;
   stroke-linecap: butt;
+  /* Bright, but a step behind the names that lie on it. */
+  opacity: 0.7;
 }
 
 [data-shirts] app-board-lines .net {
