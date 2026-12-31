@@ -2,6 +2,19 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0 were numbered afterwards from the project's history.
 
+## 0.13.0 - 2027-01-01
+
+Your B team, reserves and youth teams now have a place in Groundsman.
+
+- Pick the team when you import a squad: the first team, B team, reserves, U23 to U18, or the whole club in one file. Groundsman suggests the team when it knows the players.
+- Only the players of that team count as leaving when the file lacks them. Say who moved to another team instead, and they stay in your save.
+- A player who is already in another team stays there unless you tick them, such as for a promotion to the first team.
+- Import warns you when most of the team you picked would leave, as the file may be another team's.
+- You can also set a player's team by hand when you add or edit them.
+- The Squad screen can show one team at a time, and the bench and the lists for adding a player go by team, the first team on top.
+- Only the first team is placed in lineups by itself and counts for registration. You can still put anyone in a lineup.
+- On phones, dragging a player up from the bench no longer stalls.
+
 ## 0.12.0 - 2026-12-31
 
 You can now import your transfer shortlist from FM.
