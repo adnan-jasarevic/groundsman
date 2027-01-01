@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0 were numbered afterwards from the project's history.
 
+## 0.13.5 - 2027-01-01
+
+- A target from an FM shortlist is still recognised by the next import after you change their name.
+- Also cover uses an open place above when there is no room at the one you pick, and no longer pushes anyone out to the bench.
+- Switching from New save back to Update puts your save's own club back.
+- Add to position finds players by their name on the pitch too.
+- The edit sheet says correctly what an import does to players you added.
+
 ## 0.13.4 - 2027-01-01
 
 - Deleting a save everywhere works after the connection was lost during an upload. Before, the save could come back.
