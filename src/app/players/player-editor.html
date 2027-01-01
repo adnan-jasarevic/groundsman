@@ -8,7 +8,9 @@
             @if (isTarget()) {
               A shortlist target, not at your club yet.
             } @else if (base(); as b) {
-              {{ b.added ? 'Added by you.' : 'Edit player.' }} Your changes stay when you import again.
+              {{ b.added
+                ? 'Added by you. They stay when you import again, and take the values the export has if they’re in it.'
+                : 'Edit player. Your changes stay when you import again.' }}
             } @else {
               For a player who isn't in your squad yet. They
               {{ store.arranged() || team() !== 'first' ? 'join the bench.' : 'go where they fit on the depth chart, or on the bench.' }}
