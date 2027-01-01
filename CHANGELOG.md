@@ -2,6 +2,10 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0 were numbered afterwards from the project's history.
 
+## 0.13.3 - 2027-01-01
+
+- If your last save is deleted in another tab or on another device, Groundsman goes to the import screen and says so. Before, players you added after that looked saved but were lost.
+
 ## 0.13.2 - 2027-01-01
 
 - Send feedback is in the menu, and behind the Help button on phones. Write what went wrong or your idea, then copy the text to send it yourself, or open it on GitHub. You don't need a GitHub account to copy it.
