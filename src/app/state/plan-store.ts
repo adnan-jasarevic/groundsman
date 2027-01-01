@@ -585,7 +585,6 @@ export class PlanStore {
     if (!player) return;
     // Picked before the formation changed: there is no such position any more.
     if (to && !this.formation().slots.some((s) => s.id === to)) return;
-    if (to && copy && !this.plan().slots[to]?.includes(playerId)) index = this.nextTier(to, index);
     const previous = this.plans();
     const before = this.plan().slots;
     const undo = () => {
@@ -632,10 +631,15 @@ export class PlanStore {
     setItem(COVER_KEY, on ? 'on' : 'off');
   }
 
-  /** A position's tiers with a player put in at one, and who that pushes out once the card is full. */
+  /**
+   * A position's tiers with a player put in at one, and who that pushes out once the
+   * card is full. Someone new to the position takes the nearest open tier above when
+   * there is no room at theirs or below.
+   */
   placeIn(current: string[], playerId: string, index: number): { ids: string[]; pushed?: string } {
     const room = Math.max(this.tiers(), current.length);
-    const ids = putAt(current, playerId, Math.min(index, room - 1));
+    const open = current.includes(playerId) ? -1 : lastOpen(current, room);
+    const ids = putAt(current, playerId, Math.min(index, open < 0 ? room - 1 : open));
     if (ids.length <= room) return { ids };
     // Push out someone who has already left before anyone still at the club.
     let at = -1;
@@ -655,22 +659,16 @@ export class PlanStore {
    * any other places they have. On a full card they take the last tier and
    * someone drops out.
    */
-  addTo(playerId: string, slotId: string, tier?: number): void {
+  addTo(playerId: string, slotId: string, tier = this.nextTier(slotId)): void {
     const list = this.plan().slots[slotId] ?? [];
     if (list.includes(playerId)) return;
-    this.move(playerId, null, slotId, this.nextTier(slotId, tier), this.placedIds().has(playerId));
+    this.move(playerId, null, slotId, tier, this.placedIds().has(playerId));
   }
 
-  /**
-   * The tier the next player added to a position gets: the one asked for, or the
-   * first open one. With no room there or below, it's the nearest open one above,
-   * so nobody is pushed out. On a full card it's the one asked for, else the last.
-   */
-  nextTier(slotId: string, at?: number): number {
+  /** The tier the next player added to a position gets: the first open one, else the last. */
+  nextTier(slotId: string): number {
     const list = this.plan().slots[slotId] ?? [];
-    const room = Math.max(this.tiers(), list.length);
-    const open = lastOpen(list, room);
-    return Math.min(at ?? firstOpen(list), open < 0 ? room - 1 : open);
+    return Math.min(firstOpen(list), Math.max(this.tiers(), list.length) - 1);
   }
 
   /** Opens the add sheet for a position, or for one of its open tiers. */
@@ -686,9 +684,9 @@ export class PlanStore {
 
   /**
    * Add a player as extra cover in another slot, keeping their current places. They
-   * take the tier nextTier gives, but never push anyone out of a full position.
+   * go in as placeIn says, but never push anyone out of a full position.
    */
-  addCover(playerId: string, to: string, at?: number): void {
+  addCover(playerId: string, to: string, at = this.nextTier(to)): void {
     const list = this.plan().slots[to] ?? [];
     const player = this.byId().get(playerId);
     if (!player) return;
@@ -702,7 +700,7 @@ export class PlanStore {
       this.say(`${this.slotLabel(to)} is full${counting}. Raise the depth or move someone out first`);
       return;
     }
-    this.move(playerId, null, to, this.nextTier(to, at), true);
+    this.move(playerId, null, to, at, true);
   }
 
   resetPlan(): void {
