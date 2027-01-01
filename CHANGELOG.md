@@ -2,6 +2,10 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0 were numbered afterwards from the project's history.
 
+## 0.13.1 - 2027-01-01
+
+- Shortlists from FM27 that print a role after the position, such as "GK Goalkeeper", now import every player. Many were skipped before.
+
 ## 0.13.0 - 2027-01-01
 
 Your B team, reserves and youth teams now have a place in Groundsman.
