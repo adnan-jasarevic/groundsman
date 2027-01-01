@@ -38,6 +38,21 @@ describe('Sync', () => {
       .sort();
   const signIn = () => sync.check();
   const uploads = () => account.calls.filter((c) => c.startsWith('PUT'));
+  /** The next request that this matches gets this answer, and only once it is let go. */
+  const hold = (call: RegExp, body: unknown, status = 200) => {
+    let letGo!: () => void;
+    const gate = new Promise<void>((done) => (letGo = done));
+    let held = false;
+    vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
+      if (held || !call.test(`${init.method} ${path.replace('/api/', '')}`)) {
+        return account.fetch(path, init);
+      }
+      held = true;
+      await gate;
+      return reply(body, status);
+    });
+    return letGo;
+  };
   /** Signed in with one save, and nothing left to do. */
   const settled = async () => {
     store.applyImport(mine, [], true);
@@ -491,6 +506,72 @@ describe('Sync', () => {
       await signIn();
       expect(names()).toEqual(['Mine']);
       expect(account.save('mine')!.players.some((p) => p.id === 'new')).toBe(true);
+    });
+
+    describe.each(['signOut', 'removeAccount'] as const)('with %s while it syncs', (leave) => {
+      it.each([/GET saves$/, /PUT/])('stops that without a warning, at %s', async (call) => {
+        store.savePlayer(added);
+        let left: Promise<boolean> | undefined;
+        account.once(call, () => void (left = sync[leave]()));
+        await sync.sync();
+        expect(await left).toBe(true);
+        expect(sync.signedIn()).toBe(false);
+        expect(sync.problem()).toBeNull();
+        expect(sync.news()).toBe('');
+        expect(names()).toEqual(['Mine']);
+      });
+    });
+
+    it('keeps a late answer away from another account that signed in meanwhile', async () => {
+      store.savePlayer(added);
+      const late = hold(/PUT/, { version: 2 });
+      const old = sync.sync();
+      // Halfway the upload.
+      await vi.waitFor(() => expect(localStorage.getItem('groundsman.sync')).toContain('sending'));
+      await sync.signOut();
+      account.rows.clear();
+      account.user = { id: 'u2', email: 'ben@example.com' };
+      account.put(mine);
+      account.put({ ...mine, name: 'Theirs' });
+      const signedIn = signIn();
+      await vi.waitFor(() => expect(sync.email()).toBe('ben@example.com'));
+      late();
+      await Promise.all([old, signedIn]);
+      // Version 2 of this account isn't the one that answer was about.
+      expect(names()).toEqual(['Mine (from another device)', 'Theirs']);
+      expect(account.names()).toEqual(names());
+      expect(sync.problem()).toBeNull();
+    });
+
+    it('drops a late 401 after signing in to the same account again', async () => {
+      const late = hold(/GET saves$/, { error: 'signed-out' }, 401);
+      const old = sync.sync();
+      await sync.signOut();
+      account.user = { id: 'u1', email: 'ann@example.com' };
+      const signedIn = signIn();
+      await vi.waitFor(() => expect(sync.signedIn()).toBe(true));
+      late();
+      await Promise.all([old, signedIn]);
+      expect(sync.signedIn()).toBe(true);
+      expect(sync.problem()).toBeNull();
+    });
+
+    it('is not undone by a late answer to who is signed in', async () => {
+      const late = hold(/GET me$/, { available: true, user: account.user });
+      const asked = sync.check();
+      await sync.signOut();
+      late();
+      await asked;
+      expect(sync.signedIn()).toBe(false);
+      expect(sync.problem()).toBeNull();
+    });
+
+    it('carries on when it needs a connection', async () => {
+      account.once(/signout/, () => reply({}, 503));
+      expect(await sync.signOut()).toBe(false);
+      store.savePlayer(added);
+      await sync.sync();
+      expect(uploads()).toEqual(['PUT saves/mine']);
     });
 
     it('is noticed when it happened elsewhere', async () => {

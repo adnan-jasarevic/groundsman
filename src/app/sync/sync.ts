@@ -41,7 +41,10 @@ const WAIT_FOR_TAB = 60_000;
 /** Why a save can't be synced while the others can. */
 export type SaveProblem = 'save-too-big' | 'account-full' | 'refused' | 'newer' | 'browser-full';
 
-/** The tutorial started meanwhile: the user's own saves are out of reach until it ends. */
+/**
+ * The tutorial started meanwhile: the user's own saves are out of reach until
+ * it ends. Or the user signed out: what was still running says nothing any more.
+ */
 class Paused extends Error {}
 /** The browser won't store changes, so it can't be told apart what is newest here. */
 class NotStored extends Error {}
@@ -80,6 +83,10 @@ export class Sync {
 
   private running: Promise<void> | null = null;
   private again = false;
+  /** Another one after signing out, or with another account. */
+  private session = 0;
+  /** The session that what is running belongs to. */
+  private runsFor = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private lookedAt = 0;
   /** What failed for a reason that trying again doesn't change, so it isn't sent over and over. */
@@ -126,9 +133,10 @@ export class Sync {
   /** Asks who is signed in, then syncs. */
   async check(): Promise<void> {
     if (padOpen()) return;
+    const session = this.session;
     try {
       const { available, user } = await fetchAccount();
-      if (padOpen()) return;
+      if (padOpen() || session !== this.session) return;
       this.available.set(available);
       if (user) {
         // What was agreed with another account says nothing about this one.
@@ -150,11 +158,14 @@ export class Sync {
   sync(): Promise<void> {
     if (padOpen() || !this.signedIn()) return Promise.resolve();
     if (this.running) {
+      // That one is from before signing out, and stops at its next answer.
+      if (this.runsFor !== this.session) return this.running.then(() => this.sync());
       this.again = true;
       return this.running;
     }
     clearTimeout(this.timer);
     this.busy.set(true);
+    this.runsFor = this.session;
     this.running = this.alone(() => this.rounds()).finally(() => {
       this.running = null;
       this.busy.set(false);
@@ -216,6 +227,7 @@ export class Sync {
     } catch (error) {
       if (!(error instanceof SyncError && error.kind === 'signed-out')) return false;
     }
+    this.session++;
     this.change((s) => ({ ...s, on: false }));
     this.problem.set(null);
     this.news.set('');
@@ -260,6 +272,7 @@ export class Sync {
   }
 
   private async round(): Promise<void> {
+    this.mustGoOn();
     const list = await this.after(listRemote());
     // What was changed here a moment ago counts, and what another tab has synced meanwhile.
     this.store.flush();
@@ -494,15 +507,19 @@ export class Sync {
     }
   }
 
-  /** Waits for an answer, and stops if the tutorial has started meanwhile. */
+  /** Waits for an answer, and stops if the tutorial has started or the user signed out meanwhile. */
   private async after<T>(answer: Promise<T>): Promise<T> {
     const result = await answer.then(
       (value) => ({ value }),
       (error: unknown) => ({ error }),
     );
-    if (padOpen()) throw new Paused();
+    this.mustGoOn();
     if ('error' in result) throw result.error;
     return result.value;
+  }
+
+  private mustGoOn(): void {
+    if (padOpen() || this.runsFor !== this.session) throw new Paused();
   }
 
   private mustBeStored(): void {
@@ -601,6 +618,7 @@ export class Sync {
   }
 
   private show(state: SyncState): void {
+    if (state.account !== this.state().account) this.session++;
     this.state.set(state);
     this.status.on.set(state.on);
   }
