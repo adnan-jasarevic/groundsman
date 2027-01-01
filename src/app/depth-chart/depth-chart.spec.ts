@@ -48,6 +48,19 @@ describe('Depth chart position cards', () => {
     expect(el.querySelector('app-stars')).toBeNull();
   });
 
+  it('sizes a long name by its longest part, and keeps the whole name for who needs it', async () => {
+    const name = 'Ari Brannigan-Okonkwo';
+    const players = mine.players.map((p) => (p.id === 'p06' ? { ...p, name } : p));
+    store.save.set({ ...store.save(), players });
+    const { el } = await open();
+    const chip = card(el, 'D (CR)').querySelector('.chip.long')!;
+    const shown = chip.querySelector<HTMLElement>('.nm')!;
+    expect(shown.style.getPropertyValue('--len')).toBe('17');
+    expect(shown.style.getPropertyValue('--part')).toBe('10');
+    expect(chip.querySelector('.name')!.getAttribute('title')).toBe(name);
+    expect(chip.getAttribute('aria-label')).toContain(name);
+  });
+
   it('says how deep a position is now and two seasons on', async () => {
     const { el } = await open();
     expect(card(el, 'ST').querySelector('.depth')!.textContent!.trim()).toBe('3 deep · 2 in 28/29');

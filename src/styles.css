@@ -1825,6 +1825,16 @@ html:has(.drag-shield) {
   align-items: baseline;
 }
 
+/* The ring goes round the words, wherever they are. */
+.notice:focus-visible:has(> .said) {
+  outline: none;
+}
+
+.notice:focus-visible > .said {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
 .said.fresh {
   position: fixed;
   left: 50%;
@@ -4686,11 +4696,6 @@ dialog.editor::backdrop {
   background: var(--raise);
 }
 
-.sq tr.left > * {
-  opacity: 0.55;
-  filter: grayscale(1);
-}
-
 .sq .nm {
   font: 600 15.5px/1.2 var(--cond);
 }
@@ -4731,6 +4736,30 @@ dialog.editor::backdrop {
 
 .sq .c-bar {
   width: 1%;
+}
+
+/* Gone by this season: rubbed out rather than faded, as on the depth chart, so it can still be read. */
+.sq tr.left > :not(.c-edit) {
+  --chalk: var(--chalk-3);
+  --chalk-2: var(--chalk-3);
+  --amber-text: var(--chalk-3);
+  --red-text: var(--chalk-3);
+  --pen-cover: var(--chalk-3);
+  color: var(--chalk-3);
+}
+
+.sq tr.left .nm {
+  text-decoration: line-through;
+}
+
+.sq tr.left :is(.ability-bar, .run) {
+  filter: grayscale(1);
+}
+
+/* A block of its own isn't struck through with the name. */
+.sq .left small {
+  display: inline-block;
+  margin-left: 6px;
 }
 
 /* Ability over potential on a five-star track. */

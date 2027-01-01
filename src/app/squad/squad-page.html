@@ -63,11 +63,11 @@
     </dl>
   }
 
-  <p class="notice squad-notice">
+  <p class="notice squad-notice" tabindex="-1">
     <span class="said" [class.fresh]="store.noticeFresh()">
       <span aria-live="polite">{{ store.notice() }}</span>
       @if (store.undo(); as undo) {
-        <button type="button" class="text-btn" (click)="undo()">Undo</button>
+        <button type="button" class="text-btn" (click)="undo(); toNotice()">Undo</button>
       }
     </span>
   </p>
@@ -151,7 +151,7 @@
                   <button type="button" class="icon-btn" (click)="store.edit(p.id)" [attr.aria-label]="'Edit ' + p.name">
                     <app-icon name="pencil" />
                   </button>
-                  <button type="button" class="icon-btn row-remove" (click)="store.removePlayer(p.id)" title="Remove from the squad"
+                  <button type="button" class="icon-btn row-remove" (click)="store.removePlayer(p.id); toNotice()" title="Remove from the squad"
                     [attr.aria-label]="'Remove ' + p.name + ' from the squad'">
                     <app-icon name="minus" />
                   </button>

@@ -86,6 +86,24 @@ describe('Import from FM', () => {
     expect(el.querySelector('.rail-import')?.classList.contains('on')).toBe(true);
   });
 
+  it('moves the focus to the file control after Choose another', async () => {
+    const { fixture, el } = await open('/import');
+    (el.querySelector('.paste .text-btn') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    const box = el.querySelector('textarea')!;
+    box.value = toFmText(FICTIONAL_HEADERS, FICTIONAL_ROWS);
+    box.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    (el.querySelector('.paste .btn') as HTMLButtonElement).click();
+    await fixture.whenStable();
+
+    const another = el.querySelector<HTMLButtonElement>('.file-chip .text-btn')!;
+    another.focus();
+    another.click();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(el.querySelector('.file-pick input'));
+  });
+
   describe('with saves already here', () => {
     const save = (id: string, club: string) => ({
       ...FICTIONAL_SAVE,

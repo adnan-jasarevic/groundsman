@@ -3,7 +3,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  DOCUMENT,
   effect,
   ElementRef,
   inject,
@@ -45,6 +44,7 @@ import { Icon } from '../ui/icon';
 import { DATE_PROBLEM, readDate } from '../ui/date-field';
 import { AbilityBar } from '../ui/figures';
 import { FamiliarityMeter } from '../ui/familiarity';
+import { focusNotice } from '../ui/focus-notice';
 import { NgTemplateOutlet } from '@angular/common';
 
 /** FM's position grid, attack at the top, as FM draws it. */
@@ -89,7 +89,6 @@ type Problem = 'name' | 'age' | 'positions' | 'potential' | 'contract';
 export class PlayerEditor {
   protected readonly store = inject(PlanStore);
   private readonly injector = inject(Injector);
-  private readonly doc = inject(DOCUMENT);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('sheet');
 
   protected readonly rows = PITCH_ROWS;
@@ -442,13 +441,7 @@ export class PlayerEditor {
     if (base.target) this.store.removeTarget(base.id);
     else this.store.removePlayer(base.id);
     // Their details or row went too, so the focus goes to what happened, with its Undo.
-    afterNextRender(
-      () => {
-        if (this.doc.activeElement !== this.doc.body) return;
-        this.doc.querySelector<HTMLElement>('.notice')?.focus({ preventScroll: true });
-      },
-      { injector: this.injector },
-    );
+    focusNotice(this.injector);
   }
 
   protected cancel(): void {

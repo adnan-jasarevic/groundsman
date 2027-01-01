@@ -295,6 +295,11 @@
   --amber-text: #ffe6a8;
 }
 
+/* The tint under the pointer lightens the grass, so a leaver's grey goes up with it. */
+[data-shirts] .pitch .chip:is(.left, .away):is(:hover, .selected) {
+  --chalk-3: var(--chalk);
+}
+
 @media (min-width: 761px) {
   /* The letters are narrow, so columns only drop out of a row that is narrower still: 218px and 172px. */
   [data-shirts] :is(.slot, .tier) {
@@ -314,7 +319,8 @@
     font: 600 clamp(12.5px, var(--fit), var(--name)) / 22px var(--hand);
   }
 
-  /* Very long names take two lines where even the smallest letters are too wide. */
+  /* Very long names take two lines, at a space or a hyphen, and shrink a little more for a long part. What still
+     doesn't fit ends in dots: the whole name is in the details and in the tooltip. */
   [data-shirts] .tier .chip.long .name {
     flex-wrap: nowrap;
     align-items: center;
@@ -326,23 +332,24 @@
     display: none;
   }
 
-  [data-magnets='one'][data-shirts] .tier .chip.long .nm {
-    text-align: left;
-  }
-
-  [data-shirts] .tier .chip.long .nm {
-    margin: 0;
-    padding: 0;
+  [data-shirts] .tier .chip.long[data-tier] .nm {
+    --fit-part: calc((100cqi - var(--taken)) / (var(--part) * 0.47));
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    margin: -2px 0 -1px;
+    padding: 2px 0 1px;
+    font-size: clamp(11.5px, var(--fit-part), clamp(12.5px, var(--fit), var(--most, var(--name))));
     line-height: 12px;
     letter-spacing: -0.02em;
-    overflow-wrap: anywhere;
     white-space: normal;
   }
 
   [data-shirts] .tier .chip[data-tier='starter'] .nm {
     margin: 0;
     padding: 0 0 5px;
-    font-size: clamp(12.5px, var(--fit), var(--start));
+    --most: var(--start);
+    font-size: clamp(12.5px, var(--fit), var(--most));
     font-weight: 700;
   }
 

@@ -529,6 +529,15 @@ export class ImportPage {
     this.forgetChoices();
   }
 
+  /** Choose another goes away with the file, so focus moves to the control for the next one. */
+  protected focusFile(): void {
+    afterNextRender(
+      () =>
+        document.querySelector<HTMLElement>('.file-pick input')?.focus({ preventScroll: true }),
+      { injector: this.injector },
+    );
+  }
+
   private forgetChoices(): void {
     this.useFm.set(new Set());
     this.bringBack.set(new Set());
