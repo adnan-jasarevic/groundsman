@@ -295,6 +295,11 @@
   --amber-text: #ffe6a8;
 }
 
+/* The tint under the pointer lightens the grass, so a leaver's grey goes up with it. */
+[data-shirts] .pitch .chip:is(.left, .away):is(:hover, .selected) {
+  --chalk-3: var(--chalk);
+}
+
 @media (min-width: 761px) {
   /* The letters are narrow, so columns only drop out of a row that is narrower still: 218px and 172px. */
   [data-shirts] :is(.slot, .tier) {
