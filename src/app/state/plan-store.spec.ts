@@ -65,6 +65,47 @@ describe('PlanStore', () => {
     expect(store.plan().slots['st']).toEqual(['', 'p23', 'p21', 'p22']);
   });
 
+  it('puts a player who is moved in at an open tier above, and undoes it', () => {
+    const st = store.plan().slots['st'];
+    const gk = store.plan().slots['gk'];
+    const [bench] = store.bench();
+    store.move(st[2], 'st', null, 0);
+    store.move(st[0], 'st', 'st', 2);
+    const before = store.plan().slots;
+    expect(before['st']).toEqual(['', st[1], st[0]]);
+    for (const [id, from] of [
+      [bench.id, null],
+      [gk[0], 'gk'],
+      [store.shortlist()[0].id, null],
+    ] as const) {
+      store.move(id, from, 'st', 1);
+      expect(store.plan().slots['st']).toEqual([id, st[1], st[0]]);
+      expect(store.notice()).toMatch(/placed at ST, starter$/);
+      if (from) expect(store.plan().slots[from]).not.toContain(id);
+      store.undo()!();
+      expect(store.plan().slots).toEqual(before);
+    }
+  });
+
+  it('moves others down when a player who is moved in has room below', () => {
+    const st = store.plan().slots['st'];
+    const [bench] = store.bench();
+    store.move(st[2], 'st', null, 0);
+    store.move(bench.id, null, 'st', 0);
+    expect(store.plan().slots['st']).toEqual([bench.id, st[0], st[1]]);
+  });
+
+  it('reorders within a position without filling the open tier above', () => {
+    const st = store.plan().slots['st'];
+    store.setTiers(4);
+    store.move(st[0], 'st', 'st', 3);
+    expect(store.plan().slots['st']).toEqual(['', st[1], st[2], st[0]]);
+    store.move(st[0], 'st', 'st', 2);
+    expect(store.plan().slots['st']).toEqual(['', st[1], st[0], st[2]]);
+    store.move(st[1], 'st', 'st', 2);
+    expect(store.plan().slots['st']).toEqual(['', st[0], st[1], st[2]]);
+  });
+
   it('uses an open tier above for dragged cover, and pushes out the last one only when full', () => {
     const st = store.plan().slots['st'];
     const gk = store.plan().slots['gk'][0];

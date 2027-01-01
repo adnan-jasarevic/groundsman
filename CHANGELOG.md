@@ -2,6 +2,10 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0 were numbered afterwards from the project's history.
 
+## 0.13.6 - 2027-01-01
+
+- Move here, and dragging a player into a position, also use an open place above before anyone is pushed out.
+
 ## 0.13.5 - 2027-01-01
 
 - A target from an FM shortlist is still recognised by the next import after you change their name.

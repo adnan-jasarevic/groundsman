@@ -212,6 +212,23 @@ describe('Depth chart position cards', () => {
       expect(store.plan().slots['aml']).toEqual(['p20', '', 'p24']);
     });
 
+    it('moves to the open tier above when the one picked has no room, and shows it', async () => {
+      store.move('p19', 'aml', 'aml', 2);
+      const { el, fixture } = await select('p24');
+      const [slot, tier] = el.querySelectorAll<HTMLSelectElement>('.move select');
+      slot.value = 'aml';
+      slot.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+      tier.value = '1';
+      tier.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+      el.querySelector<HTMLButtonElement>('.move .btn.primary')!.click();
+      await fixture.whenStable();
+      expect(store.plan().slots['aml']).toEqual(['p24', 'p20', 'p19']);
+      expect(el.querySelector('.places')!.textContent).toContain('AM (L), starter');
+      expect(tier.value).toBe('0');
+    });
+
     it('changes the tier in one position without touching the other', async () => {
       store.addTo('p21', 'aml');
       store.addTo('p21', 'amr');
@@ -547,6 +564,20 @@ describe('Depth chart position cards', () => {
       const aml = card(el, 'AM (L)');
       expect(aml.querySelector('.fate')!.textContent).toBe('Also covers as starter');
       expect(aml.querySelector('[data-places] > *')!.classList).toContain('landing');
+    });
+
+    it('shows the open tier above for a move from the bench or another position too', async () => {
+      store.setCoverMode(false);
+      store.move('p19', 'aml', 'aml', 2);
+      for (const [id, from] of [
+        [store.bench()[0].id, null],
+        [store.plan().slots['st'][0], 'st'],
+      ] as const) {
+        const { el } = await dragging(id, from, 'aml', 2);
+        const aml = card(el, 'AM (L)');
+        expect(aml.querySelector('.fate')!.textContent).toBe('Starter');
+        expect(aml.querySelector('[data-places] > *')!.classList).toContain('landing');
+      }
     });
 
     it('says who drops out when cover goes to a full position', async () => {

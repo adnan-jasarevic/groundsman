@@ -110,7 +110,7 @@ import { AbilityBar } from '../ui/figures';
           <div class="move-row">
             <button type="submit" class="btn primary"><app-icon name="arrow" />Move here</button>
             @if (!p.target) {
-              <button type="button" class="btn" (click)="store.addCover(p.id, moveSlot(), moveTier())">Also cover</button>
+              <button type="button" class="btn" (click)="cover(p.id)">Also cover</button>
             }
           </div>
         </form>
@@ -233,5 +233,17 @@ export class PlayerDetail {
     // Another tier where they already play leaves their other places alone.
     const from = (places.find((pl) => pl.slotId === to) ?? places[0])?.slotId ?? null;
     this.store.move(p.id, from, to, this.moveTier());
+    this.showTier();
+  }
+
+  protected cover(id: string): void {
+    this.store.addCover(id, this.moveSlot(), this.moveTier());
+    this.showTier();
+  }
+
+  /** Puts Tier on the one they got, which can be an open one above the one picked. */
+  private showTier(): void {
+    const place = this.places().find((pl) => pl.slotId === this.moveSlot());
+    if (place) this.moveTier.set(place.tier);
   }
 }
