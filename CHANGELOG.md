@@ -2,6 +2,12 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0 were numbered afterwards from the project's history.
 
+## 0.13.4 - 2027-01-01
+
+- Deleting a save everywhere works after the connection was lost during an upload. Before, the save could come back.
+- Signing out or deleting your account while your saves are syncing no longer warns that you've been signed out.
+- A save you restore from a backup is no longer listed as "Not on this device".
+
 ## 0.13.3 - 2027-01-01
 
 - If your last save is deleted in another tab or on another device, Groundsman goes to the import screen and says so. Before, players you added after that looked saved but were lost.
