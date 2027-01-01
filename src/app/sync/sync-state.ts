@@ -14,6 +14,14 @@ export interface Agreed {
   sending?: string;
 }
 
+/** A save to delete in the account, if that still has what was deleted here. */
+export interface Deletion {
+  version: number;
+  name: string;
+  /** As in `Agreed`. */
+  sending?: string;
+}
+
 export interface SyncState {
   /** Signed in as far as this browser knows. */
   on: boolean;
@@ -24,7 +32,7 @@ export interface SyncState {
   /** Removed from this device only, by id, with the name they had. */
   away: Record<string, string>;
   /** Deleted everywhere, but the account hasn't been told yet. */
-  deleting: Record<string, { version: number; name: string }>;
+  deleting: Record<string, Deletion>;
   /** When the account was last up to date with this browser, in ms. */
   syncedAt: number | null;
 }

@@ -285,6 +285,66 @@ describe('Sync', () => {
       expect(sync.news()).toContain("wasn't deleted");
     });
 
+    it('everywhere knows its own change that was sent without hearing back', async () => {
+      store.savePlayer(added);
+      account.once(/PUT/, () => 'no-answer');
+      await sync.sync();
+      sync.removeEverywhere('mine');
+      await sync.sync();
+      expect(names()).toEqual([]);
+      expect(account.names()).toEqual([]);
+      expect(sync.news()).toBe('');
+    });
+
+    it('everywhere knows its own first upload without an answer, also after a reload', async () => {
+      library.add([{ save: other, plans: null }]);
+      account.once(/PUT/, () => 'no-answer');
+      await sync.sync();
+      account.once(/GET saves$/, () => 'no-answer');
+      sync.removeEverywhere('other');
+      await sync.sync();
+      open();
+      await signIn();
+      expect(names()).toEqual(['Mine']);
+      expect(account.names()).toEqual(['Mine']);
+      expect(sync.news()).toBe('');
+    });
+
+    it('everywhere spares what another device made of an upload without an answer', async () => {
+      store.rename('mine', 'Sent');
+      account.once(/PUT/, () => 'no-answer');
+      await sync.sync();
+      account.put(withNew(mine));
+      sync.removeEverywhere('mine');
+      await sync.sync();
+      expect(names()).toEqual(['Mine']);
+      expect(store.byId().has('new')).toBe(true);
+      expect(sync.news()).toContain("wasn't deleted");
+    });
+
+    it('everywhere spares a change that arrives while it looks at its own upload', async () => {
+      store.rename('mine', 'Sent');
+      account.once(/PUT/, () => 'no-answer');
+      await sync.sync();
+      account.once(/DELETE/, () => account.put(withNew(mine)));
+      sync.removeEverywhere('mine');
+      await sync.sync();
+      expect(account.names()).toEqual(['Mine']);
+      expect(store.byId().has('new')).toBe(true);
+    });
+
+    it('everywhere still works from what an older Groundsman stored', async () => {
+      account.once(/GET saves$/, () => 'no-answer');
+      sync.removeEverywhere('mine');
+      await sync.sync();
+      const state = JSON.parse(localStorage.getItem('groundsman.sync')!);
+      state.deleting = { mine: { version: 1, name: 'Mine' } };
+      localStorage.setItem('groundsman.sync', JSON.stringify(state));
+      open();
+      await signIn();
+      expect(account.names()).toEqual([]);
+    });
+
     it('everywhere holds for a save that is just being uploaded', async () => {
       library.add([{ save: other, plans: null }]);
       account.once(/PUT saves\/other/, () => sync.removeEverywhere('other'));

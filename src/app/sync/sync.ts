@@ -192,12 +192,12 @@ export class Sync {
 
   /** Deletes a save here and in the account. Offline, the account is told later. */
   removeEverywhere(id: string): void {
-    const version = this.state().saves[id]?.version ?? 0;
+    const { version = 0, sending } = this.state().saves[id] ?? {};
     const name = this.nameOf(id);
     this.change((s) => ({
       ...s,
       saves: omit(s.saves, id),
-      deleting: { ...s.deleting, [id]: { version, name } },
+      deleting: { ...s.deleting, [id]: { version, name, sending } },
     }));
     this.store.deleteSave(id);
     void this.sync();
@@ -274,25 +274,33 @@ export class Sync {
   }
 
   private async tellDeletions(remote: Map<string, RemoteSave>): Promise<void> {
-    for (const [id, { version, name }] of Object.entries(readSyncState().deleting)) {
+    for (const [id, { version, name, sending }] of Object.entries(readSyncState().deleting)) {
       const there = remote.get(id);
       if (there && !there.deleted) {
-        if (there.version !== version) {
-          // Changed on another device since: that change was never seen here, so it isn't thrown away.
-          this.tell(`${name} was changed on another device, so it wasn't deleted`);
-        } else {
-          try {
-            await this.after(deleteRemote(id, version));
-            remote.set(id, { ...there, deleted: true, version: version + 1 });
-          } catch (error) {
-            if (!(error instanceof SyncError && error.kind === 'conflict')) throw error;
-            this.again = true;
-            continue;
+        try {
+          if (there.version === version || (sending && (await this.isPrint(id, sending)))) {
+            await this.after(deleteRemote(id, there.version));
+            remote.set(id, { ...there, deleted: true, version: there.version + 1 });
+          } else {
+            // Changed on another device since: that change was never seen here, so it isn't thrown away.
+            this.tell(`${name} was changed on another device, so it wasn't deleted`);
           }
+        } catch (error) {
+          const moved =
+            error instanceof SyncError && ['conflict', 'not-found'].includes(error.kind);
+          if (!moved) throw error;
+          this.again = true;
+          continue;
         }
       }
       this.change((s) => ({ ...s, deleting: omit(s.deleting, id) }));
     }
+  }
+
+  /** Whether the account has exactly this, as after an upload from here that got no answer. */
+  private async isPrint(id: string, print: string): Promise<boolean> {
+    const theirs = usable(id, (await this.after(download(id))).text);
+    return !!theirs && fingerprint(theirs) === print;
   }
 
   /** Decides for one save, with what both sides have right now. */
