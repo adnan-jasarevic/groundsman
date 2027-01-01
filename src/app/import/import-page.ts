@@ -111,6 +111,8 @@ export class ImportPage {
   private readonly lost = signal('');
 
   protected readonly club = signal('');
+  /** The club typed for a new save, kept while Update is chosen. */
+  private newClub = '';
   /** Typed by the user; until then the name follows the club. */
   protected readonly typedName = signal<string | null>(null);
   /** The open save, which an import can update; a sample squad doesn't count. */
@@ -575,11 +577,16 @@ export class ImportPage {
 
   protected setTarget(target: 'update' | 'new'): void {
     if (target !== this.target()) this.forgetGameAndSeason();
+    const wasNew = this.asNew();
     this.target.set(target);
-    const loaded = this.loaded();
-    // The club box follows the choice: the open save's club for an update, blank for a new save.
-    if (loaded && this.club() === (target === 'new' ? this.current()?.club : '')) {
-      this.club.set(target === 'new' ? '' : (this.current()?.club ?? ''));
+    const mine = this.current()?.club ?? '';
+    if (!this.loaded() || this.asNew() === wasNew) return;
+    // The club box follows the choice: the open save's club for an update, blank for a new save until one is typed.
+    if (wasNew) {
+      this.newClub = this.club();
+      this.club.set(mine);
+    } else if (this.club() === mine) {
+      this.club.set(this.newClub);
     }
   }
 

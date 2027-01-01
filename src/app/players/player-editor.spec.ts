@@ -265,6 +265,17 @@ describe('Player editor', () => {
     expect(intro()).toContain('They join the bench.');
   });
 
+  it('says what an import does to a player added by hand, and to edits', async () => {
+    const intro = () => sheet().querySelector('.editor-head p')!.textContent;
+    const player = store.byId().get('p07')!;
+    await edit('p07');
+    expect(intro()).toContain('Your changes stay when you import again.');
+    store.savePlayer({ ...player, id: 'by-hand', name: 'Noel Ferris' });
+    await edit('by-hand');
+    expect(intro()).toContain('take the values the export has');
+    expect(intro()).not.toContain('Your changes stay');
+  });
+
   /** The box as the browser reports it while someone is halfway through typing a date. */
   function halfTyped(input: HTMLInputElement, bad: boolean) {
     Object.defineProperty(input, 'validity', { configurable: true, value: { badInput: bad } });

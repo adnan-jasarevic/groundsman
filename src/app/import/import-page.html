@@ -375,6 +375,10 @@
     </section>
   } @else {
     <section class="import-start">
+      <!-- What happened to the last save, for someone brought here by that. -->
+      @if (!store.hasSave() && store.notice(); as said) {
+        <p class="notice fresh" role="alert">{{ said }}</p>
+      }
       <div class="drop" [class.over]="dragOver()" (dragover)="onDragOver($event)" (dragleave)="dragOver.set(false)"
         (drop)="onDrop($event)">
         <app-icon name="upload" [size]="32" />

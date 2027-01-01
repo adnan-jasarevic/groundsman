@@ -276,7 +276,7 @@ export class AddToPosition {
     // The new player's id only has to differ from everyone on the card.
     const { ids, pushed } = this.store.placeIn(current, 'new', tier);
     const moved = this.store.hiddenMoves(current, ids);
-    const text = `Goes in as ${tierName(tier)}. ${moved && `${moved}. `}Anyone already in the plan keeps their other place too.`;
+    const text = `Goes in as ${tierName(ids.indexOf('new'))}. ${moved && `${moved}. `}Anyone already in the plan keeps their other place too.`;
     const out = pushed && this.store.byId().get(pushed);
     return out
       ? `All ${ids.length} tiers are taken, so ${this.store.nameOf(out)} drops out. ${text}`
@@ -293,7 +293,8 @@ export class AddToPosition {
     const here = new Set(this.store.plan().slots[slot.id] ?? []);
     const query = plain(this.query());
     const rows = [...this.store.byId().values()]
-      .filter((p) => !here.has(p.id) && !this.store.hides(p) && plain(p.name).includes(query))
+      .filter((p) => !here.has(p.id) && !this.store.hides(p))
+      .filter((p) => plain(`${p.name} ${p.known ?? ''}`).includes(query))
       .map((p) => this.candidate(p, familiarityFor(p, slot.position)))
       .sort(
         (a, b) =>

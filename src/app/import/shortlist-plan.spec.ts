@@ -1,4 +1,5 @@
 import { FICTIONAL_SAVE } from '../../testing/fictional-save';
+import { recordEdit, recordName } from '../domain/manual-edits';
 import { Player, SaveFile } from '../domain/models';
 import { nextSeason } from '../domain/new-season';
 import { signed } from '../domain/signed';
@@ -316,5 +317,56 @@ describe('an imported target', () => {
     expect(preview.shortlist).toEqual([]);
     expect(preview.arriving[0].id).toBe(imported[0].id);
     expect(preview.arriving[0]).not.toHaveProperty('imported');
+  });
+
+  describe('the user renamed', () => {
+    const fm = { name: 'Milo Verhage' };
+    const renamed = recordName(imported[0], { ...imported[0], name: 'Big Milo', note: 'Watch' });
+
+    it('is updated by the next shortlist, under the name the user gave them', () => {
+      const preview = planShortlist([row({ age: 23, wage: '€15K p/w' })], save([renamed]));
+      expect(preview.arriving).toEqual([]);
+      expect(preview.missing).toEqual([]);
+      expect(preview.staying[0].changes.map((c) => c.label)).toEqual(['Wage', 'Age']);
+      expect(preview.shortlist).toEqual([{ ...renamed, age: 23, wage: '€15K p/w' }]);
+      expect(preview.shortlist[0]).toMatchObject({ name: 'Big Milo', note: 'Watch', fm });
+    });
+
+    it('stays as they were when their row was skipped', () => {
+      const preview = planShortlist([], save([renamed]), [skippedRow('Milo Verhage')]);
+      expect(preview.missing).toEqual([]);
+      expect(preview.staying).toEqual([{ player: renamed, changes: [], unread: true }]);
+    });
+
+    it('comes back from a backup as they were', () => {
+      const mine = save([renamed]);
+      const [entry] = parseBackup(JSON.stringify(makeBackup([{ save: mine, plans: null }])));
+      expect(entry.save.shortlist).toEqual([renamed]);
+      expect(entry.repaired).toBeUndefined();
+    });
+
+    it('joins through a squad import, which keeps their name as any edit', () => {
+      const preview = planImport([row()], save([renamed]));
+      expect(preview.shortlist).toEqual([]);
+      expect(preview.arriving).toHaveLength(1);
+      expect(preview.arriving[0]).toMatchObject({ id: renamed.id, name: 'Big Milo', fm });
+      const useFm = new Set([preview.edits[0].key]);
+      const [theirs] = planImport([row()], save([renamed]), [], {
+        useFm,
+        bringBack: new Set(),
+      }).arriving;
+      expect(theirs.name).toBe('Milo Verhage');
+      expect(theirs.fm).toBeUndefined();
+    });
+
+    it('is still known to both imports once signed, also after another edit', () => {
+      const player: Player = { ...signed(renamed), added: true };
+      const edited = recordEdit(player, { ...player, age: 23 });
+      const mine = save([], { players: [edited] });
+      expect(planShortlist([row()], mine).atClub[0].player).toBe(edited);
+      const squad = planImport([row()], mine);
+      expect(squad.arriving).toEqual([]);
+      expect(squad.staying[0].player).toMatchObject({ id: player.id, name: 'Big Milo', fm });
+    });
   });
 });

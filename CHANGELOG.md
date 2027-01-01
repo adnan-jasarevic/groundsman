@@ -2,6 +2,28 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0 were numbered afterwards from the project's history.
 
+## 0.13.6 - 2027-01-01
+
+- Move here, and dragging a player into a position, also use an open place above before anyone is pushed out.
+
+## 0.13.5 - 2027-01-01
+
+- A target from an FM shortlist is still recognised by the next import after you change their name.
+- Also cover uses an open place above when there is no room at the one you pick, and no longer pushes anyone out to the bench.
+- Switching from New save back to Update puts your save's own club back.
+- Add to position finds players by their name on the pitch too.
+- The edit sheet says correctly what an import does to players you added.
+
+## 0.13.4 - 2027-01-01
+
+- Deleting a save everywhere works after the connection was lost during an upload. Before, the save could come back.
+- Signing out or deleting your account while your saves are syncing no longer warns that you've been signed out.
+- A save you restore from a backup is no longer listed as "Not on this device".
+
+## 0.13.3 - 2027-01-01
+
+- If your last save is deleted in another tab or on another device, Groundsman goes to the import screen and says so. Before, players you added after that looked saved but were lost.
+
 ## 0.13.2 - 2027-01-01
 
 - Send feedback is in the menu, and behind the Help button on phones. Write what went wrong or your idea, then copy the text to send it yourself, or open it on GitHub. You don't need a GitHub account to copy it.

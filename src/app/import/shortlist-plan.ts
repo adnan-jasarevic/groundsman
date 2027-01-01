@@ -1,4 +1,4 @@
-import { formatValue } from '../domain/manual-edits';
+import { fmName, formatValue } from '../domain/manual-edits';
 import { formatDate, Player, SaveFile } from '../domain/models';
 import { MOST_PLAYERS } from '../state/backup';
 import {
@@ -78,7 +78,7 @@ export function planShortlist(
     const row = rowOf.get(before);
     const player = row ? updated(before, row) : before;
     if (row) staying.push({ player, changes: targetChanges(before, player) });
-    else if (skipped.has(looseKey(before.name))) {
+    else if (skipped.has(looseKey(fmName(before)))) {
       staying.push({ player, changes: [], unread: true });
     } else if (before.imported) {
       missing.push(before);
@@ -112,7 +112,8 @@ function updated(before: Player, row: ImportedTarget): Player {
   }
   keepNatural(player, before);
   keepStored(player, before, unknown);
-  const next: Player = { ...before, ...player, ...clubDetails(row) };
+  // Their name stays as it is, also when the user changed it.
+  const next: Player = { ...before, ...player, name: before.name, ...clubDetails(row) };
   // FM shows one value now where it had a range.
   if (player.potentialMax === undefined) delete next.potentialMax;
   // Their contract went with the club they left.

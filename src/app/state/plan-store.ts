@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { FICTIONAL_SAVE } from '../../testing/fictional-save';
-import { BY_HAND, fmName, recordEdit } from '../domain/manual-edits';
+import { BY_HAND, fmName, recordEdit, recordName } from '../domain/manual-edits';
 import { buildFormation, FORMATIONS, slotLabel } from '../domain/formations';
 import { firstLineup, isPlainSet, Lineup, LineupSet, newLineupId } from '../domain/lineups';
 import {
@@ -36,6 +36,7 @@ import {
   firstOpen,
   fitTiers,
   isGap,
+  lastOpen,
   MAX_TIERS,
   MIN_TIERS,
   playersOf,
@@ -282,7 +283,8 @@ export class PlanStore {
 
   /** Says something that happened to the saves by itself. */
   announce(text: string): void {
-    this.say(text);
+    this.notice.set(text);
+    this.undo.set(null);
   }
 
   /**
@@ -294,7 +296,9 @@ export class PlanStore {
     // browser is a reason to drop what is only here.
     if (padOpen() || !allStored() || !storedLibrary()) return;
     if (!this.hasSave()) {
-      this.reopen(null);
+      this.library.reload(null);
+      // Still none: what was said about the last one stays.
+      if (this.library.activeId()) this.reopen(null);
       return;
     }
     const { id, name } = this.save();
@@ -306,7 +310,7 @@ export class PlanStore {
     const entry = this.library.activeId() === id ? this.library.entry(id) : null;
     if (!entry) {
       this.reopen(null);
-      this.say(`${name} was deleted in another tab`);
+      this.announce(`${name} was deleted in another tab`);
       return;
     }
     if (this.takeOver(entry)) this.say(news);
@@ -627,10 +631,15 @@ export class PlanStore {
     setItem(COVER_KEY, on ? 'on' : 'off');
   }
 
-  /** A position's tiers with a player put in at one, and who that pushes out once the card is full. */
+  /**
+   * A position's tiers with a player put in at one, and who that pushes out once the
+   * card is full. Someone new to the position takes the nearest open tier above when
+   * there is no room at theirs or below.
+   */
   placeIn(current: string[], playerId: string, index: number): { ids: string[]; pushed?: string } {
     const room = Math.max(this.tiers(), current.length);
-    const ids = putAt(current, playerId, Math.min(index, room - 1));
+    const open = current.includes(playerId) ? -1 : lastOpen(current, room);
+    const ids = putAt(current, playerId, Math.min(index, open < 0 ? room - 1 : open));
     if (ids.length <= room) return { ids };
     // Push out someone who has already left before anyone still at the club.
     let at = -1;
@@ -675,9 +684,9 @@ export class PlanStore {
 
   /**
    * Add a player as extra cover in another slot, keeping their current places. They
-   * take the tier asked for, or the first open one, but never push anyone out.
+   * go in as placeIn says, but never push anyone out of a full position.
    */
-  addCover(playerId: string, to: string, at?: number): void {
+  addCover(playerId: string, to: string, at = this.nextTier(to)): void {
     const list = this.plan().slots[to] ?? [];
     const player = this.byId().get(playerId);
     if (!player) return;
@@ -685,14 +694,13 @@ export class PlanStore {
       this.say(`${this.nameOf(player)} already plays ${this.slotLabel(to)}. Pick another position to cover`);
       return;
     }
-    const tier = firstOpen(list);
-    if (tier >= this.tiers()) {
+    if (lastOpen(list, Math.max(this.tiers(), list.length)) < 0) {
       const hidden = list.map((id) => this.byId().get(id)!).filter((p) => p && this.hides(p));
       const counting = hidden.length ? `, counting ${hidden.map((p) => this.nameOf(p)).join(', ')}` : '';
       this.say(`${this.slotLabel(to)} is full${counting}. Raise the depth or move someone out first`);
       return;
     }
-    this.move(playerId, null, to, at ?? tier, true);
+    this.move(playerId, null, to, at, true);
   }
 
   resetPlan(): void {
@@ -730,8 +738,8 @@ export class PlanStore {
       );
       return stored;
     }
-    const stored = this.library.put(save);
-    this.save.set(save);
+    const stored = this.hasSave() && this.library.put(save);
+    if (this.hasSave()) this.save.set(save);
     this.plans.set(withoutPlayers(this.plans(), leavingIds));
     this.season.set(save.currentSeason);
     this.selectedId.set(null);
@@ -828,7 +836,8 @@ export class PlanStore {
 
   /** Opens the edit sheet for a player or target, 'new' to add a player, 'new-target' to add a target. */
   edit(id: string | 'new' | 'new-target'): void {
-    this.editing.set(id);
+    // The open save can be deleted elsewhere just before this.
+    if (this.hasSave()) this.editing.set(id);
   }
 
   closeEditor(): void {
@@ -905,12 +914,13 @@ export class PlanStore {
     });
   }
 
-  /** Stores a shortlist target from the edit sheet, adding them when new. */
+  /** Stores a shortlist target from the edit sheet, adding them when new. An imported one keeps FM's name too. */
   private saveTarget(target: Player): void {
     const save = this.save();
-    const before = save.shortlist.some((t) => t.id === target.id);
+    const before = save.shortlist.find((t) => t.id === target.id);
+    const next = before?.imported ? recordName(before, target) : target;
     const shortlist = before
-      ? save.shortlist.map((t) => (t.id === target.id ? target : t))
+      ? save.shortlist.map((t) => (t.id === target.id ? next : t))
       : [...save.shortlist, target];
     this.commitSave({ ...save, shortlist });
     this.editing.set(null);
@@ -1050,15 +1060,21 @@ export class PlanStore {
     this.say('');
   }
 
-  /** Updates the open save, storing it when it's one of the user's own. Returns false if storage refused. */
+  /**
+   * Updates the open save, storing it when it's one of the user's own. Returns false
+   * if storage refused, or if no save is open: then there is nothing to update.
+   */
   private commitSave(save: SaveFile): boolean {
+    if (!this.hasSave()) return false;
     this.save.set(save);
     return this.library.activeId() !== save.id || this.library.put(save);
   }
 
+  /** Says what the user just did. With no save open it wasn't kept, whatever it was. */
   private say(text: string, undo: (() => void) | null = null): void {
-    this.notice.set(text);
-    this.undo.set(undo);
+    const kept = this.hasSave() || !text;
+    this.notice.set(kept ? text : 'Nothing was saved, because no save is open');
+    this.undo.set(kept ? undo : null);
   }
 
   private update(mutate: (slots: Record<string, string[]>) => void, tiers = this.tiers()): void {

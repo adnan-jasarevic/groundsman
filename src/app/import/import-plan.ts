@@ -298,12 +298,16 @@ export function planImport(
 
 /** A target as a player of the club, under FM's name, which later imports go by. */
 function asSigned(target: Player, name: string): Player {
-  return { ...signed(target), name };
+  return withFmName(signed(target), name);
 }
 
 /** A player typed in without the accents takes FM's name, which later imports go by. */
 function named(player: Player, name: string): Player {
-  if (nameKey(fmName(player)) === nameKey(name)) return player;
+  return nameKey(fmName(player)) === nameKey(name) ? player : withFmName(player, name);
+}
+
+/** The player under the name FM has for them. One the user gave them stays. */
+function withFmName(player: Player, name: string): Player {
   return player.fm?.name === undefined ? { ...player, name } : { ...player, fm: { ...player.fm, name } };
 }
 

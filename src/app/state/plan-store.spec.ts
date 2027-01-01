@@ -50,6 +50,79 @@ describe('PlanStore', () => {
     expect(store.notice()).toContain('ST is full');
   });
 
+  it('covers at the nearest open tier above when there is no room at the one asked for', () => {
+    store.addLineup('Cup', 'empty');
+    store.setTiers(4);
+    store.move('p21', null, 'st', 2);
+    store.move('p22', null, 'st', 3);
+    store.addCover('p23', 'st', 2);
+    expect(store.plan().slots['st']).toEqual(['', 'p23', 'p21', 'p22']);
+    expect(store.notice()).toBe('H. Byrne also covers ST, backup');
+    store.addCover('p24', 'st', 3);
+    expect(store.plan().slots['st']).toEqual(['p24', 'p23', 'p21', 'p22']);
+    expect(store.notice()).toMatch(/also covers ST, starter$/);
+    store.undo()!();
+    expect(store.plan().slots['st']).toEqual(['', 'p23', 'p21', 'p22']);
+  });
+
+  it('puts a player who is moved in at an open tier above, and undoes it', () => {
+    const st = store.plan().slots['st'];
+    const gk = store.plan().slots['gk'];
+    const [bench] = store.bench();
+    store.move(st[2], 'st', null, 0);
+    store.move(st[0], 'st', 'st', 2);
+    const before = store.plan().slots;
+    expect(before['st']).toEqual(['', st[1], st[0]]);
+    for (const [id, from] of [
+      [bench.id, null],
+      [gk[0], 'gk'],
+      [store.shortlist()[0].id, null],
+    ] as const) {
+      store.move(id, from, 'st', 1);
+      expect(store.plan().slots['st']).toEqual([id, st[1], st[0]]);
+      expect(store.notice()).toMatch(/placed at ST, starter$/);
+      if (from) expect(store.plan().slots[from]).not.toContain(id);
+      store.undo()!();
+      expect(store.plan().slots).toEqual(before);
+    }
+  });
+
+  it('moves others down when a player who is moved in has room below', () => {
+    const st = store.plan().slots['st'];
+    const [bench] = store.bench();
+    store.move(st[2], 'st', null, 0);
+    store.move(bench.id, null, 'st', 0);
+    expect(store.plan().slots['st']).toEqual([bench.id, st[0], st[1]]);
+  });
+
+  it('reorders within a position without filling the open tier above', () => {
+    const st = store.plan().slots['st'];
+    store.setTiers(4);
+    store.move(st[0], 'st', 'st', 3);
+    expect(store.plan().slots['st']).toEqual(['', st[1], st[2], st[0]]);
+    store.move(st[0], 'st', 'st', 2);
+    expect(store.plan().slots['st']).toEqual(['', st[1], st[0], st[2]]);
+    store.move(st[1], 'st', 'st', 2);
+    expect(store.plan().slots['st']).toEqual(['', st[0], st[1], st[2]]);
+  });
+
+  it('uses an open tier above for dragged cover, and pushes out the last one only when full', () => {
+    const st = store.plan().slots['st'];
+    const gk = store.plan().slots['gk'][0];
+    expect(st.length).toBe(store.tiers());
+    store.addCover(gk, 'st', 1);
+    expect(store.plan().slots['st']).toEqual(st);
+    store.move(gk, 'gk', 'st', 1, true);
+    expect(store.plan().slots['st']).toEqual([st[0], gk, st[1]]);
+    store.undo()!();
+    expect(store.plan().slots['st']).toEqual(st);
+    store.move(st[2], 'st', null, 0);
+    store.move(st[0], 'st', 'st', 2);
+    expect(store.plan().slots['st']).toEqual(['', st[1], st[0]]);
+    store.move(gk, 'gk', 'st', 2, true);
+    expect(store.plan().slots['st']).toEqual([gk, st[1], st[0]]);
+  });
+
   it('rebuilds without anyone who has left or is out on loan', () => {
     const [away, gone] = store.plan().slots['st'];
     const change: Record<string, Partial<Player>> = {
@@ -154,6 +227,27 @@ describe('PlanStore', () => {
     expect(placed().every((ids) => ids.includes(gone.id))).toBe(true);
     store.applyShortlist(before.shortlist);
     expect(store.notice()).toBe('Shortlist imported from FM: nothing changed');
+  });
+
+  it("remembers FM's name for an imported target who is renamed, and nothing else", () => {
+    const [first, ...others] = store.save().shortlist;
+    store.save.set({ ...store.save(), shortlist: [{ ...first, imported: true }, ...others] });
+    const edit = (change: Partial<Player>) => {
+      store.savePlayer({ ...store.byId().get(first.id)!, ...change });
+      return store.byId().get(first.id)!;
+    };
+    expect(edit({ name: 'Nick Name', ability: 1 }).fm).toEqual({ name: first.name });
+    expect(edit({ name: 'Other Name' }).fm).toEqual({ name: first.name });
+    store.signTarget(first.id, null);
+    expect(store.byId().get(first.id)!.fm).toEqual({ name: first.name });
+    store.undo()!();
+    expect(edit({ name: first.name }).fm).toBeUndefined();
+  });
+
+  it('keeps no FM name for a target added by hand', () => {
+    const [target] = store.save().shortlist;
+    store.savePlayer({ ...target, name: 'Nick Name' });
+    expect(store.byId().get(target.id)).toEqual({ ...target, name: 'Nick Name' });
   });
 
   it("says when the browser wouldn't store an imported shortlist", () => {
