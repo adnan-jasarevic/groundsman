@@ -1,11 +1,38 @@
-import { inject } from '@angular/core';
+import { effect, inject, untracked } from '@angular/core';
 import { Router, Routes } from '@angular/router';
 import { DepthChart } from './depth-chart/depth-chart';
 import { PlanStore } from './state/plan-store';
 
-const hasSquad = () => inject(PlanStore).hasSave() || inject(Router).createUrlTree(['/import']);
+const START = '/import';
 
-const home = () => (inject(PlanStore).hasSave() ? '/depth-chart' : '/import');
+const hasSquad = () => inject(PlanStore).hasSave() || inject(Router).createUrlTree([START]);
+
+const home = () => (inject(PlanStore).hasSave() ? '/depth-chart' : START);
+
+/**
+ * The guard only looks when a screen is opened. This does the same for the one on screen
+ * when the last save goes, such as by being deleted in another tab or on another device.
+ */
+export function leaveWithoutSave(): void {
+  const store = inject(PlanStore);
+  const router = inject(Router);
+  // Once each time, or it would go on for ever when that screen can't be loaded.
+  let left = false;
+  effect(() => {
+    if (store.hasSave()) {
+      left = false;
+      return;
+    }
+    // Closing the tutorial goes somewhere by itself, so wait and see where.
+    if (left || router.currentNavigation()) return;
+    let route = router.routerState.snapshot.root;
+    while (route.firstChild) route = route.firstChild;
+    if (!route.routeConfig?.canActivate?.includes(hasSquad)) return;
+    left = true;
+    // In place of the screen that is gone, so Back doesn't return to it.
+    untracked(() => void router.navigate([START], { replaceUrl: true }));
+  });
+}
 
 export const routes: Routes = [
   {

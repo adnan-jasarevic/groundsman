@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, Injector } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { leaveWithoutSave } from './app.routes';
 import { MissingScreen } from './chunk-recovery';
 import { FeedbackDialog } from './feedback/feedback-dialog';
 import { FeedbackStore } from './feedback/feedback-store';
@@ -40,6 +41,7 @@ export class App {
 
   constructor() {
     inject(OtherTabs);
+    leaveWithoutSave();
     const injector = inject(Injector);
     // Only for who is signed in. If it can't load, the saves are still here and it's tried next time.
     if (this.sync.on()) {

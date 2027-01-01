@@ -41,7 +41,10 @@ const WAIT_FOR_TAB = 60_000;
 /** Why a save can't be synced while the others can. */
 export type SaveProblem = 'save-too-big' | 'account-full' | 'refused' | 'newer' | 'browser-full';
 
-/** The tutorial started meanwhile: the user's own saves are out of reach until it ends. */
+/**
+ * The tutorial started meanwhile: the user's own saves are out of reach until
+ * it ends. Or the user signed out: what was still running says nothing any more.
+ */
 class Paused extends Error {}
 /** The browser won't store changes, so it can't be told apart what is newest here. */
 class NotStored extends Error {}
@@ -71,15 +74,21 @@ export class Sync {
   readonly busy = signal(false);
   readonly problem = this.status.problem;
   readonly saveProblems = signal<ReadonlyMap<string, SaveProblem>>(new Map());
-  /** In the account, but taken off this device. */
+  /** In the account, but taken off this device. Not once a backup has brought it back. */
   readonly away = computed(() =>
-    Object.entries(this.state().away).map(([id, name]) => ({ id, name })),
+    Object.entries(this.state().away)
+      .filter(([id]) => !this.has(id))
+      .map(([id, name]) => ({ id, name })),
   );
   /** Something that happened to the user's saves and needs telling. */
   readonly news = signal('');
 
   private running: Promise<void> | null = null;
   private again = false;
+  /** Another one after signing out, or with another account. */
+  private session = 0;
+  /** The session that what is running belongs to. */
+  private runsFor = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private lookedAt = 0;
   /** What failed for a reason that trying again doesn't change, so it isn't sent over and over. */
@@ -126,9 +135,10 @@ export class Sync {
   /** Asks who is signed in, then syncs. */
   async check(): Promise<void> {
     if (padOpen()) return;
+    const session = this.session;
     try {
       const { available, user } = await fetchAccount();
-      if (padOpen()) return;
+      if (padOpen() || session !== this.session) return;
       this.available.set(available);
       if (user) {
         // What was agreed with another account says nothing about this one.
@@ -150,11 +160,14 @@ export class Sync {
   sync(): Promise<void> {
     if (padOpen() || !this.signedIn()) return Promise.resolve();
     if (this.running) {
+      // That one is from before signing out, and stops at its next answer.
+      if (this.runsFor !== this.session) return this.running.then(() => this.sync());
       this.again = true;
       return this.running;
     }
     clearTimeout(this.timer);
     this.busy.set(true);
+    this.runsFor = this.session;
     this.running = this.alone(() => this.rounds()).finally(() => {
       this.running = null;
       this.busy.set(false);
@@ -192,12 +205,12 @@ export class Sync {
 
   /** Deletes a save here and in the account. Offline, the account is told later. */
   removeEverywhere(id: string): void {
-    const version = this.state().saves[id]?.version ?? 0;
+    const { version = 0, sending } = this.state().saves[id] ?? {};
     const name = this.nameOf(id);
     this.change((s) => ({
       ...s,
       saves: omit(s.saves, id),
-      deleting: { ...s.deleting, [id]: { version, name } },
+      deleting: { ...s.deleting, [id]: { version, name, sending } },
     }));
     this.store.deleteSave(id);
     void this.sync();
@@ -216,6 +229,7 @@ export class Sync {
     } catch (error) {
       if (!(error instanceof SyncError && error.kind === 'signed-out')) return false;
     }
+    this.session++;
     this.change((s) => ({ ...s, on: false }));
     this.problem.set(null);
     this.news.set('');
@@ -260,6 +274,7 @@ export class Sync {
   }
 
   private async round(): Promise<void> {
+    this.mustGoOn();
     const list = await this.after(listRemote());
     // What was changed here a moment ago counts, and what another tab has synced meanwhile.
     this.store.flush();
@@ -274,25 +289,33 @@ export class Sync {
   }
 
   private async tellDeletions(remote: Map<string, RemoteSave>): Promise<void> {
-    for (const [id, { version, name }] of Object.entries(readSyncState().deleting)) {
+    for (const [id, { version, name, sending }] of Object.entries(readSyncState().deleting)) {
       const there = remote.get(id);
       if (there && !there.deleted) {
-        if (there.version !== version) {
-          // Changed on another device since: that change was never seen here, so it isn't thrown away.
-          this.tell(`${name} was changed on another device, so it wasn't deleted`);
-        } else {
-          try {
-            await this.after(deleteRemote(id, version));
-            remote.set(id, { ...there, deleted: true, version: version + 1 });
-          } catch (error) {
-            if (!(error instanceof SyncError && error.kind === 'conflict')) throw error;
-            this.again = true;
-            continue;
+        try {
+          if (there.version === version || (sending && (await this.isPrint(id, sending)))) {
+            await this.after(deleteRemote(id, there.version));
+            remote.set(id, { ...there, deleted: true, version: there.version + 1 });
+          } else {
+            // Changed on another device since: that change was never seen here, so it isn't thrown away.
+            this.tell(`${name} was changed on another device, so it wasn't deleted`);
           }
+        } catch (error) {
+          const moved =
+            error instanceof SyncError && ['conflict', 'not-found'].includes(error.kind);
+          if (!moved) throw error;
+          this.again = true;
+          continue;
         }
       }
       this.change((s) => ({ ...s, deleting: omit(s.deleting, id) }));
     }
+  }
+
+  /** Whether the account has exactly this, as after an upload from here that got no answer. */
+  private async isPrint(id: string, print: string): Promise<boolean> {
+    const theirs = usable(id, (await this.after(download(id))).text);
+    return !!theirs && fingerprint(theirs) === print;
   }
 
   /** Decides for one save, with what both sides have right now. */
@@ -456,7 +479,7 @@ export class Sync {
     this.tell(`${name} was deleted on another device`);
   }
 
-  /** Forgets saves that are neither here nor in the account. */
+  /** Forgets saves that are neither here nor in the account, and that one was away once it's back. */
   private tidy(remote: Map<string, RemoteSave>): void {
     const there = (id: string) => remote.has(id) && !remote.get(id)!.deleted;
     const keep = <T>(record: Record<string, T>, test: (id: string) => boolean) =>
@@ -464,7 +487,7 @@ export class Sync {
     this.change((s) => ({
       ...s,
       saves: keep(s.saves, (id) => this.has(id)),
-      away: keep(s.away, there),
+      away: keep(s.away, (id) => there(id) && !this.local(id)),
     }));
   }
 
@@ -486,15 +509,19 @@ export class Sync {
     }
   }
 
-  /** Waits for an answer, and stops if the tutorial has started meanwhile. */
+  /** Waits for an answer, and stops if the tutorial has started or the user signed out meanwhile. */
   private async after<T>(answer: Promise<T>): Promise<T> {
     const result = await answer.then(
       (value) => ({ value }),
       (error: unknown) => ({ error }),
     );
-    if (padOpen()) throw new Paused();
+    this.mustGoOn();
     if ('error' in result) throw result.error;
     return result.value;
+  }
+
+  private mustGoOn(): void {
+    if (padOpen() || this.runsFor !== this.session) throw new Paused();
   }
 
   private mustBeStored(): void {
@@ -593,6 +620,7 @@ export class Sync {
   }
 
   private show(state: SyncState): void {
+    if (state.account !== this.state().account) this.session++;
     this.state.set(state);
     this.status.on.set(state.on);
   }
