@@ -68,7 +68,7 @@ export const SHORTLIST: TutorialPart = {
       title: 'Add a target',
       target: ['.sl-tools .btn.primary'],
       text: [
-        'You add targets yourself. A name, an age and one position are enough.',
+        'You add targets yourself, or import them from FM. A name, an age and one position are enough.',
         'There’s room for the club, contract, asking price, wage and a note too, if you want them.',
       ],
     },

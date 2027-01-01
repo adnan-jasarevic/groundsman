@@ -4,8 +4,5 @@ export interface PlannedFeature {
   detail: string;
 }
 
-/** Planned but not built yet. Take an entry out when its feature ships. */
-export const COMING_SOON: readonly PlannedFeature[] = [
-  { name: 'Shortlist import', detail: 'Bring the shortlist in from an FM export.' },
-  { name: 'Roles and duties', detail: 'A role and duty for each place in a formation.' },
-];
+/** Planned but not built yet. Take an entry out when its feature ships; with none left, nothing about them shows. */
+export const COMING_SOON: readonly PlannedFeature[] = [];

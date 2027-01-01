@@ -1,0 +1,157 @@
+@if (preview(); as pv) {
+  <section
+    class="import-board"
+    [class.first]="!save()!.shortlist.length"
+    aria-label="What this import changes"
+  >
+    <div class="board-col arriving">
+      <h2>
+        <span class="count">{{ pv.arriving.length }}</span>New targets
+      </h2>
+      <ul class="board-rows">
+        @for (t of pv.arriving; track t.id) {
+          <li class="board-row">
+            <span class="who">
+              <strong>{{ t.name }}</strong><small>{{ who(t) }}</small>
+              @if (terms(t); as line) {
+                <small>{{ line }}</small>
+              }
+            </span>
+            <span class="figs">{{ figures(t) }}</span>
+            <span class="yr">{{ t.clubContract?.slice(0, 4) }}</span>
+          </li>
+        } @empty {
+          <li class="board-empty">Nobody new in this file.</li>
+        }
+      </ul>
+    </div>
+
+    @if (save()!.shortlist.length) {
+      <div class="board-col staying" [class.show-unchanged]="showUnchanged()">
+        <h2>
+          <span class="count">{{ updated() }}</span>Updated
+          @if (unchanged()) {
+            <small>{{ unchanged() }} unchanged</small>
+          }
+        </h2>
+        <ul class="board-rows">
+          @for (s of staying(); track s.player.id) {
+            <li class="board-row" [class.unchanged]="!s.unread && !s.changes.length">
+              <span class="who">
+                <strong>{{ s.player.name }}</strong>
+                @if (s.unread) {
+                  <small class="changes all"
+                    ><span class="change warn">Row couldn't be read. Kept as it was.</span></small
+                  >
+                } @else if (s.changes.length) {
+                  <small class="changes all">
+                    @for (c of s.changes; track c.label) {
+                      <span class="change"
+                        >{{ c.label }} <s>{{ c.from }}</s> → {{ c.to }}</span
+                      >
+                    }
+                  </small>
+                } @else {
+                  <small>No changes</small>
+                }
+              </span>
+              <span class="figs">{{ figures(s.player) }}</span>
+              <span class="yr">{{ s.player.clubContract?.slice(0, 4) }}</span>
+            </li>
+          } @empty {
+            <li class="board-empty">Nobody on your shortlist is in this file.</li>
+          }
+          @if (unchanged() && !showUnchanged()) {
+            <li class="board-more">
+              <button type="button" class="text-btn" (click)="showUnchanged.set(true)">
+                Show {{ unchanged() }} unchanged
+              </button>
+            </li>
+          }
+        </ul>
+      </div>
+
+      <div class="board-col missing">
+        <h2 id="missing-title">
+          <span class="count">{{ pv.missing.length }}</span>Not in this file
+        </h2>
+        @if (pv.missing.length) {
+          <div class="board-ask">
+            <p id="missing-hint">They stay, unless you tick them to take them off.</p>
+            <button type="button" class="text-btn" (click)="tickAll()">
+              {{ allTicked() ? 'Untick all' : 'Tick all' }}
+            </button>
+          </div>
+        }
+        <ul class="board-rows" aria-labelledby="missing-title">
+          @for (t of pv.missing; track t.id) {
+            <li>
+              <label class="board-row" [class.off]="ticked().has(t.id)">
+                <input
+                  type="checkbox"
+                  [checked]="ticked().has(t.id)"
+                  (change)="tick(t.id)"
+                  aria-describedby="missing-hint"
+                />
+                <span class="who">
+                  <strong>{{ t.name }}</strong><small>{{ who(t) }}</small>
+                  @if (placesOf(t); as places) {
+                    <small class="places"
+                      >{{ ticked().has(t.id) ? 'Leaves' : 'On your depth chart at' }}
+                      {{ places }}</small
+                    >
+                  }
+                </span>
+                <span class="yr">{{ t.clubContract?.slice(0, 4) }}</span>
+              </label>
+            </li>
+          } @empty {
+            <li class="board-empty">Nobody you imported before is missing.</li>
+          }
+        </ul>
+      </div>
+    }
+  </section>
+
+  @if (atClub() || byHand()) {
+    <ul class="yours-also board-also">
+      @if (atClub()) {
+        <li>
+          <app-icon name="close" /><span
+            >Already at your club, not added: <strong>{{ atClub() }}</strong></span
+          >
+        </li>
+      }
+      @if (byHand()) {
+        <li>
+          <app-icon name="check" /><span
+            >Added by hand and not in this file, so they stay: <strong>{{ byHand() }}</strong></span
+          >
+        </li>
+      }
+    </ul>
+  }
+
+  <app-import-notices [lines]="lines()" />
+} @else {
+  <p class="board-none">
+    A shortlist goes into a save of your own, so import your squad or start a save first.
+  </p>
+}
+
+<footer class="import-foot">
+  <p>{{ footNote() }}</p>
+  @if (store.hasSave()) {
+    <button type="button" class="btn" (click)="cancelled.emit()">Cancel</button>
+  }
+  <button
+    type="button"
+    class="btn primary"
+    [disabled]="!preview() || preview()!.tooMany"
+    (click)="confirm()"
+  >
+    <span
+      >Update shortlist{{ counts() ? ': ' : '' }}<span class="counts">{{ counts() }}</span></span
+    >
+  </button>
+</footer>

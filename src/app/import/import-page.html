@@ -1,10 +1,10 @@
-<div class="import" [class.reviewing]="preview()" [class.has-yours]="hasYours()">
+<div class="import" [class.reviewing]="loaded()" [class.has-yours]="hasYours()">
   <header class="topbar">
     <div class="title">
       <h1>{{ manual() ? 'Start without an export' : 'Import from FM' }}</h1>
       <app-help-button topic="import" />
     </div>
-    @if (!manual() && current(); as cur) {
+    @if (!manual() && kind() === 'squad' && current(); as cur) {
       <fieldset class="import-target">
         <legend class="sr-only">Import into</legend>
         <div class="segmented">
@@ -31,75 +31,94 @@
     }
   </header>
 
-  @if (preview(); as pv) {
-    <section class="import-band" [class.named]="asNew()" aria-label="Save details">
+  @if (loaded(); as file) {
+    <section class="import-band" [class.named]="asNew() && kind() === 'squad'" [class.for-shortlist]="kind() === 'shortlist'"
+      aria-label="Import details">
       <div class="file-chip">
         <app-icon name="file" [size]="20" />
         <span class="file-text">
-          <strong>{{ loaded()!.fileName }}</strong>
+          <strong>{{ file.fileName }}</strong>
           <small>{{ fileLine() }}</small>
         </span>
         <button type="button" class="text-btn" (click)="chooseAnother()">Choose another</button>
       </div>
 
-      <label class="import-field">
-        <span>Club</span>
-        <input type="text" [value]="club()" (input)="club.set($any($event.target).value)" placeholder="Your club's name"
-          autocomplete="off" [attr.aria-invalid]="club().trim() === ''" />
-      </label>
+      <fieldset class="import-field">
+        <legend>This file is</legend>
+        <div class="segmented">
+          <label [class.on]="kind() === 'squad'">
+            <input type="radio" name="import-kind" [checked]="kind() === 'squad'" (change)="kind.set('squad')" />
+            <span>Squad</span>
+          </label>
+          <label [class.on]="kind() === 'shortlist'">
+            <input type="radio" name="import-kind" [checked]="kind() === 'shortlist'" (change)="kind.set('shortlist')" />
+            <span>Shortlist</span>
+          </label>
+        </div>
+      </fieldset>
 
-      @if (asNew()) {
+      @if (kind() === 'squad') {
         <label class="import-field">
-          <span>Save name</span>
-          <input
-            type="text"
-            [value]="saveName()"
-            (input)="typedName.set($any($event.target).value)"
-            maxlength="60"
-            autocomplete="off"
-            [attr.aria-invalid]="saveName().trim() === ''"
-            aria-describedby="name-hint"
-          />
-          <small id="name-hint"
-            >Tells your saves apart, e.g. "{{ club() || 'Man Utd' }} 2nd go".</small
-          >
+          <span>Club</span>
+          <input type="text" [value]="club()" (input)="club.set($any($event.target).value)" placeholder="Your club's name"
+            autocomplete="off" [attr.aria-invalid]="club().trim() === ''" />
+        </label>
+
+        @if (asNew()) {
+          <label class="import-field">
+            <span>Save name</span>
+            <input
+              type="text"
+              [value]="saveName()"
+              (input)="typedName.set($any($event.target).value)"
+              maxlength="60"
+              autocomplete="off"
+              [attr.aria-invalid]="saveName().trim() === ''"
+              aria-describedby="name-hint"
+            />
+            <small id="name-hint"
+              >Tells your saves apart, e.g. "{{ club() || 'Man Utd' }} 2nd go".</small
+            >
+          </label>
+        }
+
+        <fieldset class="import-field">
+          <legend>Game</legend>
+          <div class="segmented">
+            @for (g of games; track g) {
+              <label [class.on]="game() === g">
+                <input type="radio" name="import-game" [checked]="game() === g" (change)="setGame(g)" />
+                <span>{{ g }}</span>
+              </label>
+            }
+          </div>
+        </fieldset>
+
+        <fieldset class="import-field">
+          <legend>Seasons run</legend>
+          <div class="segmented">
+            <label [class.on]="style() === 'split'">
+              <input type="radio" name="season-style" [checked]="style() === 'split'" (change)="setStyle('split')" />
+              <span>{{ splitLabel() }}<span class="sr-only"> (season over two years)</span></span>
+            </label>
+            <label [class.on]="style() === 'calendar'">
+              <input type="radio" name="season-style" [checked]="style() === 'calendar'" (change)="setStyle('calendar')" />
+              <span>{{ calendarLabel() }}<span class="sr-only"> (season in one year)</span></span>
+            </label>
+          </div>
+        </fieldset>
+
+        <label class="import-field">
+          <span>Current season</span>
+          <input type="number" inputmode="numeric" min="1900" max="2300" [value]="season()" (input)="setSeason($event)"
+            aria-describedby="season-hint" />
+          <small id="season-hint">{{ seasonHint() }}</small>
         </label>
       }
-
-      <fieldset class="import-field">
-        <legend>Game</legend>
-        <div class="segmented">
-          @for (g of games; track g) {
-            <label [class.on]="game() === g">
-              <input type="radio" name="import-game" [checked]="game() === g" (change)="setGame(g)" />
-              <span>{{ g }}</span>
-            </label>
-          }
-        </div>
-      </fieldset>
-
-      <fieldset class="import-field">
-        <legend>Seasons run</legend>
-        <div class="segmented">
-          <label [class.on]="style() === 'split'">
-            <input type="radio" name="season-style" [checked]="style() === 'split'" (change)="setStyle('split')" />
-            <span>{{ splitLabel() }}<span class="sr-only"> (season over two years)</span></span>
-          </label>
-          <label [class.on]="style() === 'calendar'">
-            <input type="radio" name="season-style" [checked]="style() === 'calendar'" (change)="setStyle('calendar')" />
-            <span>{{ calendarLabel() }}<span class="sr-only"> (season in one year)</span></span>
-          </label>
-        </div>
-      </fieldset>
-
-      <label class="import-field">
-        <span>Current season</span>
-        <input type="number" inputmode="numeric" min="1900" max="2300" [value]="season()" (input)="setSeason($event)"
-          aria-describedby="season-hint" />
-        <small id="season-hint">{{ seasonHint() }}</small>
-      </label>
     </section>
+  }
 
+  @if (preview(); as pv) {
     @if (hasYours()) {
       <section class="yours" aria-label="Check before you import">
         @if (pv.turn; as turn) {
@@ -269,21 +288,7 @@
       }
     </section>
 
-    @if (problems().length) {
-      <section class="import-problems" aria-label="Problems">
-        <app-icon name="alert" />
-        <ul>
-          @for (line of showAllProblems() ? problems() : problems().slice(0, 2); track $index) {
-            <li>{{ line }}</li>
-          }
-        </ul>
-        @if (problems().length > 2) {
-          <button type="button" class="text-btn" (click)="showAllProblems.set(!showAllProblems())">
-            {{ showAllProblems() ? 'Show fewer' : 'Show all ' + problems().length }}
-          </button>
-        }
-      </section>
-    }
+    <app-import-notices [lines]="problems()" />
 
     <footer class="import-foot">
       <p>{{ club().trim() ? footNote() : "Add your club's name to import." }}</p>
@@ -294,6 +299,9 @@
         Import {{ pv.players.length }} {{ pv.players.length === 1 ? 'player' : 'players' }}
       </button>
     </footer>
+  } @else if (loaded(); as file) {
+    <app-shortlist-preview [file]="file.shortlist" [notices]="shortlistNotices()" (imported)="shortlistDone()"
+      (cancelled)="cancel()" />
   } @else if (manual()) {
     <section class="import-start">
       <app-manual-start (cancelled)="cancelManual()" />
@@ -304,8 +312,11 @@
         (drop)="onDrop($event)">
         <app-icon name="upload" [size]="32" />
         <h2>Drop your FM export here</h2>
-        <p>A squad view saved from FM27, FM26 or FM24 as a web page, text file or CSV. Any columns work, as long as it
-          has Player (or Name), Position and Age. The game must be in English.</p>
+        <p>Your squad or shortlist, saved from FM27, FM26 or FM24 as a web page, text file or CSV. Any columns work, as
+          long as it has Player (or Name), Position and Age. The game must be in English.</p>
+        @if (kind() === 'shortlist' && !current()) {
+          <p>A shortlist goes into a save of your own, so import your squad or start a save first.</p>
+        }
         <label class="btn primary file-pick">
           <input type="file" accept=".html,.htm,.rtf,.txt,.csv,text/html,text/plain,text/csv" (change)="onFile($event)" />
           Choose file
@@ -335,6 +346,8 @@
               adding.</li>
             <li>Press the plugin's export key, F8 in FM27 Exporter and F9 in the other two, then drop the file it saves
               here.</li>
+            <li>For your shortlist, open Recruitment &gt; Shortlists instead. FM27 Player Export saves only the rows you
+              selected, so select them all first.</li>
           </ol>
         </details>
         <details [open]="howToFor() === 'FM26'">
@@ -346,6 +359,8 @@
               everyone: the plugin exports only the selected rows.</li>
             <li>Press F9. The files are saved in Documents\Sports Interactive\Football Manager 26, in the folder
               "FM26PlayerExport by vinteset". Drop the CSV or web page here.</li>
+            <li>For players you want to sign, export a player search the same way. The plugin reads lists of players, but
+              its maker doesn't say whether that includes the shortlist screen.</li>
           </ol>
         </details>
         <details [open]="howToFor() === 'FM24'">
@@ -355,11 +370,16 @@
               Ctrl+A (Cmd+A on a Mac) to select everyone.</li>
             <li>Press Ctrl+P (Cmd+P on a Mac), choose Web Page and where to save it, then drop the file here. Text File
               works too.</li>
+            <li>For your shortlist, open Scouting &gt; Shortlist, or a player search, and do the same there.</li>
             <li>FM24 leaves Ability and Potential empty in the file. Set them by hand when you edit a player.</li>
           </ol>
         </details>
       </section>
 
+      <p class="how">
+        For a shortlist, Club, Asking Price or Transfer Value, Wage and Expires are worth adding to the view. A shortlist saved
+        as FM's own .fmf or .slf file can't be read here.
+      </p>
       <p class="how">
         The plugins are unofficial and not part of Groundsman, and we haven't checked them. Only download one from its maker's own page, and check what other players say about it first: a plugin is a program that runs on your computer.
       </p>

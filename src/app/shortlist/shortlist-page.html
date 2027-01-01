@@ -31,9 +31,14 @@
       @if (store.lineupName(); as lineup) { <b>{{ lineup }}</b>, }
       {{ store.tiers() }} tiers
     </p>
-    <button type="button" class="btn primary" (click)="store.edit('new-target')">
-      <app-icon name="plus" />Add target
-    </button>
+    <div class="sl-add">
+      <a class="btn" routerLink="/import" [queryParams]="{ as: 'shortlist' }">
+        <app-icon name="upload" />Import from FM
+      </a>
+      <button type="button" class="btn primary" (click)="store.edit('new-target')">
+        <app-icon name="plus" />Add target
+      </button>
+    </div>
   </div>
 
   <p class="notice sl-notice">
@@ -243,9 +248,14 @@
         Add the players you're watching to see where each would fit in your depth chart, and who
         he'd push down.
       </p>
-      <button type="button" class="btn primary" (click)="store.edit('new-target')">
-        <app-icon name="plus" />Add target
-      </button>
+      <div class="sl-add">
+        <button type="button" class="btn primary" (click)="store.edit('new-target')">
+          <app-icon name="plus" />Add target
+        </button>
+        <a class="btn" routerLink="/import" [queryParams]="{ as: 'shortlist' }">
+          <app-icon name="upload" />Import from FM
+        </a>
+      </div>
     </div>
   }
 </div>

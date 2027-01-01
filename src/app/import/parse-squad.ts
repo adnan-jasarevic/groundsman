@@ -12,7 +12,7 @@ import {
   parseStars,
   StarRange,
 } from './fm-values';
-import { ExportFormat, ImportError, readTable } from './read-table';
+import { ExportFormat, ImportError, RawTable, readTable } from './read-table';
 
 export { ImportError };
 
@@ -105,9 +105,9 @@ export interface ImportIssue {
   skipped: boolean;
 }
 
-export interface SquadImport {
+export interface SquadImport<P extends ImportedPlayer = ImportedPlayer> {
   format: ExportFormat;
-  players: ImportedPlayer[];
+  players: P[];
   /** Columns found, by key, with the header text the export used. */
   found: Partial<Record<ColumnKey, string>>;
   /** Useful columns the view doesn't have. */
@@ -118,7 +118,7 @@ export interface SquadImport {
   headersMoved: boolean;
 }
 
-const normalise = (header: string) => header.toLowerCase().replace(/\s+/g, ' ').trim();
+export const normalise = (header: string) => header.toLowerCase().replace(/\s+/g, ' ').trim();
 
 const keyOf = (header: string) =>
   COLUMN_KEYS.find((k) => COLUMNS[k].aliases.includes(normalise(header)));
@@ -127,7 +127,7 @@ const keyOf = (header: string) =>
 const PLAYING_TIME =
   /^(star player|important player|regular starter|squad player|impact sub|fringe player|(emergency )?backup|(breakthrough|hot|future) prospect|decent young player|youngster|not needed|surplus to requirements|(first-choice|cup) goalkeeper)$/i;
 
-const noValue = (value: string | undefined) => isBlank(value) || isUnknown(value);
+export const noValue = (value: string | undefined) => isBlank(value) || isUnknown(value);
 
 const isWords = (value: string) => /\p{L}{2}/u.test(value) && !/\d/.test(value);
 
@@ -198,15 +198,40 @@ function cleanName(name: string): string {
   return half && name === `${half} - ${half}` ? half : name;
 }
 
+/** An export's table with each header above its own values. */
+export interface Sheet extends RawTable {
+  /** True when the headers had to be lined up. */
+  headersMoved: boolean;
+}
+
+export function readSheet(input: string): Sheet {
+  if (!input.trim()) throw new ImportError('The export is empty.');
+  const { format, headers: printed, rows } = readTable(input);
+  const { headers, moved: headersMoved } = alignHeaders(printed, rows, checkFor);
+  return { format, headers, rows, headersMoved };
+}
+
 /**
  * Reads an FM squad view (web page, text or CSV, any column order and set),
  * including exports whose headers are printed in a different order from the players.
  */
-export function parseSquad(input: string): SquadImport {
-  if (!input.trim()) throw new ImportError('The export is empty.');
-  const { format, headers: printed, rows } = readTable(input);
-  const { headers, moved: headersMoved } = alignHeaders(printed, rows, checkFor);
+export function parseSquad(input: string | Sheet): SquadImport {
+  return readPlayers(
+    typeof input === 'string' ? readSheet(input) : input,
+    (names) => names,
+    (player) => player,
+  );
+}
 
+/**
+ * Reads the players out of any FM view. `tidyNames` gets every name, in row order,
+ * and `finish` adds what the kind of view has beside a squad's columns.
+ */
+export function readPlayers<P extends ImportedPlayer>(
+  { format, headers, rows, headersMoved }: Sheet,
+  tidyNames: (names: string[]) => string[],
+  finish: (player: ImportedPlayer, row: string[]) => P,
+): SquadImport<P> {
   const index: Partial<Record<ColumnKey, number>> = {};
   const found: Partial<Record<ColumnKey, string>> = {};
   for (const key of COLUMN_KEYS) {
@@ -233,11 +258,12 @@ export function parseSquad(input: string): SquadImport {
     index[key] === undefined ? undefined : row[index[key]!];
   const dateOrder = guessDateOrder(rows.map((r) => cell(r, 'contractExpires') ?? ''));
   const issues: ImportIssue[] = [];
-  const players: ImportedPlayer[] = [];
+  const players: P[] = [];
+  const names = tidyNames(rows.map((row) => cleanName(cell(row, 'name') ?? '')));
 
   for (const [i, row] of rows.entries()) {
     const rowNo = i + 1;
-    const name = cleanName(cell(row, 'name') ?? '');
+    const name = names[i];
     const skip = (column: ColumnKey, message: string) =>
       issues.push({
         row: rowNo,
@@ -342,7 +368,7 @@ export function parseSquad(input: string): SquadImport {
     }
 
     if (unread.length) player.unread = unread;
-    players.push(player);
+    players.push(finish(player, row));
   }
 
   // Re-imports match players by name, so the same name twice needs a look.

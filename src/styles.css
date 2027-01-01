@@ -2266,7 +2266,7 @@ input {
 
 .import-band {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto auto minmax(0, 0.9fr);
+  grid-template-columns: minmax(0, 1.5fr) auto minmax(0, 1fr) auto auto minmax(0, 0.9fr);
   gap: 16px;
   align-items: start;
   padding: 16px 24px;
@@ -2518,6 +2518,80 @@ input {
 .board-more {
   display: none;
   padding: 10px 12px;
+}
+
+/* A shortlist import: everything that changed on its own lines, and targets to tick off. */
+.board-col h2 small {
+  margin-left: auto;
+  font: 500 13px/1 var(--cond);
+  color: var(--chalk-3);
+}
+
+.who .changes.all {
+  white-space: normal;
+}
+
+.changes.all .change {
+  display: block;
+}
+
+.changes.all .change + .change::before {
+  content: none;
+}
+
+.board-ask {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--raise);
+  font-size: 13px;
+  color: var(--chalk-2);
+}
+
+.board-ask .text-btn {
+  white-space: nowrap;
+}
+
+.missing label.board-row {
+  grid-template-columns: 18px minmax(0, 1fr) 3em;
+  cursor: pointer;
+}
+
+.missing input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--chalk);
+}
+
+.missing input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.missing .off .who strong {
+  color: var(--chalk-3);
+  text-decoration: line-through;
+}
+
+.missing .off .places {
+  color: var(--earth-text);
+}
+
+.yours-also.board-also {
+  padding: 0 24px 14px;
+}
+
+.import-foot .counts {
+  display: inline-block;
+}
+
+.board-none {
+  max-width: 60ch;
+  padding: 24px;
+  color: var(--chalk-2);
 }
 
 /* Departed players: greyed like leavers on the depth chart; only the plan they leave keeps colour. */
@@ -2779,7 +2853,12 @@ input {
 }
 
 .import-band.named {
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) auto auto minmax(0, 0.8fr);
+  grid-template-columns: minmax(0, 1.3fr) auto minmax(0, 1fr) minmax(0, 1fr) auto auto minmax(0, 0.8fr);
+}
+
+.import-band.for-shortlist {
+  grid-template-columns: minmax(0, 440px) auto;
+  justify-content: start;
 }
 
 /* Starting without an export: second to the file drop, but on the first screen. */
@@ -3379,9 +3458,14 @@ dialog.confirm::backdrop {
   padding: 9px 16px;
 }
 
-@media (max-width: 1366px) {
-  .import-band,
+@media (max-width: 1680px) {
   .import-band.named {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1366px) {
+  .import-band {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
@@ -3406,10 +3490,12 @@ dialog.confirm::backdrop {
   .import.reviewing {
     height: auto;
     grid-template-rows: none;
+    align-content: start;
   }
 
   .import-band,
-  .import-band.named {
+  .import-band.named,
+  .import-band.for-shortlist {
     grid-template-columns: minmax(0, 1fr);
     padding: 14px 16px;
   }
@@ -3485,6 +3571,19 @@ dialog.confirm::backdrop {
 
   .import-problems {
     margin: 0 16px 14px;
+  }
+
+  .yours-also.board-also {
+    padding-inline: 16px;
+  }
+
+  .board-none {
+    padding: 16px;
+  }
+
+  /* Clear of the bar at the foot when tabbed to. */
+  .missing input {
+    scroll-margin-bottom: 220px;
   }
 
   .import-foot {
@@ -5343,7 +5442,18 @@ dialog.editor::backdrop {
   font-weight: 600;
 }
 
-.sl-tools .btn {
+.sl-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sl-add a.btn {
+  color: inherit;
+  text-decoration: none;
+}
+
+.sl-tools .sl-add {
   margin-left: auto;
 }
 
