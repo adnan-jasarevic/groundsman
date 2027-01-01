@@ -278,4 +278,25 @@ describe('Squad and the edit sheet', () => {
     expect(store.byId().has('p06')).toBe(false);
     expect(el.querySelector('.notice')?.textContent).toContain('removed from the squad');
   });
+
+  it('moves the focus to the notice when the pressed button goes away', async () => {
+    const { fixture, el } = await open('/squad');
+    const notice = el.querySelector('.squad-notice');
+    const press = async (selector: string) => {
+      const button = el.querySelector<HTMLButtonElement>(selector)!;
+      button.focus();
+      button.click();
+      await fixture.whenStable();
+    };
+
+    await press('.row-remove');
+    expect(document.activeElement).toBe(notice);
+    await press('.squad-notice .text-btn');
+    expect(document.activeElement).toBe(notice);
+
+    await press('.sq [aria-label^="Edit "]');
+    await press('app-player-editor .text-btn.danger');
+    expect(notice?.textContent).toContain('removed from the squad');
+    expect(document.activeElement).toBe(notice);
+  });
 });

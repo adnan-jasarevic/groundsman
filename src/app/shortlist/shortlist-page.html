@@ -41,11 +41,11 @@
     </div>
   </div>
 
-  <p class="notice sl-notice">
+  <p class="notice sl-notice" tabindex="-1">
     <span class="said" [class.fresh]="store.noticeFresh()">
       <span aria-live="polite">{{ store.notice() }}</span>
       @if (store.undo(); as undo) {
-        <button type="button" class="text-btn" (click)="undo()">Undo</button>
+        <button type="button" class="text-btn" (click)="undo(); toNotice()">Undo</button>
       }
     </span>
   </p>
@@ -324,7 +324,7 @@
         </div>
         <div class="sl-act">
           <button type="submit" class="btn primary">Sign</button>
-          <button type="button" class="btn" (click)="signing.set(null)">Cancel</button>
+          <button type="button" class="btn" (click)="cancelSigning()">Cancel</button>
         </div>
       </form>
     } @else {
@@ -333,7 +333,7 @@
           Signed
         </button>
         <button type="button" class="btn" (click)="store.edit(t.player.id)">Edit</button>
-        <button type="button" class="text-btn danger" (click)="store.removeTarget(t.player.id)">
+        <button type="button" class="text-btn danger" (click)="store.removeTarget(t.player.id); toNotice()">
           Remove
         </button>
       </div>

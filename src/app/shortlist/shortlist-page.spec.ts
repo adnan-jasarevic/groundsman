@@ -47,6 +47,8 @@ describe('Shortlist', () => {
     store.applyImport(mine, [], true);
   });
 
+  afterEach(() => vi.restoreAllMocks());
+
   it('is in the nav and lists each target with his best fit', async () => {
     const { el } = await open();
     expect(text(el.querySelector('.nav a[aria-current="page"]'))).toBe('Shortlist');
@@ -378,5 +380,41 @@ describe('Shortlist', () => {
       await fixture.whenStable();
       expect(el.querySelector('.sl-panel .sl-terms')).toBeNull();
     });
+  });
+
+  it('keeps the focus on the page when the pressed button goes away', async () => {
+    // jsdom lays nothing out, so it never says which of the two copies of the details is on screen.
+    vi.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.closest('.sl-panel');
+    });
+    const { fixture, el } = await open();
+    const notice = el.querySelector('.sl-notice');
+    const press = async (selector: string) => {
+      const button = el.querySelector<HTMLElement>(selector)!;
+      button.focus();
+      button.click();
+      await fixture.whenStable();
+    };
+
+    await press('.sl-panel .sl-act .primary');
+    await press('.sl-panel .sl-sign button[type="button"]');
+    const signed = el.querySelector('.sl-panel .sl-act .primary');
+    expect(text(signed)).toBe('Signed');
+    expect(document.activeElement).toBe(signed);
+
+    await press('.sl-panel .sl-act .primary');
+    await press('.sl-panel .sl-sign .primary');
+    expect(text(notice)).toContain('signed and added to the squad');
+    expect(document.activeElement).toBe(notice);
+    await press('.sl-notice .text-btn');
+    expect(document.activeElement).toBe(notice);
+
+    for (const target of store.shortlist().slice(1)) store.removeTarget(target.id);
+    await fixture.whenStable();
+    await press('.sl-panel .danger');
+    expect(el.querySelector('.sl-empty')).not.toBeNull();
+    expect(document.activeElement).toBe(notice);
   });
 });

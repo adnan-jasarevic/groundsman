@@ -43,6 +43,7 @@ import { openText } from '../domain/tiers';
 import { PlanStore } from '../state/plan-store';
 import { readDate } from '../ui/date-field';
 import { potentialText, rating } from '../ui/figures';
+import { focusNotice } from '../ui/focus-notice';
 import { Icon } from '../ui/icon';
 
 /** One row of a position's depth with the target in it. */
@@ -265,14 +266,29 @@ export class ShortlistPage {
   protected startSigning(id: string): void {
     this.picked.set(id);
     this.signing.set({ id, date: this.defaultContract() });
+    this.focusShown('.sl-sign input');
+  }
+
+  /** The form goes away, so focus moves back to the button that opened it. */
+  protected cancelSigning(): void {
+    this.signing.set(null);
+    this.focusShown('.sl-ph .sl-act .primary', { preventScroll: true });
+  }
+
+  /** The details are in both the side panel and the phone card; only one of them is on screen. */
+  private focusShown(selector: string, options?: FocusOptions): void {
     afterNextRender(
       () =>
-        // The form is in both the side panel and the phone card; only one of them is on screen.
-        [...document.querySelectorAll<HTMLInputElement>('.sl-sign input')]
-          .find((input) => input.offsetParent)
-          ?.focus(),
+        [...document.querySelectorAll<HTMLElement>(selector)]
+          .find((el) => el.offsetParent)
+          ?.focus(options),
       { injector: this.injector },
     );
+  }
+
+  /** The button that was pressed went with its target, its form or what it undid. */
+  protected toNotice(): void {
+    focusNotice(this.injector);
   }
 
   protected setSignDate(event: Event): void {
@@ -288,6 +304,7 @@ export class ShortlistPage {
     this.store.signTarget(s.id, date || null);
     this.signing.set(null);
     this.picked.set(null);
+    this.toNotice();
   }
 
   protected val(event: Event): string {

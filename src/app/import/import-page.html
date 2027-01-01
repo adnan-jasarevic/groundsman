@@ -40,7 +40,7 @@
           <strong>{{ file.fileName }}</strong>
           <small>{{ fileLine() }}</small>
         </span>
-        <button type="button" class="text-btn" (click)="chooseAnother()">Choose another</button>
+        <button type="button" class="text-btn" (click)="chooseAnother(); focusFile()">Choose another</button>
       </div>
 
       <fieldset class="import-field">

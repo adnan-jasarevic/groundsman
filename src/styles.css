@@ -1825,6 +1825,16 @@ html:has(.drag-shield) {
   align-items: baseline;
 }
 
+/* The ring goes round the words, wherever they are. */
+.notice:focus-visible:has(> .said) {
+  outline: none;
+}
+
+.notice:focus-visible > .said {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
 .said.fresh {
   position: fixed;
   left: 50%;
