@@ -379,6 +379,18 @@ describe('Sync', () => {
       expect(sync.away()).toEqual([]);
     });
 
+    it('from this device is over once a backup brings the save back', async () => {
+      const entry = store.entry();
+      await sync.removeHere('mine');
+      library.add([entry]);
+      // At once, also without a connection.
+      expect(sync.away()).toEqual([]);
+      await sync.sync();
+      expect(JSON.parse(localStorage.getItem('groundsman.sync')!).away).toEqual({});
+      expect(names()).toEqual(['Mine']);
+      expect(account.names()).toEqual(['Mine']);
+    });
+
     it('from this device is refused while the account lacks the latest changes', async () => {
       store.savePlayer(added);
       account.once(/GET saves$/, () => 'no-answer');

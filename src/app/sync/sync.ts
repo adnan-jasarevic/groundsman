@@ -74,9 +74,11 @@ export class Sync {
   readonly busy = signal(false);
   readonly problem = this.status.problem;
   readonly saveProblems = signal<ReadonlyMap<string, SaveProblem>>(new Map());
-  /** In the account, but taken off this device. */
+  /** In the account, but taken off this device. Not once a backup has brought it back. */
   readonly away = computed(() =>
-    Object.entries(this.state().away).map(([id, name]) => ({ id, name })),
+    Object.entries(this.state().away)
+      .filter(([id]) => !this.has(id))
+      .map(([id, name]) => ({ id, name })),
   );
   /** Something that happened to the user's saves and needs telling. */
   readonly news = signal('');
@@ -477,7 +479,7 @@ export class Sync {
     this.tell(`${name} was deleted on another device`);
   }
 
-  /** Forgets saves that are neither here nor in the account. */
+  /** Forgets saves that are neither here nor in the account, and that one was away once it's back. */
   private tidy(remote: Map<string, RemoteSave>): void {
     const there = (id: string) => remote.has(id) && !remote.get(id)!.deleted;
     const keep = <T>(record: Record<string, T>, test: (id: string) => boolean) =>
@@ -485,7 +487,7 @@ export class Sync {
     this.change((s) => ({
       ...s,
       saves: keep(s.saves, (id) => this.has(id)),
-      away: keep(s.away, there),
+      away: keep(s.away, (id) => there(id) && !this.local(id)),
     }));
   }
 
