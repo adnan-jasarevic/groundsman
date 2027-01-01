@@ -16,6 +16,19 @@ describe('parsePositions', () => {
     expect(parsePositions(POSITION_LABEL[code])).toEqual({ codes: [code], unread: [] });
   });
 
+  it.each([
+    ['ST (C) Target Forward', ['ST']],
+    ['GK No-Nonsense Goalkeeper', ['GK']],
+    ['D (C), DM Ball-Playing Centre-Back', ['DC', 'DM']],
+    ['M/AM (L), ST (C) Inside Winger', ['ML', 'AML', 'ST']],
+  ])('leaves out the role after the positions in %s', (value, codes) => {
+    expect(parsePositions(value)).toEqual({ codes, unread: [] });
+  });
+
+  it('still says what it cannot read when a role follows', () => {
+    expect(parsePositions('SW (C), DM Half Back')).toEqual({ codes: ['DM'], unread: ['SW (C)'] });
+  });
+
   it('reads every position in one string', () => {
     const { codes, unread } = parsePositions('GK, D/WB (RL), D (C), DM, M/AM (RLC), ST (C)');
     expect([...codes].sort()).toEqual([...ALL].sort());
