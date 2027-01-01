@@ -282,7 +282,8 @@ export class PlanStore {
 
   /** Says something that happened to the saves by itself. */
   announce(text: string): void {
-    this.say(text);
+    this.notice.set(text);
+    this.undo.set(null);
   }
 
   /**
@@ -294,7 +295,9 @@ export class PlanStore {
     // browser is a reason to drop what is only here.
     if (padOpen() || !allStored() || !storedLibrary()) return;
     if (!this.hasSave()) {
-      this.reopen(null);
+      this.library.reload(null);
+      // Still none: what was said about the last one stays.
+      if (this.library.activeId()) this.reopen(null);
       return;
     }
     const { id, name } = this.save();
@@ -306,7 +309,7 @@ export class PlanStore {
     const entry = this.library.activeId() === id ? this.library.entry(id) : null;
     if (!entry) {
       this.reopen(null);
-      this.say(`${name} was deleted in another tab`);
+      this.announce(`${name} was deleted in another tab`);
       return;
     }
     if (this.takeOver(entry)) this.say(news);
@@ -730,8 +733,8 @@ export class PlanStore {
       );
       return stored;
     }
-    const stored = this.library.put(save);
-    this.save.set(save);
+    const stored = this.hasSave() && this.library.put(save);
+    if (this.hasSave()) this.save.set(save);
     this.plans.set(withoutPlayers(this.plans(), leavingIds));
     this.season.set(save.currentSeason);
     this.selectedId.set(null);
@@ -828,7 +831,8 @@ export class PlanStore {
 
   /** Opens the edit sheet for a player or target, 'new' to add a player, 'new-target' to add a target. */
   edit(id: string | 'new' | 'new-target'): void {
-    this.editing.set(id);
+    // The open save can be deleted elsewhere just before this.
+    if (this.hasSave()) this.editing.set(id);
   }
 
   closeEditor(): void {
@@ -1050,15 +1054,21 @@ export class PlanStore {
     this.say('');
   }
 
-  /** Updates the open save, storing it when it's one of the user's own. Returns false if storage refused. */
+  /**
+   * Updates the open save, storing it when it's one of the user's own. Returns false
+   * if storage refused, or if no save is open: then there is nothing to update.
+   */
   private commitSave(save: SaveFile): boolean {
+    if (!this.hasSave()) return false;
     this.save.set(save);
     return this.library.activeId() !== save.id || this.library.put(save);
   }
 
+  /** Says what the user just did. With no save open it wasn't kept, whatever it was. */
   private say(text: string, undo: (() => void) | null = null): void {
-    this.notice.set(text);
-    this.undo.set(undo);
+    const kept = this.hasSave() || !text;
+    this.notice.set(kept ? text : 'Nothing was saved, because no save is open');
+    this.undo.set(kept ? undo : null);
   }
 
   private update(mutate: (slots: Record<string, string[]>) => void, tiers = this.tiers()): void {
