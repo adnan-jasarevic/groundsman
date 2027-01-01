@@ -1,0 +1,143 @@
+<dialog #sheet class="confirm feedback" aria-labelledby="feedback-title" (close)="onClose()">
+  <div class="fb-sheet">
+    <header>
+      <div>
+        <h2 id="feedback-title">Send feedback</h2>
+        <p>Write it here, then pass it on with one of the buttons below.</p>
+      </div>
+      <button
+        type="button"
+        class="icon-btn"
+        (click)="feedback.close()"
+        aria-label="Close send feedback"
+      >
+        <app-icon name="close" [size]="18" />
+      </button>
+    </header>
+
+    <div class="fb-body">
+      <fieldset class="import-field">
+        <legend>This is about</legend>
+        <div class="segmented">
+          @for (k of kinds; track k[0]) {
+            <label [class.on]="kind() === k[0]">
+              <input
+                type="radio"
+                name="feedback-kind"
+                [value]="k[0]"
+                [checked]="kind() === k[0]"
+                (change)="kind.set(k[0])"
+              />
+              <span>{{ k[1] }}</span>
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      <div class="ef-field">
+        <label for="feedback-text">{{ ask().label }}</label>
+        <small id="feedback-hint">{{ ask().hint }}</small>
+        <textarea
+          #box
+          id="feedback-text"
+          name="feedback"
+          rows="5"
+          autocomplete="off"
+          aria-describedby="feedback-hint feedback-problem"
+          [attr.aria-invalid]="missing() || null"
+          [value]="text()"
+          (input)="write(box.value)"
+        ></textarea>
+        <p id="feedback-problem" class="fb-problem" aria-live="polite">
+          @if (missing()) {
+            {{ ask().empty }}
+          } @else if (issue().cut) {
+            Too long for GitHub, so the end will be missing there. Copy text takes all of it.
+          }
+        </p>
+      </div>
+
+      <div class="fb-details">
+        <label>
+          <input
+            type="checkbox"
+            name="feedback-details"
+            [checked]="withDetails()"
+            (change)="withDetails.set(!withDetails())"
+          />
+          <span>Include these details</span>
+        </label>
+        @if (withDetails()) {
+          <dl>
+            @for (d of details(); track d.name) {
+              <div>
+                <dt>{{ d.name }}</dt>
+                <dd>{{ d.value }}</dd>
+              </div>
+            }
+          </dl>
+        }
+        <p>Nothing from your saves is added.</p>
+      </div>
+    </div>
+
+    <footer>
+      <div class="fb-ways">
+        <div>
+          <button
+            type="button"
+            class="btn primary"
+            (click)="copy()"
+            aria-describedby="feedback-copy"
+          >
+            Copy text
+          </button>
+          <p id="feedback-copy">
+            Paste it to whoever gave you the link to Groundsman, for example on Discord.
+          </p>
+        </div>
+        <div>
+          <a
+            class="btn"
+            [href]="issue().url"
+            target="_blank"
+            rel="noopener"
+            (click)="openGitHub($event)"
+            aria-describedby="feedback-github"
+            >Open on GitHub</a
+          >
+          <p id="feedback-github">
+            Opens a new tab. You need a GitHub account, and anyone can read what you post.
+          </p>
+        </div>
+      </div>
+      <p class="fb-status" role="status">
+        @switch (status()) {
+          @case ('copied') {
+            <app-icon name="check" /><span>Copied. Now paste it in a message.</span>
+          }
+          @case ('refused') {
+            <app-icon name="alert" />
+            <span>Your browser didn’t allow that. Copy the selected text below yourself.</span>
+          }
+          @case ('github') {
+            <span>It isn’t posted until you create the issue on GitHub. Your text stays here.</span>
+          }
+        }
+      </p>
+      @if (status() === 'refused') {
+        <textarea
+          #copyBox
+          class="fb-copy"
+          rows="4"
+          readonly
+          aria-label="Your message, to copy"
+          [value]="message()"
+        ></textarea>
+      }
+      @if (canClear()) {
+        <button type="button" class="text-btn" (click)="clear()">Clear the text</button>
+      }
+    </footer>
+  </div>
+</dialog>

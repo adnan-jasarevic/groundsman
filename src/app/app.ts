@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, Injector } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MissingScreen } from './chunk-recovery';
+import { FeedbackDialog } from './feedback/feedback-dialog';
+import { FeedbackStore } from './feedback/feedback-store';
 import { HelpPanel } from './help/help-panel';
 import { HelpStore } from './help/help-store';
 import { PlayerEditor } from './players/player-editor';
@@ -22,13 +24,14 @@ import { WhatsNewWindow } from './whats-new/whats-new-window';
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, SaveSwitcher, PlayerEditor, HelpPanel, ReloadNotice, ThemeBar, Tutorial, WhatsNewWindow],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, SaveSwitcher, PlayerEditor, HelpPanel, FeedbackDialog, ReloadNotice, ThemeBar, Tutorial, WhatsNewWindow],
   templateUrl: './app.html',
 })
 export class App {
   protected readonly store = inject(PlanStore);
   protected readonly library = inject(SaveLibrary);
   protected readonly help = inject(HelpStore);
+  protected readonly feedback = inject(FeedbackStore);
   protected readonly tutorial = inject(TutorialStore);
   protected readonly missing = inject(MissingScreen);
   protected readonly whatsNew = inject(WhatsNewStore);

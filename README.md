@@ -65,7 +65,7 @@ Clearing the browser's site data deletes your saves, and Safari may do that by i
 
 ## Status
 
-Groundsman is in beta. [CHANGELOG.md](CHANGELOG.md) lists what changed in each version. Bugs and ideas are tracked in the [issues](https://github.com/adnan-jasarevic/groundsman/issues).
+Groundsman is in beta. [CHANGELOG.md](CHANGELOG.md) lists what changed in each version. Bugs and ideas are tracked in the [issues](https://github.com/adnan-jasarevic/groundsman/issues). Send feedback in the app writes the message for you, and works without a GitHub account.
 
 ## Development
 

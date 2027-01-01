@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, ViewEncapsulation } from '@angular/core';
+import { FeedbackStore } from '../feedback/feedback-store';
 import { HelpButton } from '../help/help-button';
 import { Leavers, Look, Theme, ThemeId, THEMES, ThemeStore } from '../state/theme';
 import { ThemePreview } from './theme-preview';
@@ -31,6 +32,7 @@ const LETTERING = [
 })
 export class SettingsPage {
   protected readonly themes = inject(ThemeStore);
+  protected readonly feedback = inject(FeedbackStore);
   protected readonly all = THEMES;
   protected readonly leavers: { id: Leavers; name: string }[] = [
     { id: 'grey', name: 'Greyed out' },

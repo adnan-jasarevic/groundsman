@@ -360,7 +360,7 @@ input {
   gap: 2px;
 }
 
-.nav a {
+.nav :is(a, button) {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -370,12 +370,24 @@ input {
   color: var(--chalk-2);
 }
 
-.nav a:hover {
+/* Send feedback: a button in the shape of the links. */
+.nav button {
+  width: 100%;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.nav .icon {
+  display: none;
+}
+
+.nav :is(a, button):hover {
   background: var(--raise);
   color: var(--chalk);
 }
 
-.nav a.on {
+.nav :is(a, button).on {
   background: var(--turf-a);
   color: var(--chalk);
 }
@@ -417,7 +429,7 @@ input {
     gap: 12px;
   }
 
-  .nav a {
+  .nav :is(a, button) {
     padding-block: 6px;
   }
 
@@ -2896,7 +2908,8 @@ html:has(.drag-shield) {
   resize: vertical;
 }
 
-.how-to {
+.how-to,
+.import-stuck {
   width: min(720px, 100%);
 }
 

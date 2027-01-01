@@ -25,6 +25,7 @@ import {
   TEAMS,
 } from '../domain/models';
 import { turnLines } from '../domain/new-season';
+import { FeedbackStore } from '../feedback/feedback-store';
 import { HelpButton } from '../help/help-button';
 import { PlanStore, tierName } from '../state/plan-store';
 import { SaveLibrary } from '../state/save-library';
@@ -77,6 +78,7 @@ type FileKind = 'squad' | 'shortlist';
   },
 })
 export class ImportPage {
+  protected readonly feedback = inject(FeedbackStore);
   protected readonly store = inject(PlanStore);
   private readonly router = inject(Router);
   private readonly library = inject(SaveLibrary);

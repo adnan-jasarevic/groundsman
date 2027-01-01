@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { version } from '../../../package.json';
+import { FeedbackStore } from '../feedback/feedback-store';
 import { GUIDE } from './help-content';
 import { HelpTopicBody } from './help-topic';
 import { TutorialList } from '../tutorial/tutorial-list';
@@ -13,6 +14,14 @@ import { TutorialList } from '../tutorial/tutorial-list';
   template: `<div class="guide">
     <header class="topbar">
       <h1>Guide</h1>
+      <button
+        type="button"
+        class="btn"
+        aria-haspopup="dialog"
+        (click)="feedback.open($event.currentTarget)"
+      >
+        Send feedback
+      </button>
     </header>
     <div class="guide-layout">
       <nav class="guide-toc" aria-labelledby="guide-toc-title">
@@ -47,6 +56,18 @@ import { TutorialList } from '../tutorial/tutorial-list';
             <app-help-topic [topic]="t" />
           </article>
         }
+        <p>
+          Found a problem, or have an idea?
+          <button
+            type="button"
+            class="text-btn"
+            aria-haspopup="dialog"
+            (click)="feedback.open($event.currentTarget)"
+          >
+            Send feedback
+          </button>
+          writes a message for you to pass on. You don’t need a GitHub account.
+        </p>
         <p class="guide-note">
           Groundsman is an unofficial fan project. It is not affiliated with or endorsed by Sports
           Interactive or SEGA.
@@ -61,6 +82,7 @@ import { TutorialList } from '../tutorial/tutorial-list';
   </div>`,
 })
 export class GuidePage {
+  protected readonly feedback = inject(FeedbackStore);
   protected readonly topics = GUIDE;
   protected readonly version = version;
 

@@ -85,5 +85,16 @@
       Settings are kept in this browser and are the same for all your saves. Backups don't include
       them.
     </p>
+    <p class="set-note">
+      Found a problem, or have an idea?
+      <button
+        type="button"
+        class="text-btn"
+        aria-haspopup="dialog"
+        (click)="feedback.open($event.currentTarget)"
+      >
+        Send feedback
+      </button>
+    </p>
   </div>
 </div>

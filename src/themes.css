@@ -460,16 +460,16 @@
   border-color: transparent;
 }
 
-[data-board] .nav a {
+[data-board] .nav :is(a, button) {
   color: var(--bar-text);
 }
 
-[data-board] .nav a:hover {
+[data-board] .nav :is(a, button):hover {
   background: rgb(var(--bar-tint) / 10%);
   color: var(--bar-text);
 }
 
-[data-board] .nav a.on {
+[data-board] .nav :is(a, button).on {
   background: var(--bar-on);
   color: var(--bar-on-text);
 }
@@ -536,7 +536,7 @@
     gap: 2px;
   }
 
-  [data-board] .nav a {
+  [data-board] .nav :is(a, button) {
     padding: 8px 10px;
     border-radius: 4px;
     line-height: 1.4;
@@ -645,7 +645,7 @@
     padding-inline: 16px;
   }
 
-  [data-board] .nav a {
+  [data-board] .nav :is(a, button) {
     padding-inline: 7px;
     font-size: 13.5px;
   }
@@ -660,8 +660,21 @@
   }
 }
 
+/* Send feedback is only its icon where its words would push the bar onto another line. */
+@media (min-width: 1000px) and (max-width: 1399px) {
+  [data-board] .nav button {
+    width: 30px;
+    padding-inline: 6px;
+    font-size: 0;
+  }
+
+  [data-board] .nav .icon {
+    display: block;
+  }
+}
+
 /* Too narrow for one line: the links take a second one. */
-@media (min-width: 761px) and (max-width: 959px) {
+@media (min-width: 761px) and (max-width: 999px) {
   [data-board] {
     --bar-h: 88px;
   }
@@ -718,7 +731,7 @@
   background-color: transparent;
 }
 
-:root :is(.btn, .segmented label, .group-filter label, .nav a, .rg-seasons button) {
+:root :is(.btn, .segmented label, .group-filter label, .nav :is(a, button), .rg-seasons button) {
   font-weight: 560;
 }
 

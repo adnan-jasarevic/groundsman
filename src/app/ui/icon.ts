@@ -21,6 +21,7 @@ const PATHS = {
   stack: 'M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5',
   pencil: 'M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4',
   search: 'M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4',
+  chat: 'M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5',
   exit: 'M14 4h5v16h-5M3 12h11M10 8l4 4-4 4',
   loan: 'M4 9h14l-3.5-3.5M20 15H6l3.5 3.5',
   pitch: 'M4 4h16v16H4zM4 12h16M12 15a3 3 0 100-6 3 3 0 000 6z',
