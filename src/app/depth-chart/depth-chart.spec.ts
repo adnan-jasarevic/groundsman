@@ -541,6 +541,22 @@ describe('Depth chart position cards', () => {
       expect(el.querySelector('.lifted')).toBeNull();
     });
 
+    it('shows the open tier above when cover has no room where it is held', async () => {
+      store.move('p19', 'aml', 'aml', 2);
+      const { el } = await dragging(store.plan().slots['st'][0], 'st', 'aml', 1);
+      const aml = card(el, 'AM (L)');
+      expect(aml.querySelector('.fate')!.textContent).toBe('Also covers as starter');
+      expect(aml.querySelector('[data-places] > *')!.classList).toContain('landing');
+    });
+
+    it('says who drops out when cover goes to a full position', async () => {
+      const { el, names } = await dragging(store.plan().slots['st'][0], 'st', 'amc', 1);
+      expect(card(el, 'AM (C)').querySelector('.fate')!.textContent).toBe(
+        'Also covers as backup · T. Rahman to the bench',
+      );
+      expect(names('AM (C)')).toEqual(['Ferreira', 'Castellano', 'Novak']);
+    });
+
     it('marks the positions the player knows', async () => {
       const { el } = await dragging(store.plan().slots['st'][0], 'st', 'st', 0);
       expect(card(el, 'ST').getAttribute('data-fit')).toBe('good');

@@ -108,4 +108,19 @@ describe('Add to a position', () => {
       'All 3 tiers are taken, so H. Byrne drops out.',
     );
   });
+
+  it('uses an open tier above before a hidden player drops out', async () => {
+    store.move('p25', 'dcr', null, 0);
+    store.move('p06', 'dcr', 'dcr', 2);
+    TestBed.inject(ThemeStore).setLeavers('hidden');
+    store.setSeason(2027);
+    store.openAdd('dcr', 2);
+    const { el, fixture } = await open('dcr');
+    expect(store.plan().slots['dcr']).toEqual(['', 'p08', 'p06']);
+    expect(el.querySelector('.editor-head p')!.textContent).toMatch(/^Goes in as starter\. Anyone/);
+    el.querySelector<HTMLButtonElement>('.add-row')!.click();
+    await fixture.whenStable();
+    expect(store.plan().slots['dcr'].slice(1)).toEqual(['p08', 'p06']);
+    expect(store.notice()).toContain('D (CR), starter');
+  });
 });

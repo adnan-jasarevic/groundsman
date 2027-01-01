@@ -50,6 +50,38 @@ describe('PlanStore', () => {
     expect(store.notice()).toContain('ST is full');
   });
 
+  it('covers at the nearest open tier above when there is no room at the one asked for', () => {
+    store.addLineup('Cup', 'empty');
+    store.setTiers(4);
+    store.move('p21', null, 'st', 2);
+    store.move('p22', null, 'st', 3);
+    store.addCover('p23', 'st', 2);
+    expect(store.plan().slots['st']).toEqual(['', 'p23', 'p21', 'p22']);
+    expect(store.notice()).toBe('H. Byrne also covers ST, backup');
+    store.addCover('p24', 'st', 3);
+    expect(store.plan().slots['st']).toEqual(['p24', 'p23', 'p21', 'p22']);
+    expect(store.notice()).toMatch(/also covers ST, starter$/);
+    store.undo()!();
+    expect(store.plan().slots['st']).toEqual(['', 'p23', 'p21', 'p22']);
+  });
+
+  it('uses an open tier above for dragged cover, and pushes out the last one only when full', () => {
+    const st = store.plan().slots['st'];
+    const gk = store.plan().slots['gk'][0];
+    expect(st.length).toBe(store.tiers());
+    store.addCover(gk, 'st', 1);
+    expect(store.plan().slots['st']).toEqual(st);
+    store.move(gk, 'gk', 'st', 1, true);
+    expect(store.plan().slots['st']).toEqual([st[0], gk, st[1]]);
+    store.undo()!();
+    expect(store.plan().slots['st']).toEqual(st);
+    store.move(st[2], 'st', null, 0);
+    store.move(st[0], 'st', 'st', 2);
+    expect(store.plan().slots['st']).toEqual(['', st[1], st[0]]);
+    store.move(gk, 'gk', 'st', 2, true);
+    expect(store.plan().slots['st']).toEqual([gk, st[1], st[0]]);
+  });
+
   it('rebuilds without anyone who has left or is out on loan', () => {
     const [away, gone] = store.plan().slots['st'];
     const change: Record<string, Partial<Player>> = {

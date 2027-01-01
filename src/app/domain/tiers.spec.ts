@@ -1,4 +1,4 @@
-import { firstOpen, fitTiers, GAP, playersOf, putAt, without } from './tiers';
+import { firstOpen, fitTiers, GAP, lastOpen, playersOf, putAt, without } from './tiers';
 
 /** "-ab" for an open tier above a and b. */
 const tiers = (text: string) => [...text].map((c) => (c === '-' ? GAP : c));
@@ -57,5 +57,11 @@ describe('open tiers', () => {
   it('counts players, and finds the first open tier', () => {
     expect(playersOf(tiers('-a-b'))).toEqual(['a', 'b']);
     expect([firstOpen(tiers('a-b')), firstOpen(tiers('ab')), firstOpen([])]).toEqual([1, 2, 0]);
+  });
+
+  it('finds the last open tier, and none in a full position', () => {
+    const last = (before: string, depth: number) => lastOpen(tiers(before), depth);
+    expect([last('', 3), last('ab', 3), last('-ab', 3), last('a-b', 3)]).toEqual([2, 2, 0, 1]);
+    expect([last('abc', 3), last('--ab', 4)]).toEqual([-1, 1]);
   });
 });

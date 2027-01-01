@@ -276,7 +276,8 @@ export class DepthChart implements OnDestroy {
     if (!drag?.over || drag.over.zone === BENCH) return null;
     const { zone, index } = drag.over;
     const current = this.store.plan().slots[zone] ?? [];
-    const { ids, pushed } = this.store.placeIn(current, drag.id, index);
+    const covers = this.copying() && !current.includes(drag.id);
+    const { ids, pushed } = this.store.placeIn(current, drag.id, covers ? this.store.nextTier(zone, index) : index);
     const tier = ids.indexOf(drag.id);
     const stays = drag.from === zone && current.indexOf(drag.id) === tier;
     return { slotId: zone, ids, tier, stays, text: this.landingText(drag, current, ids, stays, pushed) };

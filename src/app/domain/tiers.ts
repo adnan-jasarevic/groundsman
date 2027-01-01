@@ -38,6 +38,13 @@ export function firstOpen(ids: string[]): number {
   return gap < 0 ? ids.length : gap;
 }
 
+/** The lowest open tier of a position this many tiers deep, or -1 when it's full. */
+export function lastOpen(ids: string[], tiers: number): number {
+  let tier = tiers - 1;
+  while (tier >= 0 && !isGap(ids[tier])) tier--;
+  return tier;
+}
+
 /**
  * Puts a player at a tier. An open tier is simply filled and nobody else moves,
  * so the tiers above, or the one the player came from, can stay open. At a
