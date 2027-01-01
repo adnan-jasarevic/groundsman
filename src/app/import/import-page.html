@@ -392,6 +392,10 @@
 
       @if (error()) {
         <p class="import-error" role="alert"><app-icon name="alert" /><span>{{ error() }}</span></p>
+        <p class="import-stuck">
+          Think it should have worked?
+          <button type="button" class="text-btn" aria-haspopup="dialog" (click)="feedback.open($event.currentTarget)">Send feedback</button>
+        </p>
       }
 
       <div class="by-hand">

@@ -18,6 +18,7 @@
         <li><a routerLink="/import" routerLinkActive="on" ariaCurrentWhenActive="page">Import from FM</a></li>
         <li><a routerLink="/saves" routerLinkActive="on" ariaCurrentWhenActive="page">Saves &amp; backup</a></li>
         <li><a routerLink="/guide" routerLinkActive="on" ariaCurrentWhenActive="page">Guide</a></li>
+        <li><button type="button" aria-haspopup="dialog" title="Send feedback" (click)="feedback.open($event.currentTarget)"><app-icon name="chat" [size]="18" />Send feedback</button></li>
       </ul>
       @if (comingSoon.length) {
         <div class="soon">
@@ -86,6 +87,11 @@
   <app-help-panel />
 } @error {
   @if (help.topic() !== null) { <app-reload-notice (dismissed)="help.close()" /> }
+}
+@defer (when feedback.isOpen(); prefetch on idle) {
+  <app-feedback-dialog />
+} @error {
+  @if (feedback.isOpen()) { <app-reload-notice (dismissed)="feedback.close()" /> }
 }
 @defer (when tutorial.needed()) {
   <app-tutorial />

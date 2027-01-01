@@ -1,0 +1,186 @@
+dialog.feedback {
+  width: min(560px, calc(100vw - 32px));
+}
+
+/* The title and the buttons stay put. Only what's between them scrolls. */
+.fb-sheet {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-height: min(760px, calc(100dvh - 32px));
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 20px 24px 16px;
+}
+
+header p {
+  margin-top: 6px;
+}
+
+header .icon-btn {
+  flex: none;
+}
+
+.fb-body {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+  padding: 18px 24px 20px;
+  border-block: 1px solid var(--line);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.segmented label {
+  flex: 1;
+}
+
+.fb-problem:empty {
+  display: none;
+}
+
+.ef-field .fb-problem {
+  color: var(--amber-text);
+}
+
+.fb-details {
+  display: grid;
+  gap: 10px;
+}
+
+.fb-details label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  min-height: 24px;
+  cursor: pointer;
+}
+
+.fb-details input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--turf-b);
+}
+
+.fb-details dl {
+  display: grid;
+  gap: 3px;
+  margin-left: 26px;
+}
+
+.fb-details dl div {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+}
+
+.fb-details dt,
+.fb-details p {
+  color: var(--chalk-3);
+}
+
+.fb-details p {
+  margin-left: 26px;
+}
+
+footer {
+  display: grid;
+  gap: 12px;
+  padding: 16px 24px;
+}
+
+.fb-ways {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.fb-ways > div {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+.fb-ways .btn {
+  justify-content: center;
+  padding: 9px 16px;
+  text-align: center;
+  text-decoration: none;
+}
+
+.fb-ways a.btn {
+  color: var(--chalk);
+}
+
+.fb-ways p {
+  font-size: 13px;
+}
+
+.fb-status {
+  display: flex;
+  gap: 8px;
+}
+
+.fb-status:empty {
+  display: none;
+}
+
+.confirm .fb-status {
+  color: var(--chalk);
+}
+
+.fb-status .icon {
+  flex: none;
+  margin-top: 2px;
+}
+
+.fb-copy {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--raise);
+  color: var(--chalk);
+  font: inherit;
+  resize: none;
+}
+
+footer .text-btn {
+  justify-self: start;
+  padding-left: 0;
+}
+
+@media (max-width: 760px) {
+  header {
+    padding: 16px 16px 12px;
+  }
+
+  .fb-body {
+    padding: 14px 16px 16px;
+  }
+
+  footer {
+    padding: 14px 16px;
+  }
+
+  .fb-ways .btn {
+    padding-block: 11px;
+  }
+}
+
+/* A small phone, or one on its side: no room for parts that stay put, so the whole dialog scrolls. */
+@media (max-height: 600px) {
+  .fb-sheet {
+    max-height: none;
+  }
+
+  .fb-body {
+    overflow-y: visible;
+  }
+}

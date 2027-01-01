@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DOCUMENT,
   effect,
   ElementRef,
   inject,
@@ -9,6 +10,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationStart, Router, RouterLink } from '@angular/router';
+import { FeedbackStore } from '../feedback/feedback-store';
 import { Icon } from '../ui/icon';
 import { SCREEN_HELP } from './help-content';
 import { HelpStore } from './help-store';
@@ -44,6 +46,7 @@ import { TutorialStore } from '../tutorial/tutorial-store';
           <button type="button" class="btn" (click)="play()">
             {{ part() ? 'Tutorial for this screen' : 'Play the tutorial' }}
           </button>
+          <button type="button" class="text-btn" (click)="sendFeedback()">Send feedback</button>
         </footer>
       </div>
     }
@@ -58,6 +61,8 @@ export class HelpPanel {
   });
 
   private readonly tutorial = inject(TutorialStore);
+  private readonly feedback = inject(FeedbackStore);
+  private readonly doc = inject(DOCUMENT);
   /** The part of the tutorial about this screen, if there is one yet. */
   protected readonly part = computed(() => PARTS.find((p) => p.screen === this.topic()?.id));
 
@@ -65,6 +70,12 @@ export class HelpPanel {
     const part = this.part() ?? PARTS[0];
     this.help.close();
     this.tutorial.play({ part: part.id, returnTo: '.topbar .help-btn' });
+  }
+
+  /** This panel makes way, so the focus goes back to the button that opened it. */
+  protected sendFeedback(): void {
+    this.help.close();
+    this.feedback.open(this.doc.querySelector('.topbar .help-btn'));
   }
 
   constructor() {

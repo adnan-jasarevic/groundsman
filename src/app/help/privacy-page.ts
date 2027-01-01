@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { FeedbackStore } from '../feedback/feedback-store';
 
 /** What happens to someone's data. Linked from where they sign in, and given to Google as the privacy notice. */
 @Component({
@@ -57,15 +58,31 @@ import { RouterLink } from '@angular/router';
         </p>
       </article>
       <article class="guide-topic">
-        <h2>Questions</h2>
+        <h2>Questions and feedback</h2>
         <p>
-          Ask on
+          Ask with
+          <button
+            type="button"
+            class="text-btn"
+            aria-haspopup="dialog"
+            (click)="feedback.open($event.currentTarget)"
+          >
+            Send feedback
+          </button>
+          or on
           <a href="https://github.com/adnan-jasarevic/groundsman/issues" rel="noopener">GitHub</a>.
-          What you write there is public.
+          What you write on GitHub is public.
+        </p>
+        <p>
+          Send feedback only writes a message, which you pass on yourself. It adds the version, the
+          screen, your browser, the window size and the theme, unless you untick them, and nothing
+          from your saves or account.
         </p>
       </article>
-      <p class="guide-note">Last changed on 29 December 2026.</p>
+      <p class="guide-note">Last changed on 1 January 2027.</p>
     </div>
   </div>`,
 })
-export class PrivacyPage {}
+export class PrivacyPage {
+  protected readonly feedback = inject(FeedbackStore);
+}
