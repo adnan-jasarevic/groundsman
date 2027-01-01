@@ -11,7 +11,7 @@
               {{ b.added ? 'Added by you.' : 'Edit player.' }} Your changes stay when you import again.
             } @else {
               For a player who isn't in your squad yet. They
-              {{ store.arranged() ? 'join the bench.' : 'go where they fit on the depth chart, or on the bench.' }}
+              {{ store.arranged() || team() !== 'first' ? 'join the bench.' : 'go where they fit on the depth chart, or on the bench.' }}
             }
           </p>
         </div>
@@ -83,6 +83,16 @@
                 (input)="club.set(val($event))" placeholder="Club they play for now" />
             </div>
           } @else {
+            <div class="ef-field">
+              <label for="ef-team">Team</label>
+              <select id="ef-team" (change)="setTeam(val($event))" aria-describedby="ef-team-note">
+                @for (o of teamOptions; track o[0]) {
+                  <option [value]="o[0]" [selected]="team() === o[0]">{{ o[1] }}</option>
+                }
+              </select>
+              <small id="ef-team-note">Only the first team goes into lineups by itself and counts for registration.</small>
+            </div>
+
             <div class="ef-field">
               <label for="ef-status">Squad status
                 @if (fmSays('squadStatus')) { <ng-container *ngTemplateOutlet="editedTag" /> }

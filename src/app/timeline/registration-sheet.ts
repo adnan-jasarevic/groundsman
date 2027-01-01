@@ -48,7 +48,8 @@ const FIELDS: { key: NumberField; label: string; note: string }[] = [
             <div>
               <h2 id="rg-sheet-title">Registration rules</h2>
               <p>
-                Checked for every season on the timeline, with players a year older each season.
+                Checked for {{ store.hasOtherTeams() ? 'the first team in ' : '' }}every season on
+                the timeline, with players a year older each season.
               </p>
             </div>
             <button
@@ -157,7 +158,7 @@ const FIELDS: { key: NumberField; label: string; note: string }[] = [
   `,
 })
 export class RegistrationSheet {
-  private readonly store = inject(PlanStore);
+  protected readonly store = inject(PlanStore);
   private readonly injector = inject(Injector);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('sheet');
 

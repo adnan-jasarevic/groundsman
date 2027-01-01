@@ -84,7 +84,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
         points: [
           'Pick a formation and how many tiers deep each position goes. Each formation keeps its own lineups.',
           'New builds your own formation, starting from the one you have open: pick ten outfield places on FM’s tactics grid, in any shape. The goalkeeper is always there. Your formations are listed under Yours, and Edit changes or deletes them.',
-          'Press + on a position to add a player. The list starts with the ones who know the position, and shows where each of them is now.',
+          'Press + on a position to add a player. The ones who know the position are listed first, and your first team before other teams. It shows where each of them is now.',
           'Press − at the end of a player’s row to take them off that position.',
           'You can also drag players between positions and the bench. The top row is the starter, the next is the backup.',
           'Taking a player off moves everyone below up one tier. To leave a tier open on purpose, such as no starter but a backup, drop the player on a lower open tier. Nobody else moves, and the next player you add with + fills the open tier.',
@@ -96,8 +96,8 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
           'A hidden player’s place looks empty, but your lineup still has them there for the seasons before. If you put someone in it, the hidden player moves down a tier or drops out, and the message names them.',
           'Players out on loan stay on their cards but don’t count as cover this season. They are back the season after.',
           'A small mark beside a name shows the transfer status this season: an arrow out for transfer listed or leaving, two arrows for loan listed or out on loan, a plus for a new signing. Select the player for the full status.',
-          'Until you change a formation’s lineup yourself, it follows the squad: players you add take the places they fit. After that, new players start on the bench.',
-          'Rebuild starts the open lineup again from the squad: the most familiar players first, then the best. It leaves out players who are out on loan or whose contracts have ended.',
+          'Until you change a formation’s lineup yourself, it follows the squad: first-team players you add take the places they fit. After that, new players start on the bench.',
+          'Rebuild starts the open lineup again from the squad: the most familiar players first, then the best. It leaves out players who are out on loan, whose contracts have ended or who are in another team than the first.',
           'Drag a shortlist target onto a position to see where they would fit. A placed target counts as cover, so the flags show what signing them would fix.',
           'There is no save button: every change is saved in this browser as you make it, for every lineup of every formation. If you’re signed in, it goes to your account a few seconds later.',
           'Undo appears at the foot of the screen after each change, including Rebuild. It takes back the last one.',
@@ -159,6 +159,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
           '“3 deep · 2 in 28/29” on a position counts its players now and two seasons later.',
           'Cover by season counts the players under contract in each position, season by season. One is marked amber, nobody red.',
           'The bench lists everyone not in the open lineup. Add player adds someone who isn’t in the squad yet.',
+          'Players in your B team, reserves or youth teams start on the bench, listed by team under the first team. Put them in the lineup like anyone else.',
         ],
       },
     ],
@@ -175,8 +176,10 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
           'Press Start next season when your game moves on and you don’t have a new export. Everyone gets a year older, shortlist targets too, last season’s loans end, and players marked as leaving go. It lists all of that before you confirm, and Undo takes it back. You can still import later: nobody gets older twice.',
           'Players whose contract is over stay in the squad, shown as gone, until you give them a new contract or remove them.',
           'Find a player by name, or show one group of positions at a time.',
+          'If you have players in more than one team, Team shows one of them at a time. The counts and the summary follow it, and players outside the first team have their team beside their name.',
           'Sort by player, age, ability, potential or contract with the column headings.',
           'Edit a player with the pencil, or add one with Add player. Save and add another keeps the sheet open, so you can type in a whole squad in a row. Your edits are marked Edited and stay when you import again.',
+          'Team in the edit sheet says which of your teams a player is in. It’s your own label, not FM’s. In a lineup you’ve arranged, a player keeps their place when you change it.',
           'Remove a player from the squad with the − at the end of their row, or on a phone with Remove player in the edit sheet. Undo brings them back, and later imports leave them out unless you choose otherwise.',
         ],
       },
@@ -215,7 +218,8 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
         points: [
           'Positions run down the side and seasons across the top. Each cell lists who is left to play there, in the order of your depth chart, with any tier you left open above them.',
           'Players drop off once their contracts end, and Out names them. If Settings hides players who have left, their tier is open instead, without a name. Ages go up each season.',
-          'Not in the plan lists players who have no place in the formation.',
+          'Not in the plan lists players who have no place in the formation, team by team if you have more than the first.',
+          'Under each season is how many positions are thin and how many contracts are in their final year. Contracts count the first team only.',
           'The plan comes from your depth chart. Change the formation, the lineup or the order there.',
           'On a phone each season shows a count. Tap a row for the names.',
         ],
@@ -225,6 +229,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
         points: [
           'Set up rules turns on the checks your competitions need: the Premier League and UEFA presets, with numbers you can change, or rule sets of your own.',
           'Each rule set gets a row at the top, with a cell per season. A season that breaks a rule is tinted and flagged, with how many players too many.',
+          'Only the first team counts, not your B team, reserves or youth teams.',
           'Select a cell for that season’s detail: each rule, the gap, and who counts as homegrown or free.',
           'Mark players homegrown when you edit them, or import the Home-Grown Status column from FM.',
         ],
@@ -278,7 +283,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
   import: {
     id: 'import',
     title: 'Import from FM',
-    lead: 'Bring your squad or shortlist in from Football Manager 27, 26 or 24, update a save with a newer export, or start without one. The game must be in English when you export.',
+    lead: 'Bring your squad, your other teams or your shortlist in from Football Manager 27, 26 or 24, update a save with a newer export, or start without one. The game must be in English when you export.',
     sections: [
       {
         heading: 'Export the squad from FM27',
@@ -307,6 +312,17 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
         ],
       },
       {
+        heading: 'Bring in your other teams',
+        points: [
+          'The B team, reserves, U23, U21, U20, U19 and U18 come in the same way as the first team, one file for each. In FM24, open the team’s own page, then Squad. In FM27 and FM26, switch to that team’s squad, then export it with the same plugin.',
+          'Files don’t say which team they hold, so check Team before you import. Groundsman suggests the team most of the players are in already, and warns you when most of the team you picked would leave.',
+          'New players join the team you pick. Only that team’s players count as leaving when the file lacks them, and your other teams stay as they are.',
+          'A list with everyone in it works too: pick Whole club. Players you have keep their team, you pick one for each new player, and anyone the file lacks counts as leaving, whichever team they’re in.',
+          'A player in the file who is in another team stays there, with FM’s new values. Tick them in the preview if they have moved, such as a promotion to the first team.',
+          'Only first-team players are placed on the depth chart by themselves and count for registration. The others start on the bench.',
+        ],
+      },
+      {
         heading: 'Bring in your shortlist',
         points: [
           'In FM24, open Scouting > Shortlist, or a player search, and save it as you would the squad. In FM27, open Recruitment > Shortlists and press the plugin’s export key. FM27 Player Export saves only the rows you selected, so select them all first.',
@@ -326,6 +342,7 @@ export const SCREEN_HELP: Record<string, HelpTopic> = {
           'Pick the game your file came from, as the file doesn’t say. An update starts from the game your save has.',
           'Updating a save never changes its season by itself. If your game has moved on, change the season here, or press Start next season on the Squad screen first.',
           'The preview splits players into Arriving, Staying and Leaving, with what changed for each.',
+          'A player who isn’t in the file counts as having left the club. If they only changed teams, pick Moved to and the team: they stay in your save, with their places in the lineups you arranged.',
           'Rows that could not be read are listed with the problem. Nothing is saved until you import.',
         ],
       },
@@ -460,7 +477,7 @@ export const GUIDE_RULES: HelpTopic = {
         'A rule set has a squad size and a number of homegrown places. Only homegrown players fill those places, and places nobody fills are lost, so the squad shrinks.',
         'Some homegrown places can be for club-trained players only, as in UEFA competitions. Club-trained players count as trained in the nation too.',
         'Young players are free if they are at or under the age limit at the start of the season. In UEFA competitions only club-trained young players are free.',
-        'Groundsman uses age at the start of each season, since FM’s export has no birth dates, so a player near the limit can be a season out. Shortlist targets are not counted.',
+        'Groundsman uses age at the start of each season, since FM’s export has no birth dates, so a player near the limit can be a season out. Shortlist targets and players outside the first team are not counted.',
         'FM’s Inf column shows homegrown status only when nothing else is flagged. For every player’s status, add the Home-Grown Status column to the view you export.',
       ],
     },

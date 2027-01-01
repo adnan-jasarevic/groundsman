@@ -12,12 +12,15 @@ import { BY_HAND, fmName, recordEdit } from '../domain/manual-edits';
 import { buildFormation, FORMATIONS, slotLabel } from '../domain/formations';
 import { firstLineup, isPlainSet, Lineup, LineupSet, newLineupId } from '../domain/lineups';
 import {
+  byTeam,
+  compareTeams,
   CustomFormation,
   DepthPlan,
   Player,
   RuleSet,
   SaveFile,
   seasonLabel,
+  teamOf,
 } from '../domain/models';
 import { checkRegistration, defaultRules } from '../domain/registration';
 import { signed } from '../domain/signed';
@@ -151,7 +154,10 @@ export class PlanStore {
     const base = this.baseSeason();
     const here = this.save().players.filter(
       (p) =>
-        contractState(p, base, this.seasonStyle(), base) !== 'left' && !isLoanedOut(p, base, base),
+        // Youth and reserve players start on the bench; the user puts them in the lineup.
+        teamOf(p) === 'first' &&
+        contractState(p, base, this.seasonStyle(), base) !== 'left' &&
+        !isLoanedOut(p, base, base),
     );
     return autoAssign(this.formation(), here, this.tiers());
   });
@@ -164,11 +170,16 @@ export class PlanStore {
 
   readonly placedIds = computed(() => new Set(playersOf(Object.values(this.plan().slots).flat())));
 
+  /** Everyone without a place in the lineup: by team, then strongest first. */
   readonly bench = computed(() =>
     this.save()
       .players.filter((p) => !this.placedIds().has(p.id))
-      .sort((a, b) => b.ability - a.ability || a.name.localeCompare(b.name)),
+      .sort((a, b) => compareTeams(a, b) || b.ability - a.ability || a.name.localeCompare(b.name)),
   );
+
+  /** The club's teams that have players, the first team on top. */
+  readonly teams = computed(() => byTeam(this.save().players).map((g) => g.team));
+  readonly hasOtherTeams = computed(() => this.teams().some((team) => team !== 'first'));
 
   readonly shortlist = computed(() => this.save().shortlist);
 
@@ -708,8 +719,8 @@ export class PlanStore {
    * update, players who left come off every lineup and everyone else keeps their
    * places. Returns false if the browser refused to store it.
    */
-  applyImport(save: SaveFile, leavingIds: string[], asNew: boolean): boolean {
-    const n = `${save.players.length} ${save.players.length === 1 ? 'player' : 'players'}`;
+  applyImport(save: SaveFile, leavingIds: string[], asNew: boolean, count = save.players.length): boolean {
+    const n = `${count} ${count === 1 ? 'player' : 'players'}`;
     if (asNew) {
       const stored = this.addNew(save);
       this.say(
@@ -842,10 +853,13 @@ export class PlanStore {
     const players = before
       ? save.players.map((p) => (p.id === player.id ? next : p))
       : [...save.players, next];
+    const placed = this.placedIds().has(next.id);
     this.commitSave({ ...save, dataAsOf: this.editedOn(save), players });
     this.editing.set(another && !before ? 'new' : null);
     if (before) {
-      this.say(`${shortName(next)} saved`);
+      // A lineup nobody has arranged yet follows the squad, so it can drop who it had.
+      const benched = placed && !this.placedIds().has(next.id);
+      this.say(`${shortName(next)} saved${benched ? ', now on the bench' : ''}`);
       return;
     }
     const place = this.slotsOf(next.id)[0];

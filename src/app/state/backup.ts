@@ -8,6 +8,7 @@ import {
   POSITION_LABEL,
   PRIORITY_LABEL,
   SaveFile,
+  TEAM_LABEL,
   TRANSFER_STATUS_LABEL,
 } from '../domain/models';
 import { sameData } from './same-data';
@@ -239,6 +240,8 @@ const OPTIONAL: Partial<Record<keyof Player, (value: unknown) => boolean>> = {
   wage: isString,
   note: isString,
   imported: isFlag,
+  // The first team is stored as no team.
+  team: (value) => value !== 'first' && isOneOf(TEAM_LABEL)(value),
   added: isFlag,
   fm: isObject,
 };

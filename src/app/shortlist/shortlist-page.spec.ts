@@ -69,6 +69,14 @@ describe('Shortlist', () => {
     expect(text(panel)).toContain('Not counted: M (C)');
   });
 
+  it('names the team of someone from outside the first', async () => {
+    store.move('p07', 'dcl', 'dcl', 1);
+    store.savePlayer({ ...store.byId().get('p07')!, team: 'u21' });
+    const { el } = await open();
+    const teams = [...el.querySelectorAll('.sl-panel .sl-depth small')].map(text);
+    expect(teams).toEqual(['U21']);
+  });
+
   it('signs a target into the squad, keeping his places in the plan', async () => {
     const { fixture, el } = await open();
     const haddad = store.shortlist()[0];

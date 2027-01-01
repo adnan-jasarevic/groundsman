@@ -42,6 +42,23 @@ describe('Add to a position', () => {
     expect(el.querySelector('.editor-head p')!.textContent).toMatch(/^Goes in as 3rd choice/);
   });
 
+  it('lists the first team before the others, and names the team of those', async () => {
+    const save = store.save();
+    const teams: Record<string, 'u21' | 'u18'> = { p17: 'u18', p22: 'u21' };
+    store.save.set({
+      ...save,
+      players: save.players.map((p) => (teams[p.id] ? { ...p, team: teams[p.id] } : p)),
+    });
+    const { el } = await open('aml');
+    const [can] = [...el.querySelectorAll('section')];
+    expect(names(can)).toEqual(['Iker Salazar', 'Wale Oyelaran', 'Yuto Sato']);
+    expect([...can.querySelectorAll('small')].map((s) => s.textContent)).toEqual([
+      'Natural · Shortlist',
+      'Competent · U21 · Bench',
+      'Competent · U18 · Bench',
+    ]);
+  });
+
   it('finds a player without the accents and adds them, keeping their other places', async () => {
     const { el, fixture } = await open('aml');
     const input = el.querySelector('input')!;

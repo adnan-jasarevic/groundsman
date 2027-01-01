@@ -93,6 +93,8 @@ export interface Player {
   note?: string;
   /** A target who came from an FM shortlist. Absent for one typed in by hand. */
   imported?: boolean;
+  /** The club's other team the player is in. Absent for the first team, and for targets. */
+  team?: YouthTeam;
   /** Added by hand, not from an FM export. */
   added?: boolean;
   /**
@@ -100,6 +102,64 @@ export interface Player {
    * keep the edit and still show what FM says. Absent when nothing was edited.
    */
   fm?: FmValues;
+}
+
+/** A club's teams below the first, oldest first. */
+export type YouthTeam = 'b' | 'reserves' | 'u23' | 'u21' | 'u20' | 'u19' | 'u18';
+
+export type Team = 'first' | YouthTeam;
+
+export const TEAM_LABEL: Record<Team, string> = {
+  first: 'First team',
+  b: 'B team',
+  reserves: 'Reserves',
+  u23: 'U23',
+  u21: 'U21',
+  u20: 'U20',
+  u19: 'U19',
+  u18: 'U18',
+};
+
+/** The first team, then the others from the oldest down. */
+export const TEAMS = Object.keys(TEAM_LABEL) as Team[];
+
+export function teamOf(player: Player): Team {
+  return player.team ?? 'first';
+}
+
+/** "U21", or nothing for the first team, which goes without saying. */
+export function otherTeam(player: Player): string {
+  return player.team ? TEAM_LABEL[player.team] : '';
+}
+
+/** Orders players by team, the first team first. */
+export function compareTeams(a: Player, b: Player): number {
+  return TEAMS.indexOf(teamOf(a)) - TEAMS.indexOf(teamOf(b));
+}
+
+export interface TeamGroup {
+  team: Team;
+  /** Empty when everyone is in the first team, so nothing about teams shows. */
+  label: string;
+  players: Player[];
+}
+
+/** Players by team, the first team on top, in the order they came in. */
+export function byTeam(players: Player[]): TeamGroup[] {
+  const several = players.some((p) => p.team);
+  return TEAMS.map((team) => ({
+    team,
+    label: several ? TEAM_LABEL[team] : '',
+    players: players.filter((p) => teamOf(p) === team),
+  })).filter((g) => g.players.length);
+}
+
+/** The player in this team. The first team is stored as no team at all, as in every older save. */
+export function inTeam(player: Player, team: Team): Player {
+  const next = { ...player };
+  if (team === 'first') delete next.team;
+  else next.team = team;
+  return next;
 }
 
 /** How much the user wants a shortlist target. */

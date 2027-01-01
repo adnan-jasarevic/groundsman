@@ -59,6 +59,49 @@ describe('Squad and the edit sheet', () => {
     expect(rows[0].textContent).toContain('Mats Hallström');
   });
 
+  it('shows one team at a time, and says nothing about teams with only the first', async () => {
+    const { fixture, el } = await open('/squad');
+    expect(el.querySelector('#squad-team, .tag.team')).toBeNull();
+
+    const teams: Record<string, 'u21' | 'u18'> = { p03: 'u21', p23: 'u21', p27: 'u18' };
+    const players = mine.players.map((p) => (teams[p.id] ? { ...p, team: teams[p.id] } : p));
+    store.save.set({ ...store.save(), players });
+    await fixture.whenStable();
+    const select = el.querySelector<HTMLSelectElement>('#squad-team')!;
+    expect([...select.options].map((o) => o.text)).toEqual([
+      `All (${players.length})`,
+      `First team (${players.length - 3})`,
+      'U21 (2)',
+      'U18 (1)',
+    ]);
+    expect(el.querySelectorAll('.sq .tag.team').length).toBe(3);
+
+    const pick = async (team: string) => {
+      select.value = team;
+      select.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+    };
+    const rows = () =>
+      [...el.querySelectorAll('.sq tbody tr:not(.group) .nm')].map(
+        (n) => n.firstChild!.textContent,
+      );
+    const total = () => el.querySelector('.sq-sum dd')!.textContent;
+    await pick('u21');
+    expect(rows()).toEqual(['Oskar Lund', 'Harry Byrne']);
+    expect(total()).toBe('2');
+    expect(el.querySelector('.group-filter')!.textContent).toMatch(/All 2\s*GK 1\s*Defenders 0/);
+    await pick('first');
+    expect(total()).toBe(String(players.length - 3));
+    expect(el.querySelector('.sq .tag.team')).toBeNull();
+
+    // The last player of the picked team moves: everyone shows again.
+    await pick('u18');
+    store.savePlayer({ ...store.byId().get('p27')!, team: 'u21' });
+    await fixture.whenStable();
+    expect(rows().length).toBe(players.length);
+    expect(select.value).toBe('all');
+  });
+
   it('keeps players without a rating last, whichever way the ratings are sorted', async () => {
     const unrated = 'Nuno Ferreira';
     const players = mine.players.map((p) =>

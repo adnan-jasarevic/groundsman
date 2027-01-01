@@ -64,6 +64,23 @@
             autocomplete="off" [attr.aria-invalid]="club().trim() === ''" />
         </label>
 
+        <label class="import-field">
+          <span>Team</span>
+          <select id="file-team" (change)="setTeam($any($event.target).value)" aria-describedby="team-hint">
+            @for (t of teams; track t) {
+              <option [value]="t" [selected]="team() === t">{{ teamLabel[t] }}</option>
+            }
+            <option value="club" [selected]="team() === 'club'">Whole club</option>
+          </select>
+          <small id="team-hint">{{ teamHint() }}</small>
+        </label>
+
+        <div class="team-check" role="status">
+          @if (wrongTeam(); as line) {
+            <p class="import-problems"><app-icon name="alert" /><span>{{ line }}</span></p>
+          }
+        </div>
+
         @if (asNew()) {
           <label class="import-field">
             <span>Save name</span>
@@ -161,6 +178,28 @@
             }
           </ul>
         }
+        @if (pv.otherTeam.length) {
+          <div class="yours-head">
+            <h2 id="other-team">{{ pv.otherTeam.length === 1 ? '1 player is' : pv.otherTeam.length + ' players are' }} in another team</h2>
+            <p id="other-team-hint">They stay there. Tick anyone who has moved to your {{ theTeam(fileTeam()) }}.</p>
+            @if (pv.otherTeam.length > 1) {
+              <button type="button" class="text-btn" (click)="switchAll()">{{ allSwitched() ? 'Untick all' : 'Tick all' }}</button>
+            }
+          </div>
+          <ul class="yours-teams" aria-labelledby="other-team">
+            @for (p of pv.otherTeam; track p.id) {
+              <li>
+                <label>
+                  <input type="checkbox" [checked]="switched().has(p.id)" (change)="toggleSwitched(p.id)" aria-describedby="other-team-hint" />
+                  <span class="who">
+                    <strong>{{ p.name }}</strong>
+                    <small>{{ teamLabel[teamOf(p)] }}{{ switched().has(p.id) ? ' → ' + teamLabel[fileTeam()] : '' }} · {{ positions(p) }}</small>
+                  </span>
+                </label>
+              </li>
+            }
+          </ul>
+        }
         @if (hasChanged(pv)) {
           <div class="yours-head">
             @if (pv.edits.length) {
@@ -214,9 +253,20 @@
     <section class="import-board" [class.first]="pv.firstImport" aria-label="What this import changes">
       <div class="board-col arriving">
         <h2><span class="count">{{ pv.arriving.length }}</span>{{ pv.firstImport ? 'Players' : 'Arriving' }}</h2>
+        @if (team() === 'club' && pv.arriving.length > 1) {
+          <div class="board-ask">
+            <label for="all-new-in">Team for all {{ pv.arriving.length }}</label>
+            <select id="all-new-in" class="team-pick" (change)="pickAllNew($any($event.target).value)">
+              @if (!allNewIn()) { <option value="" disabled [selected]="true">Different teams</option> }
+              @for (t of teams; track t) {
+                <option [value]="t" [selected]="allNewIn() === t">{{ teamLabel[t] }}</option>
+              }
+            </select>
+          </div>
+        }
         <ul class="board-rows">
           @for (p of pv.arriving; track p.id) {
-            <li class="board-row">
+            <li class="board-row" [class.picking]="team() === 'club'">
               <span class="who">
                 <strong>{{ p.name }}</strong><small>{{ positions(p) }} · {{ p.age }}</small>
                 @if (joining().has(p.id)) {
@@ -225,6 +275,13 @@
               </span>
               <span class="figs">{{ figures(p) }}</span>
               <span class="yr">{{ year(p) }}</span>
+              @if (team() === 'club') {
+                <select class="team-pick" [attr.aria-label]="p.name + ', team'" (change)="pickNewTeam(p.id, $any($event.target).value)">
+                  @for (t of teams; track t) {
+                    <option [value]="t" [selected]="teamOf(p) === t">{{ teamLabel[t] }}</option>
+                  }
+                </select>
+              }
             </li>
           } @empty {
             <li class="board-empty">Nobody new in this export.</li>
@@ -257,7 +314,7 @@
                 <span class="yr">{{ year(s.player) }}</span>
               </li>
             } @empty {
-              <li class="board-empty">Nobody from your squad is in this export.</li>
+              <li class="board-empty">Nobody from your {{ yourTeam() }} is in this export.</li>
             }
             @if (unchangedCount() && !showUnchanged()) {
               <li class="board-more">
@@ -270,18 +327,28 @@
         </div>
 
         <div class="board-col leaving">
-          <h2><span class="count">{{ pv.leaving.length }}</span>Leaving</h2>
+          <h2><span class="count">{{ pv.leaving.length }}</span>Leaving
+            @if (pv.missing.length - pv.leaving.length; as n) { <small>{{ n }} moved to another team</small> }
+          </h2>
           <ul class="board-rows">
-            @for (p of pv.leaving; track p.id) {
-              <li class="board-row">
+            @for (p of pv.missing; track p.id) {
+              <li class="board-row picking" [class.moved]="moved().has(p.id)">
                 <span class="who">
                   <strong>{{ p.name }}</strong><small>{{ positions(p) }} · {{ p.age }}</small>
-                  @if (placesOf(p); as places) { <small class="places">Leaves {{ places }}</small> }
+                  @if (placesOf(p); as places) { <small class="places">{{ moved().has(p.id) && store.arranged() ? 'Keeps' : 'Leaves' }} {{ places }}</small> }
                 </span>
                 <span class="yr">{{ year(p) }}</span>
+                <select class="team-pick" [attr.aria-label]="p.name + ', not in this export'" (change)="pickMoved(p.id, $any($event.target).value)">
+                  <option value="" [selected]="!moved().has(p.id)">Left the club</option>
+                  @for (t of teams; track t) {
+                    @if (t !== teamOf(p)) {
+                      <option [value]="t" [selected]="moved().get(p.id) === t">Moved to {{ teamLabel[t] }}</option>
+                    }
+                  }
+                </select>
               </li>
             } @empty {
-              <li class="board-empty">Everyone in your squad is still here.</li>
+              <li class="board-empty">Everyone in your {{ yourTeam() }} is still here.</li>
             }
           </ul>
         </div>
@@ -296,7 +363,7 @@
         <button type="button" class="btn" (click)="cancel()">Cancel</button>
       }
       <button type="button" class="btn primary" [disabled]="!canImport()" (click)="confirm()">
-        Import {{ pv.players.length }} {{ pv.players.length === 1 ? 'player' : 'players' }}
+        Import {{ importCount() }} {{ importCount() === 1 ? 'player' : 'players' }}
       </button>
     </footer>
   } @else if (loaded(); as file) {
@@ -312,8 +379,8 @@
         (drop)="onDrop($event)">
         <app-icon name="upload" [size]="32" />
         <h2>Drop your FM export here</h2>
-        <p>Your squad or shortlist, saved from FM27, FM26 or FM24 as a web page, text file or CSV. Any columns work, as
-          long as it has Player (or Name), Position and Age. The game must be in English.</p>
+        <p>Your first team, another team such as the U21s, or your shortlist, saved from FM27, FM26 or FM24 as a web
+          page, text file or CSV. Any columns work, as long as it has Player (or Name), Position and Age. The game must be in English.</p>
         @if (kind() === 'shortlist' && !current()) {
           <p>A shortlist goes into a save of your own, so import your squad or start a save first.</p>
         }
@@ -376,6 +443,11 @@
         </details>
       </section>
 
+      <p class="how">
+        For your B team, U21s or another team, export its squad the same way. In FM24, open the team's own page, then
+        Squad. In FM27 and FM26, switch to that team's squad before you use the plugin. Import one file for each team and
+        pick the team here, or pick Whole club for one list with everyone in it.
+      </p>
       <p class="how">
         For a shortlist, Club, Asking Price or Transfer Value, Wage and Expires are worth adding to the view. A shortlist saved
         as FM's own .fmf or .slf file can't be read here.

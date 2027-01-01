@@ -26,6 +26,8 @@ export interface RowMatches {
 /** More people than this with one name are matched in order: trying every way takes too long. */
 const MOST_NAMESAKES = 6;
 const NOT_THEM = 1000;
+/** A namesake in another team needs to fit this much better: a birthday or a new position isn't enough. */
+const OTHER_TEAM = 6;
 
 /**
  * Finds the stored player for each export row by name. Between namesakes the
@@ -48,6 +50,8 @@ export function matchRows(
   skipped: string[],
   /** How many seasons later than the save the export is said to be. */
   seasons = 0,
+  /** Whether a player is in the team the export is about. */
+  inTeam: (player: Player) => boolean = () => true,
 ): RowMatches {
   const out: RowMatches = { stored: new Map(), removed: new Set() };
   const rowsBy = groupBy(rows, (r) => nameKey(r.name));
@@ -59,6 +63,7 @@ export function matchRows(
     return named.length === 1 && stored.length === 1 ? [[named[0], stored[0]]] : [];
   });
   const years = usualYears(single, seasons);
+  const cost = (r: ImportedPlayer, p: Player) => distance(r, p) + (inTeam(p) ? 0 : OTHER_TEAM);
 
   for (const [key, named] of rowsBy) {
     const stored = playersBy.get(key) ?? [];
@@ -67,14 +72,14 @@ export function matchRows(
     const others = removals > 0 || skippedKeys.has(key);
     const fits = (r: ImportedPlayer, p: Player) =>
       samePerson(r, p, years) && (!others || couldBe(r, p));
-    for (const [row, player] of closest(named, stored, fits)) out.stored.set(row, player);
+    for (const [row, player] of closest(named, stored, fits, cost)) out.stored.set(row, player);
   }
 
   const taken = new Set(out.stored.values());
   const unread = new Set(skipped.map(looseKey));
   const typed = players.filter((p) => p.added && !taken.has(p) && !unread.has(looseKey(fmName(p))));
   const left = rows.filter((r) => !out.stored.has(r));
-  for (const [row, player] of matchTargets(left, typed)) {
+  for (const [row, player] of matchTargets(left, typed, cost)) {
     if (looksLike(row, player)) out.stored.set(row, player);
   }
 
@@ -95,10 +100,11 @@ export function matchRows(
 export function matchTargets(
   rows: ImportedPlayer[],
   targets: Player[],
+  costOf: (row: ImportedPlayer, target: Player) => number = distance,
 ): Map<ImportedPlayer, Player> {
   const byName = groupBy(targets, (t) => looseKey(fmName(t)));
   const pairs = rows.flatMap((row) =>
-    (byName.get(looseKey(row.name)) ?? []).map((target) => ({ row, target, d: distance(row, target) })),
+    (byName.get(looseKey(row.name)) ?? []).map((target) => ({ row, target, d: costOf(row, target) })),
   );
   const out = new Map<ImportedPlayer, Player>();
   const taken = new Set<Player>();

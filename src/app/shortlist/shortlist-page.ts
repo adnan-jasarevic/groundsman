@@ -11,7 +11,14 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { positionsText } from '../domain/manual-edits';
-import { formatDate, Player, POSITION_LABEL, Priority, PRIORITY_LABEL } from '../domain/models';
+import {
+  formatDate,
+  otherTeam,
+  Player,
+  POSITION_LABEL,
+  Priority,
+  PRIORITY_LABEL,
+} from '../domain/models';
 import { ageAt, ContractState, contractState, isAgeing, shortName } from '../domain/projection';
 import {
   bestFit,
@@ -45,6 +52,8 @@ interface DepthRow {
   /** "1", "2"; empty for a player pushed out. */
   tier: string;
   name: string;
+  /** "U21", or empty for the first team. */
+  team: string;
   age: number;
   ageing: boolean;
   ability: string;
@@ -327,6 +336,7 @@ export class ShortlistPage {
           id: p.id,
           tier: out ? '' : String(e.tier + 1),
           name: shortName(p),
+          team: otherTeam(p),
           age,
           ageing: !e.him && isAgeing(age),
           ability: rating(p.ability),

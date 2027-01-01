@@ -15,6 +15,7 @@ Groundsman is an unofficial fan project. It is not affiliated with or endorsed b
 - **Season timeline.** This season and the three after it, position by position. Players drop off when their contracts end.
 - **Registration.** Check each season's squad against Premier League or UEFA squad rules, including homegrown places, or set up your own.
 - **Squad.** Everyone in one table, with positions, age, contract, ability and potential. Add, edit or remove players by hand.
+- **Other teams.** Keep your B team, reserves and youth teams in the same save, and put their players in a lineup when you need them.
 - **Shortlist.** Type in the players you want to sign, or import FM's shortlist, and see where each would rank in your depth chart.
 - **Sync.** Sign in with Google, if you like, to use the same saves on all your devices.
 - **Themes.** Shirts on a mown pitch, or one of three tactics boards with magnets.
@@ -45,6 +46,8 @@ The players in these pictures are made up.
 For every version, the game must be in English and the view needs Player (or Name), Position and Age.
 
 Import a newer export later to update the save. Changes you made by hand are kept unless you choose FM's value.
+
+**Your other teams.** The B team, reserves and youth teams (U23 to U18) come in the same way, one file for each team. In FM24, open the team's own page, then Squad. In FM27 and FM26, switch to that team's squad and use the same plugin. Pick the team on the Import screen: only its players count as leaving when the file lacks them, and you can say who moved to another team instead. A list with everyone in it works too, with Whole club: you then pick a team for each new player.
 
 **Your shortlist.** The same screen reads a shortlist too, into the save you have open. In FM24, open Scouting > Shortlist, or a player search, and export it like the squad. In FM27, open Recruitment > Shortlists and use the plugin. The FM26 plugin reads player searches; its maker doesn't say whether it reads the shortlist screen. Club, Asking Price or Transfer Value, Wage and Expires are worth adding to the view. FM's own `.fmf` and `.slf` shortlist files can't be read.
 

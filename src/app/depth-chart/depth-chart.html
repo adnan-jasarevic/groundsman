@@ -272,14 +272,17 @@
         </h2>
         <p class="hint">Drag a player here to take them out of the lineup.</p>
         <div class="list bench">
-          @for (p of bench(); track p.id) {
-            <div class="bench-row" [class.gk]="keeps(p)" [attr.data-drag]="p.id" [class.lifted]="drag()?.id === p.id">
-              <button type="button" class="row-btn" (click)="store.selectedId.set(p.id)" [class.left]="contractStateOf(p) === 'left'">
-                <span class="row-name">{{ short(p) }}<small>{{ bestPositions(p) }} · {{ ageOf(p) }}</small></span>
-                <span class="row-fig"><span class="row-abl">{{ rating(p.ability) }}</span></span>
-                <span class="contract" [attr.data-state]="contractStateOf(p)">{{ contractYear(p) }}</span>
-              </button>
-            </div>
+          @for (g of benchTeams(); track g.team) {
+            @if (g.label) { <h3>{{ g.label }} <span class="count">{{ g.players.length }}</span></h3> }
+            @for (p of g.players; track p.id) {
+              <div class="bench-row" [class.gk]="keeps(p)" [attr.data-drag]="p.id" [class.lifted]="drag()?.id === p.id">
+                <button type="button" class="row-btn" (click)="store.selectedId.set(p.id)" [class.left]="contractStateOf(p) === 'left'">
+                  <span class="row-name">{{ short(p) }}<small>{{ bestPositions(p) }} · {{ ageOf(p) }}</small></span>
+                  <span class="row-fig"><span class="row-abl">{{ rating(p.ability) }}</span></span>
+                  <span class="contract" [attr.data-state]="contractStateOf(p)">{{ contractYear(p) }}</span>
+                </button>
+              </div>
+            }
           } @empty {
             <p class="muted">{{ store.bench().length ? 'Nobody on the bench is still at the club in ' + store.seasonText(store.season()) + '.' : store.save().players.length ? 'Everyone in the squad has a place in this formation.' : 'No players yet. Add your first with Add player.' }}</p>
           }

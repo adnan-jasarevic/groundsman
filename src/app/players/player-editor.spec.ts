@@ -270,6 +270,65 @@ describe('Player editor', () => {
     Object.defineProperty(input, 'validity', { configurable: true, value: { badInput: bad } });
   }
 
+  describe('team', () => {
+    const pickTeam = (team: string) => {
+      field('#ef-team').value = team;
+      field('#ef-team').dispatchEvent(new Event('change'));
+    };
+
+    it('changes the team without marking an edit, and keeps places in an arranged lineup', async () => {
+      store.move('p07', 'dcl', 'dcl', 1);
+      const places = store.slotsOf('p07');
+      await edit('p07');
+      expect(field('#ef-team').value).toBe('first');
+      pickTeam('u21');
+      await fixture.whenStable();
+      expect(sheet().querySelector('.fm-was')).toBeNull();
+      await save();
+      expect(store.byId().get('p07')).toMatchObject({ team: 'u21' });
+      expect(store.byId().get('p07')!.fm).toBeUndefined();
+      expect(store.slotsOf('p07')).toEqual(places);
+
+      await edit('p07');
+      expect(field('#ef-team').value).toBe('u21');
+      pickTeam('first');
+      await save();
+      expect(store.byId().get('p07')).not.toHaveProperty('team');
+    });
+
+    it('says when a lineup that follows the squad lets the player go', async () => {
+      await edit('p07');
+      pickTeam('b');
+      await save();
+      expect(store.slotsOf('p07')).toEqual([]);
+      expect(store.notice()).toBe('D. Varga saved, now on the bench');
+    });
+
+    it('adds a player to another team, on the bench, and starts the next one in the first', async () => {
+      await edit('new');
+      pickTeam('u18');
+      await fixture.whenStable();
+      expect(sheet().querySelector('.editor-head p')!.textContent).toContain('join the bench');
+      type('#ef-name', 'Marek Sild');
+      type('#ef-age', '16');
+      pickStriker();
+      await press('Save and add another');
+      const added = store.save().players.at(-1)!;
+      expect([added.name, added.team]).toEqual(['Marek Sild', 'u18']);
+      expect(store.slotsOf(added.id)).toEqual([]);
+      expect(field('#ef-team').value).toBe('first');
+    });
+
+    it('is not asked for a shortlist target, who signs for the first team', async () => {
+      const { id } = store.shortlist()[0];
+      await edit(id);
+      expect(field('#ef-team')).toBeNull();
+      store.closeEditor();
+      store.signTarget(id, null);
+      expect(store.byId().get(id)).not.toHaveProperty('team');
+    });
+  });
+
   it('leaves a half-typed contract date alone and asks for the rest before saving', async () => {
     const { id, contractExpires } = store.save().players[0];
     await edit(id);

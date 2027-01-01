@@ -23,12 +23,17 @@ import {
   formatStars,
   Homegrown,
   HOMEGROWN_LABEL,
+  inTeam,
   Player,
   POSITION_LABEL,
   PositionCode,
   PRIORITIES,
   Priority,
   PRIORITY_LABEL,
+  Team,
+  TEAM_LABEL,
+  teamOf,
+  TEAMS,
   TRANSFER_STATUS_LABEL,
   TRANSFER_STATUSES,
   TransferStatus,
@@ -94,6 +99,7 @@ export class PlayerEditor {
   protected readonly transferOptions = TRANSFER_STATUSES.map(
     (s) => [s, TRANSFER_STATUS_LABEL[s]] as const,
   );
+  protected readonly teamOptions = TEAMS.map((t) => [t, TEAM_LABEL[t]] as const);
   protected readonly priorityOptions = PRIORITIES.map((p) => [p, PRIORITY_LABEL[p]] as const);
   protected readonly label = POSITION_LABEL;
   protected readonly levels = [4, 3, 2, 1] as Familiarity[];
@@ -119,6 +125,8 @@ export class PlayerEditor {
   protected readonly known = signal('');
   protected readonly age = signal('');
   protected readonly nationality = signal('');
+  /** The user's own label: FM's exports don't say which team a player is in. */
+  protected readonly team = signal<Team>('first');
   protected readonly squadStatus = signal('');
   protected readonly club = signal('');
   protected readonly priority = signal<Priority | ''>('');
@@ -140,6 +148,7 @@ export class PlayerEditor {
     known: this.known,
     age: this.age,
     nationality: this.nationality,
+    team: this.team,
     squadStatus: this.squadStatus,
     club: this.club,
     priority: this.priority,
@@ -218,7 +227,7 @@ export class PlayerEditor {
     const transfer = this.transferStatus();
     if (transfer) player.transferStatus = transfer;
     else delete player.transferStatus;
-    return player;
+    return inTeam(player, this.team());
   });
 
   protected readonly problems = computed(() => {
@@ -354,6 +363,10 @@ export class PlayerEditor {
     if (date !== null) this.contract.set(date);
   }
 
+  protected setTeam(value: string): void {
+    this.team.set((TEAMS as string[]).includes(value) ? (value as Team) : 'first');
+  }
+
   protected setHomegrown(value: string): void {
     this.homegrown.set(value === 'club' || value === 'nation' ? value : '');
   }
@@ -475,7 +488,7 @@ export class PlayerEditor {
 
 // prettier-ignore
 const BOXES = [
-  'name', 'known', 'age', 'nationality', 'squadStatus', 'club', 'priority', 'askingPrice', 'wage', 'note',
+  'name', 'known', 'age', 'nationality', 'team', 'squadStatus', 'club', 'priority', 'askingPrice', 'wage', 'note',
   'homegrown', 'transferStatus', 'ability', 'potential', 'potentialMax', 'contract', 'positions',
 ] as const;
 type Box = (typeof BOXES)[number];
@@ -493,6 +506,7 @@ function boxValues(p: Player | null): Record<Box, unknown> {
     known: p?.known ?? '',
     age: p ? String(p.age) : '',
     nationality: p?.nationality ?? '',
+    team: p ? teamOf(p) : 'first',
     squadStatus: p?.squadStatus ?? '',
     club: p?.club ?? '',
     priority: p?.priority ?? '',

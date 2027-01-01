@@ -179,6 +179,31 @@ describe('Season timeline', () => {
     expect(unplaced.querySelector('.tl-line.first')).toBeNull();
   });
 
+  it('counts contracts for the first team only, and lists the others by team', async () => {
+    const store = TestBed.inject(PlanStore);
+    const teams: Record<string, 'u21' | 'u18'> = { p24: 'u21', p27: 'u18' };
+    store.save.set({
+      ...store.save(),
+      players: mine.players.map((p) => (teams[p.id] ? { ...p, team: teams[p.id] } : p)),
+    });
+    store.move('p27', null, 'dcr', 0);
+    const { el } = await open();
+    expect(el.querySelector('.tl-counts .final')!.textContent!.trim()).toBe(
+      '2 in final year (first team)',
+    );
+    // Whoever is in the lineup shows, whichever team they are in.
+    expect(
+      row(el, /^D \(CR\)$/)
+        .querySelector('.tl-nm')!
+        .textContent!.trim(),
+    ).toBe('C. Walsh');
+    const heads = [...el.querySelectorAll('.tl-unplaced th')].map((th) =>
+      th.textContent!.replace(/\s+/g, ' ').trim(),
+    );
+    expect(heads).toEqual(['Not in the plan First team', 'Not in the plan U21']);
+    expect(el.querySelector('.tl-ph-row[data-row="unplaced-u21"]')!.textContent).toContain('U21');
+  });
+
   it('opens a position on a phone to show the names', async () => {
     const { fixture, el } = await open();
     const button = [...el.querySelectorAll<HTMLButtonElement>('.tl-ph-row')].find(
@@ -281,6 +306,19 @@ describe('Season timeline', () => {
       cells[0].click();
       await fixture.whenStable();
       expect(el.querySelector('.rg-panel')).toBeNull();
+    });
+
+    it('says it is about the first team only once there are others', async () => {
+      const store = TestBed.inject(PlanStore);
+      store.setRules(store.rules().map((r) => ({ ...r, on: true })));
+      const { fixture, el } = await open();
+      const says = () => [...el.querySelectorAll('.rg-rows, .rg-ph')].map((e) => e.textContent);
+      for (const text of says()) expect(text).not.toContain('First team only');
+      store.savePlayer({ ...store.byId().get('p27')!, team: 'u18' });
+      el.querySelector<HTMLButtonElement>('.rg-cell')!.click();
+      await fixture.whenStable();
+      for (const text of says()) expect(text).toContain('First team only');
+      expect(el.querySelector('.rg-panel h2')!.textContent!.trim()).toBe('First-team registration');
     });
 
     it('closes the detail when no rule set is checked any more', async () => {
