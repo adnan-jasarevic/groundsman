@@ -293,7 +293,8 @@ export class AddToPosition {
     const here = new Set(this.store.plan().slots[slot.id] ?? []);
     const query = plain(this.query());
     const rows = [...this.store.byId().values()]
-      .filter((p) => !here.has(p.id) && !this.store.hides(p) && plain(p.name).includes(query))
+      .filter((p) => !here.has(p.id) && !this.store.hides(p))
+      .filter((p) => plain(`${p.name} ${p.known ?? ''}`).includes(query))
       .map((p) => this.candidate(p, familiarityFor(p, slot.position)))
       .sort(
         (a, b) =>

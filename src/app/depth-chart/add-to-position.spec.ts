@@ -73,6 +73,18 @@ describe('Add to a position', () => {
     expect(store.addingTo()).toBeNull();
   });
 
+  it('finds a player by their name on the pitch too', async () => {
+    store.savePlayer({ ...store.byId().get('p07')!, known: 'Dani V' });
+    const { el, fixture } = await open('aml');
+    const input = el.querySelector('input')!;
+    for (const query of ['dani v', 'varga']) {
+      input.value = query;
+      input.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      expect(names(el)).toEqual(['Dániel Varga']);
+    }
+  });
+
   it('names a hidden player it moves down or out, and offers nobody hidden', async () => {
     TestBed.inject(ThemeStore).setLeavers('hidden');
     store.setSeason(2027);
