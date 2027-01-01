@@ -22,6 +22,9 @@ export interface ParsedPositions {
   unread: string[];
 }
 
+/** FM27's shortlists print the best role after the positions, e.g. "AM (L), ST (C) Channel Forward". */
+const BEST_ROLE = /(\)|\b(?:GK|DM|ST))\s+\p{Lu}\p{Ll}[\p{L}\s-]*$/u;
+
 /**
  * Reads FM position notation: roles joined by "/", then the sides in brackets,
  * with groups separated by commas, e.g. "D/WB/AM (R)", "D (RLC)", "D (C), DM".
@@ -31,7 +34,11 @@ export interface ParsedPositions {
 export function parsePositions(value: string): ParsedPositions {
   const codes: PositionCode[] = [];
   const unread: string[] = [];
-  for (const part of value.split(',').map((p) => p.trim())) {
+  for (const part of value
+    .trim()
+    .replace(BEST_ROLE, '$1')
+    .split(',')
+    .map((p) => p.trim())) {
     if (!part) continue;
     const match = /^([A-Z/]+)\s*(?:\(([A-Z]+)\))?$/i.exec(part);
     if (!match) {
