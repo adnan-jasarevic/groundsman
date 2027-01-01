@@ -37,7 +37,7 @@ describe('The feedback message', () => {
   });
 
   it('shortens a long first line in the title only', () => {
-    const line = '👍🏽'.repeat(80);
+    const line = '👍🏽'.repeat(72);
     const { title, body } = read(githubIssue('idea', line, []).url);
     expect(title).toBe(`${'👍🏽'.repeat(69)}…`);
     expect(body).toContain(line);

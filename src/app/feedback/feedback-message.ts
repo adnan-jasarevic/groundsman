@@ -14,10 +14,11 @@ export interface Detail {
 const NEW_ISSUE = 'https://github.com/adnan-jasarevic/groundsman/issues/new';
 
 /**
- * GitHub refuses addresses over about 8 kB. Someone who isn't signed in goes past the sign-in page,
- * which carries the address encoded a second time, so that is the length that has to fit.
+ * GitHub shows an error for addresses over about 6,500 characters (tried in January 2027). Someone
+ * who isn't signed in goes past the sign-in page, which carries the address encoded a second time,
+ * so that is the length that has to fit.
  */
-export const MAX_ADDRESS = 7500;
+export const MAX_ADDRESS = 6000;
 const MAX_TITLE = 70;
 const CUT_NOTE = '(The end was too long to fit. Please paste the rest here.)';
 
