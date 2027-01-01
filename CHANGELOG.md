@@ -2,6 +2,12 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0 were numbered afterwards from the project's history.
 
+## 0.13.7 - 2027-01-01
+
+- Long names on the pitch no longer break in the middle of a word. They get smaller, and a name that still does not fit ends in dots, with the whole name in the details.
+- Players who have left are easier to read on the Squad screen: grey and struck through instead of faded.
+- With a keyboard, you keep your place after removing, signing or undoing on Squad and Shortlist, and after choosing another file to import.
+
 ## 0.13.6 - 2027-01-01
 
 - Move here, and dragging a player into a position, also use an open place above before anyone is pushed out.
