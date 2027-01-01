@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Versions before 0.7.0 were numbered afterwards from the project's history.
 
+## 0.13.2 - 2027-01-01
+
+- Send feedback is in the menu, and behind the Help button on phones. Write what went wrong or your idea, then copy the text to send it yourself, or open it on GitHub. You don't need a GitHub account to copy it.
+- It adds the version, screen, browser, window size and theme, which you can leave out. Nothing from your saves is added.
+
 ## 0.13.1 - 2027-01-01
 
 - Shortlists from FM27 that print a role after the position, such as "GK Goalkeeper", now import every player. Many were skipped before.
