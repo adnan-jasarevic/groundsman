@@ -52,6 +52,22 @@ describe('parseShortlist', () => {
     expect(scouted).toBe(true);
   });
 
+  it('reads an FM27 shortlist, with the best role after the positions', () => {
+    const headers = ['Recommendation', "Player's Interest", 'Position', 'Club', 'Age', 'Name'];
+    const text = toFmCsv(headers, [
+      ['A Excellent', 'Interested', 'GK Goalkeeper', 'Harbour City', '19', 'Marek Dvorsky'],
+      ['B+ Superb', 'Unsure', 'D (RC) Wing-Back', 'Kestrel Vale', '20', 'Anselm Quarry'],
+      ['A+ Priority', 'None', 'AM (L), ST (C) Free Role', 'Dunmore Rovers', '18', 'Noel Ferris'],
+    ]);
+    const { players, issues } = parseShortlist(text);
+    expect(players.map((p) => [p.name, Object.keys(p.positions)])).toEqual([
+      ['Marek Dvorsky', ['GK']],
+      ['Anselm Quarry', ['DR', 'DC']],
+      ['Noel Ferris', ['AML', 'ST']],
+    ]);
+    expect(issues).toEqual([]);
+  });
+
   it('takes the best price each row has', () => {
     const headers = ['Value', 'Transfer Value', 'Max AP', 'Min AP', 'Asking Price'];
     const all = { Value: '1', 'Transfer Value': '2', 'Max AP': '9', 'Min AP': '3' };
