@@ -272,7 +272,7 @@ export class AddToPosition {
     const slot = this.slot();
     if (!slot) return '';
     const current = this.store.plan().slots[slot.id] ?? [];
-    const tier = this.store.addingTier() ?? this.store.nextTier(slot.id);
+    const tier = this.store.nextTier(slot.id, this.store.addingTier() ?? undefined);
     // The new player's id only has to differ from everyone on the card.
     const { ids, pushed } = this.store.placeIn(current, 'new', tier);
     const moved = this.store.hiddenMoves(current, ids);
@@ -293,7 +293,8 @@ export class AddToPosition {
     const here = new Set(this.store.plan().slots[slot.id] ?? []);
     const query = plain(this.query());
     const rows = [...this.store.byId().values()]
-      .filter((p) => !here.has(p.id) && !this.store.hides(p) && plain(p.name).includes(query))
+      .filter((p) => !here.has(p.id) && !this.store.hides(p))
+      .filter((p) => plain(`${p.name} ${p.known ?? ''}`).includes(query))
       .map((p) => this.candidate(p, familiarityFor(p, slot.position)))
       .sort(
         (a, b) =>

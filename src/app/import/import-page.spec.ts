@@ -232,6 +232,37 @@ describe('Import from FM', () => {
       expect(el.textContent).toContain('Alpha was deleted in another tab');
     });
 
+    it('never takes the club typed for a new save into an update', async () => {
+      const { fixture, el } = await open('/import');
+      (el.querySelector('.paste .text-btn') as HTMLButtonElement).click();
+      await fixture.whenStable();
+      const box = el.querySelector('textarea')!;
+      box.value = toFmText(FICTIONAL_HEADERS, FICTIONAL_ROWS);
+      box.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      (el.querySelector('.paste .btn') as HTMLButtonElement).click();
+      await fixture.whenStable();
+      const club = el.querySelector('.import-field input[type=text]') as HTMLInputElement;
+      const [update, asNew] = el.querySelectorAll<HTMLInputElement>('.import-target input');
+      const pick = async (choice: HTMLInputElement) => {
+        choice.dispatchEvent(new Event('change'));
+        await fixture.whenStable();
+      };
+
+      await pick(asNew);
+      expect(club.value).toBe('');
+      club.value = 'Harju Athletic';
+      club.dispatchEvent(new Event('input'));
+      await pick(update);
+      expect(club.value).toBe('Alpha');
+      await pick(asNew);
+      expect(club.value).toBe('Harju Athletic');
+      await pick(update);
+      (el.querySelector('.import-foot .btn.primary') as HTMLButtonElement).click();
+      await fixture.whenStable();
+      expect(TestBed.inject(PlanStore).save()).toMatchObject({ id: 's-a', club: 'Alpha' });
+    });
+
     it("takes the other save's club when it is opened during a preview", async () => {
       const { fixture, el } = await open('/import');
       (el.querySelector('.paste .text-btn') as HTMLButtonElement).click();

@@ -73,6 +73,18 @@ describe('Add to a position', () => {
     expect(store.addingTo()).toBeNull();
   });
 
+  it('finds a player by their name on the pitch too', async () => {
+    store.savePlayer({ ...store.byId().get('p07')!, known: 'Dani V' });
+    const { el, fixture } = await open('aml');
+    const input = el.querySelector('input')!;
+    for (const query of ['dani v', 'varga']) {
+      input.value = query;
+      input.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      expect(names(el)).toEqual(['Dániel Varga']);
+    }
+  });
+
   it('names a hidden player it moves down or out, and offers nobody hidden', async () => {
     TestBed.inject(ThemeStore).setLeavers('hidden');
     store.setSeason(2027);
@@ -107,5 +119,20 @@ describe('Add to a position', () => {
     expect(el.querySelector('.editor-head p')!.textContent).toContain(
       'All 3 tiers are taken, so H. Byrne drops out.',
     );
+  });
+
+  it('uses an open tier above before a hidden player drops out', async () => {
+    store.move('p25', 'dcr', null, 0);
+    store.move('p06', 'dcr', 'dcr', 2);
+    TestBed.inject(ThemeStore).setLeavers('hidden');
+    store.setSeason(2027);
+    store.openAdd('dcr', 2);
+    const { el, fixture } = await open('dcr');
+    expect(store.plan().slots['dcr']).toEqual(['', 'p08', 'p06']);
+    expect(el.querySelector('.editor-head p')!.textContent).toMatch(/^Goes in as starter\. Anyone/);
+    el.querySelector<HTMLButtonElement>('.add-row')!.click();
+    await fixture.whenStable();
+    expect(store.plan().slots['dcr'].slice(1)).toEqual(['p08', 'p06']);
+    expect(store.notice()).toContain('D (CR), starter');
   });
 });

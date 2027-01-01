@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { FICTIONAL_SAVE } from '../../testing/fictional-save';
-import { BY_HAND, fmName, recordEdit } from '../domain/manual-edits';
+import { BY_HAND, fmName, recordEdit, recordName } from '../domain/manual-edits';
 import { buildFormation, FORMATIONS, slotLabel } from '../domain/formations';
 import { firstLineup, isPlainSet, Lineup, LineupSet, newLineupId } from '../domain/lineups';
 import {
@@ -36,6 +36,7 @@ import {
   firstOpen,
   fitTiers,
   isGap,
+  lastOpen,
   MAX_TIERS,
   MIN_TIERS,
   playersOf,
@@ -584,6 +585,7 @@ export class PlanStore {
     if (!player) return;
     // Picked before the formation changed: there is no such position any more.
     if (to && !this.formation().slots.some((s) => s.id === to)) return;
+    if (to && copy && !this.plan().slots[to]?.includes(playerId)) index = this.nextTier(to, index);
     const previous = this.plans();
     const before = this.plan().slots;
     const undo = () => {
@@ -653,16 +655,22 @@ export class PlanStore {
    * any other places they have. On a full card they take the last tier and
    * someone drops out.
    */
-  addTo(playerId: string, slotId: string, tier = this.nextTier(slotId)): void {
+  addTo(playerId: string, slotId: string, tier?: number): void {
     const list = this.plan().slots[slotId] ?? [];
     if (list.includes(playerId)) return;
-    this.move(playerId, null, slotId, tier, this.placedIds().has(playerId));
+    this.move(playerId, null, slotId, this.nextTier(slotId, tier), this.placedIds().has(playerId));
   }
 
-  /** The tier the next player added to a position gets: the first open one, else the last. */
-  nextTier(slotId: string): number {
+  /**
+   * The tier the next player added to a position gets: the one asked for, or the
+   * first open one. With no room there or below, it's the nearest open one above,
+   * so nobody is pushed out. On a full card it's the one asked for, else the last.
+   */
+  nextTier(slotId: string, at?: number): number {
     const list = this.plan().slots[slotId] ?? [];
-    return Math.min(firstOpen(list), Math.max(this.tiers(), list.length) - 1);
+    const room = Math.max(this.tiers(), list.length);
+    const open = lastOpen(list, room);
+    return Math.min(at ?? firstOpen(list), open < 0 ? room - 1 : open);
   }
 
   /** Opens the add sheet for a position, or for one of its open tiers. */
@@ -678,7 +686,7 @@ export class PlanStore {
 
   /**
    * Add a player as extra cover in another slot, keeping their current places. They
-   * take the tier asked for, or the first open one, but never push anyone out.
+   * take the tier nextTier gives, but never push anyone out of a full position.
    */
   addCover(playerId: string, to: string, at?: number): void {
     const list = this.plan().slots[to] ?? [];
@@ -688,14 +696,13 @@ export class PlanStore {
       this.say(`${this.nameOf(player)} already plays ${this.slotLabel(to)}. Pick another position to cover`);
       return;
     }
-    const tier = firstOpen(list);
-    if (tier >= this.tiers()) {
+    if (lastOpen(list, Math.max(this.tiers(), list.length)) < 0) {
       const hidden = list.map((id) => this.byId().get(id)!).filter((p) => p && this.hides(p));
       const counting = hidden.length ? `, counting ${hidden.map((p) => this.nameOf(p)).join(', ')}` : '';
       this.say(`${this.slotLabel(to)} is full${counting}. Raise the depth or move someone out first`);
       return;
     }
-    this.move(playerId, null, to, at ?? tier, true);
+    this.move(playerId, null, to, this.nextTier(to, at), true);
   }
 
   resetPlan(): void {
@@ -909,12 +916,13 @@ export class PlanStore {
     });
   }
 
-  /** Stores a shortlist target from the edit sheet, adding them when new. */
+  /** Stores a shortlist target from the edit sheet, adding them when new. An imported one keeps FM's name too. */
   private saveTarget(target: Player): void {
     const save = this.save();
-    const before = save.shortlist.some((t) => t.id === target.id);
+    const before = save.shortlist.find((t) => t.id === target.id);
+    const next = before?.imported ? recordName(before, target) : target;
     const shortlist = before
-      ? save.shortlist.map((t) => (t.id === target.id ? target : t))
+      ? save.shortlist.map((t) => (t.id === target.id ? next : t))
       : [...save.shortlist, target];
     this.commitSave({ ...save, shortlist });
     this.editing.set(null);
