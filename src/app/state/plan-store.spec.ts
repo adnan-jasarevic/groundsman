@@ -156,6 +156,27 @@ describe('PlanStore', () => {
     expect(store.notice()).toBe('Shortlist imported from FM: nothing changed');
   });
 
+  it("remembers FM's name for an imported target who is renamed, and nothing else", () => {
+    const [first, ...others] = store.save().shortlist;
+    store.save.set({ ...store.save(), shortlist: [{ ...first, imported: true }, ...others] });
+    const edit = (change: Partial<Player>) => {
+      store.savePlayer({ ...store.byId().get(first.id)!, ...change });
+      return store.byId().get(first.id)!;
+    };
+    expect(edit({ name: 'Nick Name', ability: 1 }).fm).toEqual({ name: first.name });
+    expect(edit({ name: 'Other Name' }).fm).toEqual({ name: first.name });
+    store.signTarget(first.id, null);
+    expect(store.byId().get(first.id)!.fm).toEqual({ name: first.name });
+    store.undo()!();
+    expect(edit({ name: first.name }).fm).toBeUndefined();
+  });
+
+  it('keeps no FM name for a target added by hand', () => {
+    const [target] = store.save().shortlist;
+    store.savePlayer({ ...target, name: 'Nick Name' });
+    expect(store.byId().get(target.id)).toEqual({ ...target, name: 'Nick Name' });
+  });
+
   it("says when the browser wouldn't store an imported shortlist", () => {
     store.applyImport({ ...FICTIONAL_SAVE, sample: false }, [], true);
     const refuse = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {

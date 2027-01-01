@@ -131,12 +131,13 @@ export function editedFields(player: Player): FmField[] {
 /**
  * The player after a hand edit, remembering FM's value for every field that
  * now differs from it. Changing a field back to FM's value forgets the edit.
- * Players added by hand have no FM values to remember.
+ * Players added by hand have no FM values to remember, save for the name of
+ * one who came from an FM shortlist.
  */
 export function recordEdit(before: Player, after: Player): Player {
   const next: Player = { ...after };
   delete next.fm;
-  if (before.added) return { ...next, added: true };
+  if (before.added) return { ...(before.fm ? recordName(before, next) : next), added: true };
   const fm: FmValues = {};
   for (const field of FM_FIELDS) {
     const fmVal = fmValue(before, field);
@@ -145,6 +146,17 @@ export function recordEdit(before: Player, after: Player): Player {
     }
   }
   return Object.keys(fm).length ? { ...next, fm } : next;
+}
+
+/**
+ * A target from an FM shortlist after a hand edit, remembering only FM's name for
+ * them: that is what imports match on, and the next one updates the rest.
+ */
+export function recordName(before: Player, after: Player): Player {
+  const next: Player = { ...after };
+  delete next.fm;
+  const name = fmName(before);
+  return next.name === name ? next : { ...next, fm: { name } };
 }
 
 /** A field value as people read it: "30 Jun 2029", "3.5 stars", "M (C), DM". */

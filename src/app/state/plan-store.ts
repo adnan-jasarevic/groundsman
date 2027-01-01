@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { FICTIONAL_SAVE } from '../../testing/fictional-save';
-import { BY_HAND, fmName, recordEdit } from '../domain/manual-edits';
+import { BY_HAND, fmName, recordEdit, recordName } from '../domain/manual-edits';
 import { buildFormation, FORMATIONS, slotLabel } from '../domain/formations';
 import { firstLineup, isPlainSet, Lineup, LineupSet, newLineupId } from '../domain/lineups';
 import {
@@ -905,12 +905,13 @@ export class PlanStore {
     });
   }
 
-  /** Stores a shortlist target from the edit sheet, adding them when new. */
+  /** Stores a shortlist target from the edit sheet, adding them when new. An imported one keeps FM's name too. */
   private saveTarget(target: Player): void {
     const save = this.save();
-    const before = save.shortlist.some((t) => t.id === target.id);
+    const before = save.shortlist.find((t) => t.id === target.id);
+    const next = before?.imported ? recordName(before, target) : target;
     const shortlist = before
-      ? save.shortlist.map((t) => (t.id === target.id ? target : t))
+      ? save.shortlist.map((t) => (t.id === target.id ? next : t))
       : [...save.shortlist, target];
     this.commitSave({ ...save, shortlist });
     this.editing.set(null);
