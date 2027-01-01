@@ -35,7 +35,7 @@ export const STATUS_ICON: Record<TransferStatus, IconName> = {
       <span class="t">{{ tier() + 1 }}</span>
       <span class="name" [attr.title]="player().name">
         @if (player().target) { <app-icon name="target" [size]="12" /> }
-        <bdi class="nm" [style.--len]="name().length">{{ name() }}</bdi>
+        <bdi class="nm" [style.--len]="name().length" [style.--part]="part()">{{ name() }}</bdi>
         @if (famShort(); as f) { <small class="fam">{{ f }}</small> }
         @if (transfer(); as t) {
           <span class="ts" [attr.data-status]="player().transferStatus" [attr.title]="t.label"><app-icon [name]="t.icon" [size]="13" /></span>
@@ -60,6 +60,10 @@ export class PlayerChip {
   readonly slotLabel = input('');
 
   protected readonly name = computed(() => surname(this.player()));
+  /** Letters in the longest part of the name: it only takes a second line at a space or a hyphen. */
+  protected readonly part = computed(() =>
+    Math.max(...(this.name().match(/[^\s-]+-?/g) ?? ['']).map((part) => part.length)),
+  );
   protected readonly state = computed(() => this.store.contractOf(this.player()));
   protected readonly away = computed(() =>
     isLoanedOut(this.player(), this.store.baseSeason(), this.store.season()),

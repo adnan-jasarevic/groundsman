@@ -941,7 +941,7 @@ app-board-lines svg {
   }
 }
 
-/* A name on a board is never cut off either: letters get smaller, then very long names take two lines. */
+/* On a board too: letters get smaller, then very long names take two lines, then a part still too long ends in dots. */
 @media (min-width: 761px) {
   [data-board] .pitch .tier .chip .name {
     --marks: 0px;
@@ -983,11 +983,22 @@ app-board-lines svg {
   }
 
   [data-board] .pitch .tier .chip.long .nm {
-    margin: 0;
-    padding: 0;
-    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    margin: -3px 0 -1px;
+    padding: 3px 0 1px;
     line-height: 0.95;
     white-space: normal;
+  }
+
+  [data-magnets='one'] .tier .chip.long .nm {
+    text-align: left;
+  }
+
+  /* Chalk letters are a little wider, and on two lines this size they would push the figures down. */
+  [data-theme='blackboard'] .pitch .chip.long {
+    --letter: 0.47;
   }
 
   /* A mark beside the name takes that room from shorter ones too. */
@@ -1980,14 +1991,15 @@ app-board-lines svg {
     letter-spacing: -0.03em;
   }
 
-  /* What still doesn't fit breaks over two lines, where the rows have the room. */
+  /* What still doesn't fit takes two lines at a space or a hyphen, where the rows have the room. */
   [data-magnets='one'] .pitch:has(.slot.tight) .tier .chip.long .nm,
   [data-magnets='each'] .slot .tier .chip.long .nm {
-    margin: 0;
-    padding: 0;
-    overflow: visible;
-    overflow-wrap: anywhere;
-    line-height: 0.9;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    margin: -3px 0 -1px;
+    padding: 3px 0 1px;
+    line-height: 0.95;
     text-align: center;
     white-space: normal;
   }
